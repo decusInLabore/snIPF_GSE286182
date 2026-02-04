@@ -1,4 +1,13 @@
-# snIPF_GSE286182
+# SC21185T
+
+# Single-cell Analysis gt1051
+The body of this single-nuclei analysis can be found in the Main_Analysis and DGE_Analsis folder and was done in R. 
+
+The cell-cell communication analysis was performed in R and python and can be found in the LIANA folder within the `CCC_1_cell_cell_communication_LIANA.ipynb` notebook. 
+
+
+## Single-cell integration
+The description on how to set-up the fully reproducible analysis environment is tailored to the Crick. The environment itself can be set-up on any LINUX computer. If it is set up on a computer outside of the Crick, you have to adjust some local, system-specific commands. 
 
 ### (1) Start by opening a LINUX terminal or connecting to your organizations HPC system. At the Crick this would look like this:
 
@@ -33,7 +42,7 @@ srun --ntasks=1 --cpus-per-task=8 --partition=nint --time=08:00:00 --mem=256G --
 
 Example GPU connection at the Crick:
 ```{bash}
-srun --job-name=G1 --ntasks=1 --time=16:00:00  --partition=vis --nodes=1 --gres=gpu:1 --x11 --pty --mem=200G bash
+srun --job-name=G1 --ntasks=1 --time=16:00:00  --partition=vis --nodes=1 --gres=gpu:1 --pty --mem=200G bash
 ```
 
 Determine and note the node ID you're on by running
@@ -59,7 +68,7 @@ lsof -ti:8888 | xargs kill -9
 
 We start by navigating to project directory for this project:
 ```{bash}
-cd /nemo/stp/babs/working/boeings/projects/yunemvam/brintha.selvarajah/632_snRNAseq_IPF_GSE286182/scripts/snIPF_GSE286182/analyses/Main_Analysis_Scanpy
+cd /nemo/stp/babs/working/boeings/projects/hillc/danielle.park/488_SC21185Fib_chl470subclustering_cancer_cells_SC21185/scripts/SC21185T/analyses/Main_Analysis
 ```
 
 Now we can start the singularity enviroment:
@@ -70,11 +79,11 @@ ml Singularity/3.6.4
 
 Option A: CPU environment: Starting the singularity container. Instructions to download it from dockerhub can be found further down. 
 ```{bash}
-singularity shell --cleanenv --bind /nemo:/nemo,/camp:/camp ../../../../envs/r450.python310.ubuntu.22.04.V3.sif
+singularity shell --bind /nemo:/nemo,/camp:/camp,/flask:/flask ../../../../envs/r450.python310.ubuntu.22.04.v3.sif
 ```
 Option B: GPU environment: Starting the singularity container. Instructions to download it from dockerhub can be found further down. 
 ```{bash}
-singularity shell --cleanenv --nv --bind  /nemo:/nemo,/camp:/camp ../../../../envs/r450.python310.ubuntu.22.04.V3.sif
+singularity shell --nv --bind /nemo:/nemo,/camp:/camp,/flask:/flask ../../../../envs/r450.python310.ubuntu.22.04.v3.sif
 ```
 
 Next we activate the venv python package manager
@@ -85,8 +94,9 @@ source ../../../../envs/single_cell_venv_310/bin/activate
 In order to use a centralized R-package library, we set the following paths
 
 ```{bash}
-export RENV_PATHS_LIBRARY=/nemo/stp/babs/working/boeings/package_caches/R/library
+export RENV_PATHS_LIBRARY=/nemo/stp/babs/working/boeings/package_caches/R/library/
 export RENV_PATHS_CACHE=/nemo/stp/babs/working/boeings/package_caches/renv/cache/
+export RENV_PATHS_ROOT=/nemo/stp/babs/working/boeings/package_caches/renv/
 ```
 With that the setup of the reproducilbe research environment is complete. At this point we can starty python directly by typing `python`, we can start R directly by typing `R` or we can start a Jupyter Notebook server as outlined in the next session. 
 
@@ -102,7 +112,7 @@ Copy the URL that's displayed in the terminal window and paste it into a webbros
 `http://127.0.0.1:8888/tree?token=6a671b92eac9d09f28971964ba1751147007844d2a688817`
 
 In your webbrowser, after copying and pasting the URL displayed on the cluster, open the 
-`SC25064test.ipynb` file by double-clicking it. To avoid clashes with other users, save the notebook under a new name.
+`CCC_1_cell_cell_communication_LIANA.ipynb` file by double-clicking it. To avoid clashes with other users, save the notebook under a new name.
 
 Once you're down with work
 * Save your jupyter notebook
@@ -131,50 +141,6 @@ renv::install('IRkernel')
 renv::snapshot()
 ```
 This only needs to be done once. 
-
-
-## Make plots on the cluster
-### Create Spartial Gene Plots
-For plotting we are going to use this R-script in the repository for now: [temp.xeniumslide.vis.R](https://github.com/FrancisCrickInstitute/SC25064spatial/blob/main/analyses/Main_Analysis/temp.xeniumslide.vis.R)
-
-To use the R-script, move to the Main analysis folder and run all commands there.
-
-`cd /nemo/lab/rouhanif/home/users/boeings/projects/603_spRNAseq_liver_pilot_SC25064spatial/scripts/SC25064spatial/analyses/Main_Analysis`
-
-Start R in the folder so the appropriate renv library collection is activated.
-`R`
-
-Use the script to generate Spatial Gene Plots. Outputfiles can be found by default in:
-`/nemo/lab/rouhanif/home/users/boeings/projects/603_spRNAseq_liver_pilot_SC25064spatial/html_local/report_figures/`
-
-
-
-### Configuring analysis modules to run and initiation of workflow
-Open the '_quarto.yml' file in a text editor, and comment out all modules you don't want to run. Then save and close the '_quarto.yml' file.
-
-Start the workflow - as specified by the _quarto.yml file - by running in R:
-
-`quarto::quarto_render()`
-
-Result file and figures can be found in the
-`../../../../html_local` folder once the run is completed.
-
-## Running individual chapters of the workflow
-### Start R
-`R`
-
-### Run one chapter
-`rmarkdown::render("14A-heatmaps.qmd", output_dir="../../../../html_local")`
-
-
-# FAQs
-### How do I run several Quarto (.qmd) chunks within an interactive R session so that I have all variables available for trouble shooting or development?
-Use ```rmarkdown::render("your.quarto.markdown.qmd", output_dir="../../../../html_local")```
-
-### I'm not on a Crick the Crick's file system - how do I obtain the singularity conatiner?
-`ml Singularity/3.6.4`
-`singularity pull docker://boeings/r450.ubuntu.22.04.docker.image`
-
 
 
 
