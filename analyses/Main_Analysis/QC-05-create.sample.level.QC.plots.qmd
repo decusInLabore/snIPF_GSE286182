@@ -1,0 +1,762 @@
+---
+format:
+    html:
+        embed-rmd: true
+        output-ext: "htm"
+---
+
+```{r, eval=T, echo=F, results=FALSE, message = FALSE, warning = FALSE}
+if (file.exists("renv.lock")){
+    renv::restore(prompt = FALSE)
+}
+
+library(dplyr)
+```
+
+
+```{r override_doUMAP_plotSL, echo=FALSE, eval=TRUE}
+#' @title doUMAP_plotSL (override)
+#' @description Safe override of biologicToolsSC::doUMAP_plotSL to prevent errors on empty data frames.
+doUMAP_plotSL <- function(
+  SampleList,
+  obj,
+  figureCount = 1,
+  VersionPdfExt = ".pdf",
+  tocSubLevel = 4,
+  dotsize = 0.5
+) {
+  library(ggplot2)
+  plotListSQCUMAP <- list()
+  chnkVec <- as.vector(NULL, mode = "character")
+  sampleNames <- as.vector(names(obj@sampleDetailList))
+  for (i in seq_along(sampleNames)) {
+    tag <- paste0("UMAP_", sampleNames[i])
+    seurat_obj <- SampleList[[sampleNames[i]]]
+    # Check for empty meta.data or UMAP embedding
+    if (is.null(seurat_obj) ||
+        is.null(seurat_obj@meta.data) ||
+        nrow(seurat_obj@meta.data) == 0 ||
+        is.null(seurat_obj@reductions$umap) ||
+        nrow(Seurat::Embeddings(seurat_obj, "umap")) == 0) {
+      next
+    }
+    dfUMAP <- data.frame(Seurat::Embeddings(seurat_obj, "umap"))
+    dfUMAP$sampleName <- sampleNames[i]
+    dfUMAP$included <- seurat_obj@meta.data$included
+    # Defensive: check included column
+    if (is.null(dfUMAP$included)) dfUMAP$included <- NA
+    plotListSQCUMAP[[tag]] <- ggplot(dfUMAP, aes(x = UMAP_1, y = UMAP_2, color = included)) +
+      geom_point(size = dotsize) +
+      scale_color_manual(values = c("+" = "black", "ex_N_Feat_RNA" = "red", "ex_MT_Perc" = "orange"), na.value = "grey") +
+      theme_minimal() +
+      ggtitle(paste("Sample", sampleNames[i]))
+    FNbase <- paste0(tag, VersionPdfExt)
+    FN <- paste0(obj@parameterList$reportFigDir, FNbase)
+    FNrel <- paste0("report_figures/", FNbase)
+    pdf(FN)
+    print(plotListSQCUMAP[[tag]])
+    dev.off()
+    figLegend <- paste0("**Figure ", figureCount, ":** Sample-level UMAP plot for QC purposes. Download a pdf of this figure [here](", FNrel, ").")
+    figureCount <- figureCount + 1
+    NewChnk <- paste0(
+      paste(rep("#", tocSubLevel), collapse = ""), " ", tag,
+      "\n```{r SLC_UMAP_", tag, ", results='asis', echo=F, eval=TRUE, warning=FALSE, fig.cap='", figLegend, "'}\n",
+      "\n",
+      "\n print(plotListSQCUMAP[['", tag, "']])",
+      "\n cat(  '\n')",
+      "\n\n\n```\n"
+    )
+    chnkVec <- c(chnkVec, NewChnk)
+  }
+
+
+  return(list(
+    plotListSQCUMAP = plotListSQCUMAP,
+    chnkVec = chnkVec,
+    figureCount = figureCount
+  ))
+}
+
+
+FN <- "../../../../workdir/temp/temp.workspace.RData"
+if (file.exists(FN)){
+  load(FN)
+} else {
+  source("load.biologic.robj.R")
+  SeuratFN <- paste0(Obio@parameterList$localWorkDir, list.files(Obio@parameterList$localWorkDir)[grep(".Seurat.Robj", list.files(Obio@parameterList$localWorkDir))])
+  if (file.exists(SeuratFN)){
+    load(SeuratFN)
+  } else {
+    stop("No data found to be loaded.")
+  }
+}
+
+## Make sure to split into individual samples
+# OsC <- split(OsC, f = OsC$sampleName)
+
+SampleList <- Seurat::SplitObject(
+    OsC, split.by = "sampleName"
+)
+
+dotsize  = 1
+
+
+  if (nrow(OsC) > 50000){
+   dotsize  = 0.25
+ } else if (nrow(OsC) > 20000){
+   dotsize = 0.5
+ } else if (nrow(OsC) > 10000){
+   dotsize = 0.75
+ }
+
+
+
+```
+
+<!-- Set PArameters Module -->
+<!-- Set the chnkPrefix to make all chunks unique in the overall folder -->
+
+```{r sample_level_QC_init, echo=TRUE, eval=TRUE, warning=FALSE}
+chnkPrefix <- "QC.A.create.sample.level.QC.plots."
+VersionPdfExt <- VersionPdfExt <- paste0(".",chnkPrefix,"V", gsub("-", "", Sys.Date()), ".pdf")
+
+```
+
+```{r percent_mt, echo=TRUE, eval=TRUE, warning=FALSE, results=F}
+
+###############################################################################
+## Do mt and feature selection plots                                         ##
+#' @title A method
+#'
+#' @description Method description
+#' @param agree TBD
+#' @keywords TBD
+#' @export
+doPercMT_plotSL <- function(
+  SampleList,
+  obj,
+  figureCount = 1,
+  VersionPdfExt = ".pdf",
+  tocSubLevel = 4
+) {
+    if (obj@parameterList$species == "mus_musculus"){
+      mtSel <- "^mt-"
+    } else if (obj@parameterList$species == "homo_sapiens") {
+      mtSel <- "^MT-"
+    } else if (obj@parameterList$species == "danio_rerio") {
+      mtSel <- "^mt-"
+    } else if (obj@parameterList$species == "drosophila_melanogaster") {
+      mtSel <- "^mt:"
+    } else {
+      mtSel <- "^MitoGene-"
+    }
+
+    plotListRF <- list()
+    chnkVec <- as.vector(NULL, mode = "character")
+
+    sampleNames <- as.vector(names(obj@sampleDetailList))
+
+    for (i in 1:length(sampleNames)){
+      tag <- paste0("Hist_MT_", sampleNames[i])
+
+      SampleList[[sampleNames[i]]]@meta.data[["included"]] <- "+"
+
+      SampleList[[sampleNames[i]]]@meta.data[((SampleList[[sampleNames[i]]]@meta.data$nFeature_RNA < obj@sampleDetailList[[sampleNames[i]]]$SeuratNrnaMinFeatures) | (SampleList[[sampleNames[i]]]@meta.data$nFeature_RNA > obj@sampleDetailList[[sampleNames[i]]]$SeuratNrnaMaxFeatures)), "included"] <- "ex_N_Feat_RNA"
+
+      SampleList[[sampleNames[i]]]@meta.data[(SampleList[[sampleNames[i]]]@meta.data$percent_mt > obj@sampleDetailList[[sampleNames[i]]]$singleCellSeuratMtCutoff ), "included"] <- "ex_MT_Perc"
+
+
+      dfHist <-  SampleList[[sampleNames[i]]]@meta.data
+
+      ## Fit GMM
+      library(mixtools)
+      x <- as.vector( dfHist$percent_mt)
+      dfHist[["x"]] <- x
+      fitPossible <- tryCatch({fit <- normalmixEM(x, k = 2); fitPossible = T},
+                              error=function(cond) {
+                                message(paste("No fit possible"))
+
+                                # Choose a return value in case of error
+                                fitPossible <- FALSE
+                                return(fitPossible)
+                              })
+
+      #try to fit two Gaussians
+
+      if (fitPossible){
+        dfHist[["temp1"]] <- fit$lambda[1]*dnorm(x,fit$mu[1],fit$sigma[1])
+        dfHist[["temp2"]] <- fit$lambda[2]*dnorm(x,fit$mu[2],fit$sigma[2])
+
+        # https://labrtorian.com/tag/mixture-model/
+
+        ## Calculate Mean for distribution 1
+        x1meanLine <- fit$mu[1]
+        x2meanLine <- fit$mu[2]
+
+        ## Find histogram max count ##
+        # Histogram with black bars (default)
+        pTest <- ggplot2::ggplot(data=dfHist,  ggplot2::aes(x=percent_mt)
+        ) + ggplot2::geom_histogram(binwidth=0.3, fill = "black"
+        )
+        dfT <- ggplot2::ggplot_build(pTest)$data[[1]]
+        yMax <- max(dfT$count)
+
+      if (fitPossible){
+        dMax1 <- max( fit$lambda[1]*dnorm(x,fit$mu[1],fit$sigma[1]))
+        dMax2 <- max( fit$lambda[2]*dnorm(x,fit$mu[2],fit$sigma[2]))
+
+        if (dMax1 > dMax2){
+          dMax <- dMax1
+          sF <- yMax/dMax
+          dfHist[["fitVec1"]] <- sF *fit$lambda[1]*dnorm(x,fit$mu[1],fit$sigma[1])
+          dfHist[["fitVec2"]] <- sF*fit$lambda[2]*dnorm(x,fit$mu[2],fit$sigma[2])
+          dfHist[["x"]] <- fit$x
+        } else {
+          dMax <- dMax2
+          sF <- yMax/dMax
+          dfHist[["fitVec2"]] <- sF *fit$lambda[1]*dnorm(x,fit$mu[1],fit$sigma[1])
+          dfHist[["fitVec1"]] <- sF*fit$lambda[2]*dnorm(x,fit$mu[2],fit$sigma[2])
+          dfHist[["x"]] <- fit$x
+        }
+
+        dfHist <- dfHist[order(dfHist$x, decreasing = F),]
+      }
+
+
+
+      colVec <- unique(sort(SampleList[[sampleNames[i]]]@meta.data$included))
+      library(RColorBrewer)
+      reds <- c("#FF0000", "#ffa500", "#A30000")
+      colVec <- c("#000000", reds[1:(length(colVec)-1)])
+
+
+
+      # Histogram with black bars (default)
+      plotListRF[[tag]] <- ggplot2::ggplot(data=dfHist,  ggplot2::aes(x=percent_mt)
+      ) + ggplot2::geom_histogram(binwidth=0.3, fill = "black"
+      ) + ggplot2::geom_vline( xintercept = obj@sampleDetailList[[sampleNames[i]]]$singleCellSeuratMtCutoff, col="red", linetype = "dashed"
+      )
+
+      if (fitPossible){
+        plotListRF[[tag]] <- plotListRF[[tag]] + ggplot2::geom_point( ggplot2::aes(x=x, y=fitVec2), color = "#FF0000", size = 0.1
+        ) + ggplot2::geom_vline( xintercept = c(x1meanLine, x2meanLine), col="grey", linetype = "dashed"
+        )
+      }
+
+      plotListRF[[tag]] <- plotListRF[[tag]] +  ggplot2::theme(
+        axis.text.y   =  ggplot2::element_text(size=8),
+        axis.text.x   =  ggplot2::element_text(size=8),
+        axis.title.y  =  ggplot2::element_text(size=8),
+        axis.title.x  =  ggplot2::element_text(size=8),
+        axis.line =  ggplot2::element_line(colour = "black"),
+        panel.border =  ggplot2::element_rect(colour = "black", fill=NA, size=1),
+        plot.title =  ggplot2::element_text(hjust = 0.5, size = 12)
+      ) + ggplot2::geom_vline(xintercept = obj@sampleDetailList[[i]]$singleCellSeuratMtCutoff, col="red"
+      ) + ggplot2::geom_hline(yintercept = 0, col="black"
+
+      ) + ggplot2::labs(title = paste0("Histogram Percent Mitochondrial Genes per Cell ", names(SampleList)[i], " \n (SD1: ", round(sd(x),2),")") ,y = "Count", x = "Percent Mitochondrial Genes"
+      ) + ggplot2::xlim(0, max(dfHist$x)
+      ) + ggplot2::theme_bw()
+
+      ###########################################################################
+      ## Save plot to file                                                     ##
+      FNbase <- paste0("Historgram.MT",names(SampleList)[i], VersionPdfExt)
+      FN <- paste0(obj@parameterList$reportFigDir, FNbase)
+      FNrel <- paste0("report_figures/", FNbase)
+
+      pdf(FN)
+      print(plotListRF[[tag]])
+      dev.off()
+      ##                                                                       ##
+      ###########################################################################
+
+
+
+
+      figCap <- paste0(
+        "**Figure ",
+        figureCount,
+        "C:** Histogram depicting percent mitochondrial genes for each sample ",
+        names(SampleList)[i],
+        ". ",
+        "Download a pdf of this figure [here](", FNrel, "). "
+      )
+
+      NewChnk <- paste0(
+        paste(rep("#", tocSubLevel), collapse=""), " ", tag,
+        "\n```{r Gene_plot_chunk_Histogram-",tag,", results='asis', echo=F, eval=TRUE, warning=FALSE, fig.cap='",figCap,"'}\n",
+        "\n",
+        "\n print(plotListRF[['",tag,"']])",
+        "\n cat(  '\n')",
+        "\n\n\n```\n"
+      )
+
+      ## Histogram Part C done                                                 ##
+      ###########################################################################
+
+
+      chnkVec <- c(
+        chnkVec,
+        NewChnk
+      )
+
+      figureCount <- figureCount + 1
+    }
+
+    returnList <- list(
+      "plotListRF" = plotListRF,
+      "chnkVec" = chnkVec,
+      "figureCount" = figureCount
+    )
+
+
+
+    return(returnList)
+    }
+}
+# end doPercMT_plotSL
+```
+## Done mt and feature selection plots                                       ##
+###############################################################################
+
+```{r percent_mt2, echo=TRUE, eval=TRUE, warning=FALSE, results=F}
+
+###############################################################################
+## Do percent mt plots                                                       ##
+resList <- doPercMT_plotSL(
+        SampleList = SampleList,
+        obj = Obio,
+        figureCount = figureCount,
+        VersionPdfExt = ".pdf",
+        tocSubLevel = 4
+)
+
+
+plotListRF <- resList$plotListRF
+chnkVec <- resList$chnkVec
+figureCount <- resList$figureCount
+
+## Done create cellRanger QC plots                                           ##
+###############################################################################
+
+if (length(plotListRF) > 3){
+    tabVar <- ".tabset .tabset-fade .tabset-dropdown"
+} else {
+    tabVar <- ".tabset .tabset-fade .tabset-pills"
+}
+
+```
+
+## QC Plots
+### Create PercentMT Historgrams Plots
+:::: {.panel-tabset .nav-pills}
+```{r Plot_percentMT_hist, echo=TRUE, eval=TRUE, warning=FALSE, results="asis"} 
+
+cat(paste(knitr::knit(text = chnkVec, quiet = T), collapse = '\n'))
+
+```
+::::
+
+```{r nFeature_data, echo=TRUE, eval=TRUE, warning=FALSE, results=F}
+
+###############################################################################
+## Do size exclustion                                                        ##
+#' @title A method
+#'
+#' @description Method description
+#' @param agree TBD
+#' @keywords TBD
+#' @export
+setGeneric(
+        name="doRNAfeat_plotSL",
+        def=function(
+                SampleList,
+                obj = "Obio",
+                figureCount = 1,
+                VersionPdfExt = ".pdf",
+                tocSubLevel = 4
+        ) {
+          ###############################################################################
+          ## Make plots                                                                ##
+
+          plotListRF <- list()
+          chnkVec <- as.vector(NULL, mode = "character")
+
+          sampleNames <- as.vector(names(obj@sampleDetailList))
+
+          for (i in 1:length(sampleNames)){
+            tag <- sampleNames[i]
+
+            SampleList[[sampleNames[i]]]@meta.data[["included"]] <- "+"
+
+            SampleList[[sampleNames[i]]]@meta.data[((SampleList[[sampleNames[i]]]@meta.data$nFeature_RNA < obj@sampleDetailList[[sampleNames[i]]]$SeuratNrnaMinFeatures) | (SampleList[[sampleNames[i]]]@meta.data$nFeature_RNA > obj@sampleDetailList[[sampleNames[i]]]$SeuratNrnaMaxFeatures)), "included"] <- "ex_N_Feat_RNA"
+
+            SampleList[[sampleNames[i]]]@meta.data[(SampleList[[sampleNames[i]]]@meta.data$percent_mt > obj@sampleDetailList[[sampleNames[i]]]$singleCellSeuratMtCutoff ), "included"] <- "ex_MT_Perc"
+
+
+            dfHist <-  SampleList[[sampleNames[i]]]@meta.data
+
+            ## Fit GMM
+            library(mixtools)
+            x <- as.vector( dfHist$nFeature_RNA)
+            dfHist[["x"]] <- x
+            fit <- normalmixEM(x, k = 2) #try to fit two Gaussians
+
+            dfHist[["temp1"]] <- fit$lambda[1]*dnorm(x,fit$mu[1],fit$sigma[1])
+            dfHist[["temp2"]] <- fit$lambda[2]*dnorm(x,fit$mu[2],fit$sigma[2])
+
+            # https://labrtorian.com/tag/mixture-model/
+
+            ## Calculate Mean for distribution 1
+
+            x1meanLine <- fit$mu[1]
+            x2meanLine <- fit$mu[2]
+
+            ## Find histogram max count ##
+            # Histogram with black bars (default)
+            pTest <- ggplot2::ggplot(data=dfHist,  ggplot2::aes(x=nFeature_RNA)
+            ) + ggplot2::geom_histogram(binwidth=50, fill = "black"
+            )
+            dfT <- ggplot2::ggplot_build(pTest)$data[[1]]
+            yMax <- max(dfT$count)
+            dMax1 <- max( fit$lambda[1]*dnorm(x,fit$mu[1],fit$sigma[1]))
+            dMax2 <- max( fit$lambda[2]*dnorm(x,fit$mu[2],fit$sigma[2]))
+            if (dMax1 > dMax2){
+              dMax <- dMax1
+              sF <- yMax/dMax
+              dfHist[["fitVec1"]] <- sF *fit$lambda[1]*dnorm(x,fit$mu[1],fit$sigma[1])
+              dfHist[["fitVec2"]] <- sF*fit$lambda[2]*dnorm(x,fit$mu[2],fit$sigma[2])
+              dfHist[["x"]] <- fit$x
+            } else {
+              dMax <- dMax2
+              sF <- yMax/dMax
+              dfHist[["fitVec2"]] <- sF *fit$lambda[1]*dnorm(x,fit$mu[1],fit$sigma[1])
+              dfHist[["fitVec1"]] <- sF*fit$lambda[2]*dnorm(x,fit$mu[2],fit$sigma[2])
+              dfHist[["x"]] <- fit$x
+            }
+
+            dfHist <- dfHist[order(dfHist$x, decreasing = F),]
+
+            colVec <- unique(sort(SampleList[[sampleNames[i]]]@meta.data$included))
+            library(RColorBrewer)
+            reds <- c("#FF0000", "#ffa500", "#A30000")
+            colVec <- c("#000000", reds[1:(length(colVec)-1)])
+
+
+
+                # Histogram with black bars (default)
+                plotListRF[[paste0("Hist_GL_", tag)]] <- ggplot2::ggplot(data=dfHist,  ggplot2::aes(x=nFeature_RNA)
+                ) + ggplot2::geom_vline( xintercept = c(x1meanLine, x2meanLine), col="grey", linetype = "dashed"
+                ) + ggplot2::geom_histogram(binwidth=50, fill = "black"
+                ) + ggplot2::geom_point( ggplot2::aes(x=x, y=fitVec1), color = "#009900", size = 0.1
+                ) + ggplot2::geom_point( ggplot2::aes(x=x, y=fitVec2), color = "#FF0000", size = 0.1
+                ) + ggplot2::theme_bw(
+                ) +  ggplot2::theme(
+                  axis.text.y   =  ggplot2::element_text(size=8),
+                  axis.text.x   =  ggplot2::element_text(size=8),
+                  axis.title.y  =  ggplot2::element_text(size=8),
+                  axis.title.x  =  ggplot2::element_text(size=8),
+                  axis.line =  ggplot2::element_line(colour = "black"),
+                  panel.border =  ggplot2::element_rect(colour = "black", fill=NA, size=1),
+                  plot.title =  ggplot2::element_text(hjust = 0.5, size = 12)
+                ) + ggplot2::geom_vline(xintercept = obj@sampleDetailList[[i]]$SeuratNrnaMinFeatures, col="red"
+                ) + ggplot2::geom_hline(yintercept = 0, col="black"
+
+                ) + ggplot2::labs(title = paste0("Histogram nFeatures RNA per cell ", names(SampleList)[i], " (SD1: ", round(sd(x),2),")") ,y = "Count", x = "nFeatures RNA"
+                ) + ggplot2::xlim(0, max(dfHist$x))
+
+            ###########################################################################
+            ## Save plot to file                                                     ##
+            FNbase <- paste0("Historgram.GL",names(SampleList)[i], VersionPdfExt)
+            FN <- paste0(obj@parameterList$reportFigDir, FNbase)
+            FNrel <- paste0("report_figures/", FNbase)
+
+            pdf(FN)
+            print(plotListRF[[paste0("Hist_GL_", tag)]])
+            dev.off()
+            ##                                                                       ##
+            ###########################################################################
+
+
+
+
+            figCap <- paste0(
+                    "**Figure ",
+                    figureCount,
+                    "C:** Histogram depicting genes found per cell/nuclei for sample ",
+                    names(SampleList)[i],
+                    ". ",
+                    "Download a pdf of this figure [here](", FNrel, "). "
+            )
+
+            NewChnk <- paste0(
+                    paste(rep("#", tocSubLevel), collapse=""), " ", tag,
+                    "\n```{r Gene_plot_chunk_Histogram-",tag,", results='asis', echo=F, eval=TRUE, warning=FALSE, fig.cap='",figCap,"'}\n",
+                    "\n",
+                    "\n print(plotListRF[['",paste0("Hist_GL_", tag),"']])",
+                    "\n cat(  '\n')",
+                    "\n\n\n```\n"
+            )
+
+            ## Histogram Part C done                                                 ##
+            ###########################################################################
+
+
+            chnkVec <- c(
+                    chnkVec,
+                    NewChnk
+            )
+
+            figureCount <- figureCount + 1
+
+
+          }
+
+
+
+          returnList <- list(
+                  "plotListRF" = plotListRF,
+                  "chnkVec" = chnkVec,
+                  "figureCount" = figureCount
+          )
+
+        })
+
+## Done sizing plots                                                         ##
+###############################################################################
+###############################################################################
+## Do percent mt plots                                                       ##
+resList <- doRNAfeat_plotSL(
+        SampleList,
+        obj = Obio,
+        figureCount = figureCount,
+        VersionPdfExt = ".pdf",
+        tocSubLevel = 4
+)
+
+plotListRF <- resList$plotListRF
+chnkVec <- resList$chnkVec
+figureCount <- resList$figureCount
+
+## Done create cellRanger QC plots                                           ##
+###############################################################################
+
+if (length(plotListRF) > 3){
+    tabVar <- ".tabset .tabset-fade .tabset-dropdown"
+} else {
+    tabVar <- ".tabset .tabset-fade .tabset-pills"
+}
+
+```
+
+### Create RNA Feature Historgrams Plots
+
+:::: {.panel-tabset .nav-pills}
+```{r Plot_nFeatureRNA_hist, echo=TRUE, eval=TRUE, warning=FALSE, results="asis"} 
+
+cat(paste(knitr::knit(text = chnkVec, quiet = T), collapse = '\n'))
+
+```
+::::
+
+```{r UMAP_data, echo=TRUE, eval=TRUE, warning=FALSE, results=F}
+
+###############################################################################
+## RNA feature plot                                                                ##
+
+#' @title A method
+#'
+#' @description Method description
+#' @param agree TBD
+#' @keywords TBD
+#' @export
+setGeneric(
+    name="doUMAP_plotSL",
+    def=function(
+        SampleList,
+        obj = "Obio",
+        figureCount = 1,
+        VersionPdfExt = ".pdf",
+        tocSubLevel = 4,
+        dotsize = 0.5
+    ) {
+        ###############################################################################
+        ## Make plots                                                                ##
+
+        plotListSQCUMAP <- list()
+        chnkVec <- as.vector(NULL, mode = "character")
+
+        sampleNames <- as.vector(names(obj@sampleDetailList))
+
+        ## Determine min/max for all plots ##
+        for (i in 1:length(sampleNames)){
+            dfT <- data.frame(SampleList[[sampleNames[i]]]@reductions$umap@cell.embeddings)
+            if (i ==1){
+                dfR <- dfT
+            } else {
+                dfR <- rbind(
+                    dfT,
+                    dfR
+                )
+            }
+        }
+
+        maxX <- 1.1*max(dfR$UMAP_1, na.rm = T)
+        minX <- 1.1*min(dfR$UMAP_1, na.rm = T)
+        maxY <- 1.1*max(dfR$UMAP_2, na.rm = T)
+        minY <- 1.1*min(dfR$UMAP_2, na.rm = T)
+
+
+        for (i in 1:length(sampleNames)){
+            tag <- paste0("U_",sampleNames[i])
+            dfPlot <- SampleList[[sampleNames[i]]]@meta.data
+            pos <- grep("included", names(dfPlot))
+            if (length(pos) == 0){
+                dfPlot[["included"]] <- "+"
+            }
+            dfPlot[["cellID"]] <- row.names(dfPlot)
+
+            ## Remove pre-existing UMAP annotations
+            dfPlot[["UMAP_1"]] <- NULL
+            dfPlot[["UMAP_2"]] <- NULL
+
+            ## Get UMAP coordinates ##
+            coord <- data.frame(SampleList[[sampleNames[i]]]@reductions$umap@cell.embeddings)
+            coord[["cellID"]] <- row.names(coord)
+            coord <-coord[coord$cellID %in% dfPlot$cellID, ]
+
+
+
+
+
+            dfPlot <- merge(dfPlot, coord, by.x = "cellID", by.y="cellID", all=T)
+            dfPlot[is.na(dfPlot)] <- 0
+            dfPlot <- dfPlot[dfPlot$UMAP_1 != 0 & dfPlot$UMAP_2 != 0,]
+            # Bulletproof guard: if dfPlot is empty, exit this block immediately
+            if (nrow(dfPlot) == 0) {
+              stop(paste0("No matching cells for UMAP plot in sample ", tag, ". Stopping to prevent assignment to empty data frame."))
+            }
+            ## Add cluster colors ##
+            dfPlot[["Cluster"]] <- paste0("C", dfPlot$seurat_clusters)
+            clusterVec <- as.vector(paste0("C", unique(sort(dfPlot$seurat_clusters))))
+
+            library(scales)
+            clusterCols = hue_pal()(length(clusterVec))
+
+            dfPlot$Cluster <- factor(dfPlot$Cluster, levels = clusterVec)
+
+            plotListSQCUMAP[[tag]] <- ggplot2::ggplot(data=dfPlot[dfPlot$included == "+",],  ggplot2::aes(UMAP_1, UMAP_2, color=Cluster)
+            ) + ggplot2::geom_point( shape=16, size = as.numeric(dotsize)
+            ) +  ggplot2::xlab("UMAP1") +  ggplot2::ylab("UMAP2")  +  ggplot2::theme(
+              axis.text.y   =  ggplot2::element_text(size=8),
+              axis.text.x   =  ggplot2::element_text(size=8),
+              axis.title.y  =  ggplot2::element_text(size=8),
+              axis.title.x  =  ggplot2::element_text(size=8),
+              axis.line =  ggplot2::element_line(colour = "black"),
+              panel.border =  ggplot2::element_rect(colour = "black", fill=NA, size=1),
+              plot.title =  ggplot2::element_text(hjust = 0.5, size = 12),
+              legend.title = ggplot2::element_blank()
+            ) +  ggplot2::ggtitle(paste0("Sample: ", tag)
+            ) + ggplot2::xlim(minX, maxX) + ggplot2::ylim(minY, maxY
+            ) +  ggplot2::coord_fixed(ratio=1
+            ) + ggplot2::theme_bw()
+
+            FNbase <- paste0("Sample.level.UMAP.", tag, VersionPdfExt)
+            FN <- paste0(obj@parameterList$reportFigDir, FNbase)
+            FNrel <- paste0("report_figures/", FNbase)
+
+            pdf(FN)
+              print(plotListSQCUMAP[[tag]])
+            dev.off()
+
+            figLegend <- paste0(
+              "**Figure ",
+              figureCount,
+              ":** ",
+              " Sample-level UMAP plot for QC purposes. Download a pdf of this figure [here](", FNrel,")."
+            )
+
+            figureCount <- figureCount + 1
+
+            NewChnk <- paste0(
+              paste(rep("#", tocSubLevel), collapse=""), " ", tag,
+              "\n```{r SLC_UMAP_",
+              tag,", results='asis', echo=F, eval=TRUE, warning=FALSE, fig.cap='",
+              figLegend,"'}\n",
+              "\n",
+              "\n print(plotListSQCUMAP[['",tag,"']])",
+              "\n cat(  '\n')",
+              "\n\n\n```\n"
+            )
+
+            chnkVec <- c(
+              chnkVec,
+              NewChnk
+            )
+
+          }
+
+
+
+        returnList <- list(
+            "plotListSQCUMAP" = plotListSQCUMAP,
+            "chnkVec" = chnkVec,
+            "figureCount" = figureCount
+        )
+
+    })
+
+## Done SL UMAP                                                              ##
+###############################################################################
+
+###############################################################################
+## Do percent mt plots                                                       ##
+resList <- doUMAP_plotSL(
+        SampleList,
+        obj = Obio,
+        figureCount = figureCount,
+        VersionPdfExt = ".pdf",
+        tocSubLevel = 4,
+        dotsize = 0.5
+)
+
+plotListSQCUMAP <- resList$plotListSQCUMAP
+chnkVec <- resList$chnkVec
+figureCount <- resList$figureCount
+
+## Done create cellRanger QC plots                                           ##
+###############################################################################
+
+if (length(plotListSQCUMAP) > 3){
+    tabVar <- ".tabset .tabset-fade .tabset-dropdown"
+} else {
+    tabVar <- ".tabset .tabset-fade .tabset-pills"
+}
+
+```
+
+### Plot UMAP Per Sample
+:::: {.panel-tabset .nav-pills}
+```{r Plot_UMAP_SL, echo=TRUE, eval=TRUE, warning=FALSE, results="asis"} 
+
+cat(paste(knitr::knit(text = chnkVec, quiet = T), collapse = '\n'))
+
+
+tabVar <- ""
+```
+::::
+
+```{r, eval=TRUE, echo=F, results=FALSE, message = FALSE, warning = FALSE}
+tempDir <- "../../../../workdir/temp/"
+
+if (!dir.exists(tempDir)){
+  dir.create(tempDir, recursive = T)
+}
+
+if (exists("whiteListWorkspace")){
+    rm(list = setdiff(ls(), whiteListWorkspace))
+}
+
+FN <- "../../../../workdir/temp/temp.workspace.RData"
+save.image(FN)
+```

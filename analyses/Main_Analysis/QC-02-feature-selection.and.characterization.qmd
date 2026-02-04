@@ -1,0 +1,1350 @@
+---
+format:
+    html:
+        embed-rmd: true
+        output-ext: "htm"
+---
+
+## Determinen and characerize variable features.
+In this section we will determine an appropriate integration strategy.
+
+
+```{bash, eval=F}
+## Set up environment
+module purge
+ml Singularity/3.11.3
+singularity shell --bind  /nemo:/nemo,/camp:/camp /nemo/stp/babs/working/boeings/singularity_images/r431.ubuntu.22.04.sif;
+# The container recipe can be found here: https://github.com/decusInLabore/singularityInstance/blob/main/definition_files/r431.ubuntu.22.04.def
+```
+
+```{r, eval=T, echo=F, results=FALSE, message = FALSE, warning = FALSE}
+if (file.exists("renv.lock")){
+    renv::restore(prompt = FALSE)
+}
+
+FN <- "../../../../workdir/temp/temp.workspace.RData"
+if (file.exists(FN)){
+  load(FN)
+} else {
+    source("load.biologic.robj.R")
+
+    load(paste0(
+         Obio@parameterList$localWorkDir,
+         Obio@parameterList$project_id,
+        ".Seurat.Robj"
+     )
+)
+
+}
+
+if (!exists("legendDotSize")){
+  legendDotSize <- 5
+}
+
+if (!exists("figureCount")){
+  figureCount <- 1
+}
+
+if (!exists("rasterDpi")){
+  rasterDpi <- 300
+}
+
+urlString <- "biologic.crick.ac.uk"
+
+library(dplyr)
+```
+
+<!-- Set Parameters Module -->
+<!-- Set the chnkPrefix to make all chunks unique in the overall folder -->
+```{r, echo=T, eval=T, warning=FALSE}
+chnkPrefix <- "QC-2.seuratV5.integration."
+VersionPdfExt <- VersionPdfExt <- paste0(".",chnkPrefix,"V", gsub("-", "", Sys.Date()), ".pdf")
+
+## This workflow requires the following data objects and variables
+
+# OsC - A seurat object with at least an "RNA" assay. For large experiments, a sketch assay is recommended.
+dataOutputDir <- "../../../../data/"   # Make sure the string has a slash at the end.
+
+## Define location to save cESFW temp file
+cESFWinputFile <- paste0(dataOutputDir, "cESFW.input.csv")
+
+```
+
+```{r, echo=T, eval=T, warning=FALSE, results=F}
+
+## Feature selection
+
+## Use sketch assay, if present
+pos <- grep("sketch", names(OsC@assays))
+
+if (length(pos) == 1){
+Seurat::DefaultAssay(OsC) <- "sketch"
+assayAct <- "sketch"
+
+} else {
+Seurat::DefaultAssay(OsC) <- "RNA"
+assayAct <- "RNA"
+}
+
+
+## Write cESFW input file
+
+## Note, cESFW takes each row to be a sample and each column to be a feature. Hence, in this example, each row of Human_Embryo_Counts
+# is a cell and each colum is gene.
+dfTemp <- OsC@assays[[assayAct]]$counts
+dfTemp <- data.frame(t(data.matrix(dfTemp)))
+# dfTemp[1:5,1:5]
+
+write.table(dfTemp, cESFWinputFile, sep=",", quote=FALSE, row.names=TRUE, col.names=TRUE)
+
+```
+
+```{python, eval=F, echo=T, results=FALSE, message = FALSE, warning = FALSE}
+##### Dependencies #####
+
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+import umap
+import pickle
+import hdbscan
+# The continous entropy sort feature weighting package (cESFW), can be installed from https://github.com/aradley/cESFW
+import cESFW
+
+##### Data pre-processing #####
+
+### Feature normalisation ###
+
+## Prior to using cESFW, data must be scaled/normalised such that every feature only has values between 0 and 1.
+# How this is done is ultimitely up to the user. However, for scRNA-seq data, we tend to find that the following relitively simple
+# normalisation approach yeilds good results.
+
+## Note, cESFW takes each row to be a sample and each column to be a feature. Hence, in this example, each row of Human_Embryo_Counts
+# is a cell and each colum is gene.
+
+## Create the scaled matrix from the scRNA-seq counts matrix
+#path = "../../../../data/"
+path = r.dataOutputDir
+cESFW_file = r.cESFWinputFile
+#cESFW_file = "../../../../data/cESFW.input.csv"
+
+Scaled_Matrix = pd.read_csv(cESFW_file,header=0,index_col=0)
+column_names = Scaled_Matrix.columns.tolist()
+#print("Column names:", column_names)
+row_names = Scaled_Matrix.index.tolist()
+#print("Row names:", row_names)
+
+
+# In df ("../../../../data/cESFW.input.csv"), each row of is a cell and each colum is gene showing the counts per cell and gene.
+
+# Scaled_Matrix = df
+
+## Optional: Log transform the data. Emperically we find that in most cases, log transformation of the data
+# appears to lead to poorer results further downstream in most cases. However, in some datasets
+# we have worked with, it has lead to improved results. This is obviously dependent on what downstream analysis
+# the user chooses to do and how they do it, but we recommend starting without any log transformation (hence the
+# next line of code being commented out).
+#### Scaled_Matrix = np.log2(Scaled_Matrix+1) ####
+## Optional: log transformation
+# import numpy as np
+# Assuming df is your DataFrame
+# df = df.applymap(lambda x: np.log10(x) if np.issubdtype(type(x), np.number) else x)
+
+## Clip the top 2.5 percent of observed values for each gene to mitigate the effect of unusually high
+# counts observations.
+Upper = np.percentile(Scaled_Matrix,97.5,axis=0)
+Scaled_Matrix = Scaled_Matrix.clip(upper=Upper,axis=1)
+
+## Normalise each feature/gene of the clipped matrix.
+Normalisation_Values = np.max(Scaled_Matrix,axis=0)
+Scaled_Matrix = Scaled_Matrix / Normalisation_Values
+
+### Run cESFW ###
+
+## Given the scaled matrix, cESFW will use the following function to extract all the non-zero values into a single vector. We do this
+# because ES calculations can completely ignore 0 values in the data. For sparse data like scRNA-seq data, this dramatically reduces the memory
+# required, and the number of calculations that need to be carried out. For relitively dense data, this step will still need to be carried
+# out to use cESFW, but will provide little benifit computationally.
+
+## path: A string path pre-designated folder to deposit the computationally efficient objects. E.g. "/mnt/c/Users/arthu/Test_Folder/"
+## Scaled_Matrix: The high dimensional DataFrame whose features have been scaled to values between 0 and 1. Format must be a Pandas DataFrame.
+## Min_Minority_State_Cardinality: The minimum value of the total minority state mass that a feature contains before it will be automatically
+# removed from the data, and hence analysis.
+
+cESFW.Create_ESFW_Objects(path, Scaled_Matrix, Min_Minority_State_Cardinality = 20)
+
+## Now that we have the compute efficient object, we can calculate the ESSs and EPs matricies. The ESSs matrix provides the pairwise
+# Entropy Sort Scores for each gene in the data. THe EPs matrix provides the EPs pairwise for each gene.
+
+#Masked_ESSs = cESFW.Parallel_Calculate_ESS_EPs(human_embryo_path)
+# Set use_Cores to 1 instead of -1 to prevent crashing.
+ESSs, EPs = cESFW.Parallel_Calculate_ESS_EPs(path, Use_Cores=10)
+
+## Un-comment below lines to save results for future useage.
+# np.save("../../../../workdir/" + "ESSs.npy",ESSs)
+# np.save("../../../../workdir/" + "EPs.npy",EPs)
+
+## New
+
+def Feature_Weighting(ESS_Threshold, EPs_Threshold, Min_Edges, ESSs, EPs, Used_Features):
+    Absolute_ESSs = np.absolute(ESSs)
+    ## Network filtering
+    # Initial network filtering will be done by pruning the positive EP and ESSs threshold graph until
+    # all nodes of the graph have a minimum number of edges. The "OR" logic for thresholding is used
+    # here because we want to exclude edges that have negative EPs or low ESSs. Essentially we are looking for a sub-graph
+    # of the entire gene network where genes are connected if they show significant (EP > 0) enrichment with one another, while
+    # adding heuristic ESS threshold to filter very low positive enrichments (Absolute_ESSs < ESS_Threshold).
+    Mask_Inds = np.where((EPs <= EPs_Threshold) | (Absolute_ESSs < ESS_Threshold))
+    ESSs_Graph = Absolute_ESSs.copy()
+    ESSs_Graph[Mask_Inds] = 0
+    EPs_Graph = EPs.copy()
+    EPs_Graph[Mask_Inds] = 0
+    ## Prune poorly connected genes
+    Keep_Features = np.array([])
+    while Keep_Features.shape[0] < EPs_Graph.shape[0]:
+        print("Genes remaining: " + str(EPs_Graph.shape[0]))
+        Keep_Features = np.where(np.sum(EPs_Graph > 0,axis=0) > Min_Edges)[0]
+        Used_Features = Used_Features[Keep_Features]
+        #
+        Absolute_ESSs = Absolute_ESSs[np.ix_(Keep_Features,Keep_Features)]
+        EPs = EPs[np.ix_(Keep_Features,Keep_Features)]
+        Mask_Inds = np.where((EPs <= EPs_Threshold) | (Absolute_ESSs < ESS_Threshold))
+        ESSs_Graph = Absolute_ESSs.copy()
+        ESSs_Graph[Mask_Inds] = 0
+        EPs_Graph = EPs.copy()
+        EPs_Graph[Mask_Inds] = 0
+        Keep_Features = np.where(np.sum(EPs_Graph > 0,axis=0) > Min_Edges)[0]
+    ## Now we will get the weighted node centrality of each node in the graph. For this, we will use "AND" logic instead of "OR".
+    # We do this because although the remaining genes meet the criteria of forming a connected graph with a minimum number of edges, some
+    # gene/nodes may still have more non-significant edges than significant ones (EPs < 0) when considering all possible gene interactions,
+    # meaning that the presence of these genes/nodes introduce more random noise than they contribute structure, and hence their importance
+    # weights should be penalised by the negative EPs. As previously, we add a heuristic ESS threshold
+    # to filter very low positive enrichments (Absolute_ESSs < ESS_Threshold).
+    Mask_Inds = np.where((EPs <= EPs_Threshold) & (Absolute_ESSs < ESS_Threshold))
+    Masked_ESSs = Absolute_ESSs.copy()
+    Masked_ESSs[Mask_Inds] = 0
+    Masked_EPs = EPs.copy()
+    Masked_EPs[Mask_Inds] = 0
+    ## Feature weighting via weighted node centrality
+    Feature_Weights = np.average(Absolute_ESSs,weights=Masked_EPs,axis=0)
+    Significant_Genes_Per_Gene = (Masked_EPs > 0).sum(1)
+    Normalised_Network_Feature_Weights = Feature_Weights/Significant_Genes_Per_Gene
+    return Used_Features, ESSs, EPs, ESSs_Graph, EPs_Graph, Masked_ESSs, Masked_EPs, Feature_Weights, Normalised_Network_Feature_Weights, Significant_Genes_Per_Gene
+
+Used_Features = np.load(path + "Used_Features.npy",allow_pickle=True)
+
+# ESSs = np.load(path + "ESSs.npy")
+# EPs = np.load(path + "EPs.npy")
+
+ESS_Threshold = 0.02
+EPs_Threshold = 0
+Min_Edges = 5
+
+Subset_Used_Features, ESSs, EPs, ESSs_Graph, EPs_Graph, Masked_ESSs, Masked_EPs, Feature_Weights, Normalised_Network_Feature_Weights, Significant_Genes_Per_Gene = Feature_Weighting(ESS_Threshold, EPs_Threshold, Min_Edges, ESSs, EPs, Used_Features)
+
+array = np.array(Subset_Used_Features)
+array = array.astype(str)
+
+df = pd.DataFrame({'Subset_Used_Features': Subset_Used_Features, 'Feature_Weights': Feature_Weights})
+df.to_csv(path + "Feature_Weights.csv", index=True)
+np.savetxt(path + 'Feature_Weights.csv', array, fmt='%s', delimiter=',')
+
+df_sorted = df.sort_values(by='Feature_Weights', ascending=False)
+df_sorted.reset_index(drop=True, inplace=True)
+df_sorted.to_csv(path + "Feature_Weights_sorted.csv", index=True)
+
+## Take the top 4000 ranked genes. 4000 is relitively arbitrary and there is some flexibility, but above 5500 genes, performance
+# downstream drops significantly. For now, determining how many of the top ranked genes to choose is an intterative process for every
+# dataset.
+Use_Inds = np.argsort(-Normalised_Network_Feature_Weights)[np.arange(2000)]
+Selected_Genes = Subset_Used_Features[Use_Inds]
+Selected_Genes.shape[0]
+
+array = np.array(Selected_Genes)
+array = array.astype(str)
+np.savetxt(path + 'Selected_Feature_Weights.csv', array, fmt='%s', delimiter=',')
+
+## Sometimes when picking how many of the top ranked genes to take, it is useful to see if important known
+# markers are captured by your threshold.
+#np.isin(Known_Important_Genes,Selected_Genes)
+
+## End ##
+#########
+
+```
+
+```{r, echo=T, eval=T, warning=FALSE, results=F}
+###############################################################################
+## Do percent mt plots                                                       ##
+plotList <- list()
+chnkVec <- as.vector(NULL, mode = "character")
+
+## First make variation plot for integrated samples, than for all individual samples separately
+tag <- "Integrated_Samples"
+Seurat::DefaultAssay(OsC) <- "RNA"
+
+## Load cESFW variable features
+
+dfcESFW <- read.csv("../../../../data/Selected_Feature_Weights.csv", header = FALSE)
+
+cESFWfeatures <- dfcESFW[,1]
+seuratFeatures <- Seurat::VariableFeatures(OsC)
+overlap <- intersect(cESFWfeatures, seuratFeatures)
+
+vennList <- list(
+    cESFW_features = cESFWfeatures,
+    Seurat_features = seuratFeatures
+)
+
+
+tag <- "Venndiagram"
+plotList[[tag]] <- ggvenn::ggvenn(vennList)
+v1 <- ggvenn::ggvenn(vennList
+    ) + ggplot2::theme_bw(
+    ) +  ggplot2::theme(
+    axis.text.y   = ggplot2::element_text(size=8),
+    axis.text.x   = ggplot2::element_text(size=8),
+    axis.title.y  = ggplot2::element_text(size=8),
+    axis.title.x  = ggplot2::element_text(size=8),
+    axis.line = ggplot2::element_line(colour = "black"),
+    panel.border = ggplot2::element_rect(colour = "black", fill=NA, size=1),
+    plot.title = ggplot2::element_text(hjust = 0.5, size = 12)
+) + ggplot2::guides(col = ggplot2::guide_legend(override.aes = list(shape = 16, size = legendDotSize))
+) + ggplot2::ggtitle(paste0("Variance vs. Expression in the Overall Experiment")
+) + ggplot2::scale_color_manual(values=c("#FF0000", "#000000")
+) + ggrepel::geom_text_repel(
+)
+
+
+###########################################################################
+## Save plot to file                                                     ##
+FNbase <- paste0("seurat.cESFW.overlapp.venn", VersionPdfExt)
+FN <- paste0(Obio@parameterList$reportFigDir, FNbase)
+FNrel <- paste0("report_figures/", FNbase)
+
+pdf(FN)
+    print(plotList[[tag]])
+dev.off()
+##                                                                       ##
+###########################################################################
+
+
+figCap <- paste0(
+    '**Figure ',
+    figureCount,
+    ':** Venn plot depicting the overlap between Seurat variable features and entropy sorting variable features.',
+    '. '
+)
+
+
+
+
+NewChnk <- paste0(
+    "#### ",tag,
+    "\n```{r venn_",tag,", results='asis', echo=F, eval=TRUE, warning=FALSE, fig.cap='",figCap,"'}\n",
+    "\n",
+    "\n print(plotList[['",tag,"']])",
+    "\n cat(  '\n')",
+    "\n\n\n```\n"
+)
+
+
+## Venndiagram done                                                      ##
+###########################################################################
+
+
+chnkVec <- c(
+    chnkVec,
+    NewChnk
+)
+
+figureCount <- figureCount + 1
+
+##                                                                       ##
+###########################################################################
+```
+
+:::: {.panel-tabset .nav-pills}
+```{r , echo=TRUE, eval=TRUE, warning=FALSE, results="asis"}
+
+cat(paste(knitr::knit(text = chnkVec, quiet = T), collapse = '\n'))
+
+```
+::::
+
+
+```{r, echo=T, eval=T, warning=FALSE, results=F}
+# Heatmap cESFW features, Seurat features, overlaP
+
+###############################################################################
+## Function to create heatmaps                                               ##
+
+addHeatmap2List <- function(
+    dataMatrix,
+    geneGroupList,
+    cluster_column_slices   = FALSE,
+    cluster_columns         = TRUE,
+    relativeExpression = FALSE,
+    cmdVec = NULL,
+    tag = NULL,
+    showAllLegends = TRUE,
+    figureCount = 1,
+    chnkVec = NULL,
+    plotList = NULL,
+    maxNcharCatName = 10,
+    dfMeta,
+    group1ColorCol = "clusterColor",
+    group1NameCol = "clusterName",
+    group2ColorCol = "sampleColor",
+    group2NameCol = "sampleName",
+    columnSplitCol = "clusterName",
+    rowNameGeneCountCutOff = NULL
+    ){
+
+  if (is.null(chnkVec)){
+    chnkVec <- as.vector(NULL, mode="character")
+  }
+
+  if (is.null(plotList)){
+    plotList <- list()
+  }
+
+    allGenes <- unique(as.vector(unlist(geneGroupList)))
+
+
+    if (is.null(cmdVec)){
+      cmdVec <- as.vector(NULL, mode="character")
+    }
+
+    if (is.null(tag)){
+      tag <- paste("Heatmap_", (length(plotList) + 1))
+    }
+
+    if (relativeExpression){
+      legendString <- "log2 row mean"
+    } else {
+      legendString <- "lg10 Expr"
+    }
+
+# library("RColorBrewer")
+# library("Seurat")
+# library("ggplot2")
+# library("viridis")
+# #library("scMCA")
+# library("circlize")
+# library("ComplexHeatmap")
+
+
+
+## Complex heatmap of cell/celltype correlations using just the top annotation per cell.  It's split by seurat cluster.
+numbers_plot <- 1
+# cors       <-  data.frame(OsC@assays$RNA$data)
+#cors_index <- apply(cors, 2, gettissue, numbers_plot)
+#cors_index <- sort(unique(as.integer(cors_index)))
+allGenes <- allGenes[allGenes %in% row.names(dataMatrix)]
+
+heat.dat   <- dataMatrix[allGenes, ]
+#heat.dat <- heat.dat
+#heat.dat   <- t(apply(heat.dat,1,function(x){(x-mean(x))/sd(x)}))
+
+# Comment out for absolute expression
+
+heat.dat <- heat.dat[apply(heat.dat, 1, mean) != 0, ]
+
+if (relativeExpression){
+  heat.dat   <- t(apply(heat.dat,1,function(x){log2((x/mean(x)))}))
+}
+
+heat.dat[heat.dat == -Inf] <- 0
+
+## make sure cat names aren't too long
+nMax <- max(nchar(names(geneGroupList)))
+
+if (nMax > maxNcharCatName){
+  shortNames <- sapply(
+    names(geneGroupList),
+    function(x){
+      substr(x, 1, maxNcharCatName)
+    }
+  )
+
+  if (sum(duplicated(shortNames)) > 0){
+    indexVec <- 1:length(shortNames)
+    shortNames[duplicated(shortNames)] <- paste0(shortNames[duplicated(shortNames)],"_", indexVec[duplicated(shortNames)])
+  }
+
+  names(geneGroupList) <- shortNames
+
+}
+
+
+
+rowSplitVec <- row.names(heat.dat)
+for (i in 1:length(geneGroupList)){
+  rowSplitVec[rowSplitVec %in% geneGroupList[[i]]] <- names(geneGroupList)[i]
+}
+
+
+
+dfCol <- unique(dfMeta[,c(group1ColorCol, group1NameCol)])
+colVec <- dfCol[,group1ColorCol]
+names(colVec) <- dfCol[,group1NameCol]
+
+dfCol2 <- unique(dfMeta[,c(group2ColorCol, group2NameCol)])
+colVec2 <- dfCol2[,group2ColorCol]
+names(colVec2) <- dfCol2[,group2NameCol]
+#
+# colList <- list(
+#   dfCol,
+#   dfCol2
+# )
+
+
+ht.anno <- ComplexHeatmap::HeatmapAnnotation(
+    Sample =  dfMeta[,group2NameCol],
+    Cluster =  dfMeta[,group1NameCol],
+    col = list(
+        Sample = colVec2,
+        Cluster = colVec
+    ),
+    show_legend = showAllLegends
+)
+
+
+#bulkLogFC <- dfSel[allGenes, "contrast_2_logFC_p27NULL_E185OC_vs_WT_E185OC"]
+#xcol <- ifelse(bulkLogFC < 0, "blue", "red")
+
+
+
+#row_ha = rowAnnotation(Bulk = anno_barplot(bulkLogFC, gp = gpar(fill=xcol)),
+#        show_legend = showAllLegends
+#)
+
+#lrow_ha = rowAnnotation(foo = anno_block(gp = gpar(fill = c("blue", "red")),
+#        labels = c("Down", "Up"),
+#        labels_gp = gpar(col = "white", fontsize = 10)),
+#        show_legend = showAllLegends
+#)
+#     df = data.frame(
+#         cluster = OsC_HM@meta.data$clusterName),
+#     # col = list(
+#     #     gp = gpar(col = "white")
+#     # ),
+#     annotation_legend_param = list(direction = "horizontal")
+# )
+
+if (relativeExpression){
+  colRamp <- circlize::colorRamp2(c(-3, 0, 3),c("#3060cf", "#fffbbc","#c4463a"))
+} else {
+  colRamp <- circlize::colorRamp2(c(0, 6),c("#d3d3d3","#3060cf"))
+}
+
+if (is.null(rowNameGeneCountCutOff)){
+    rowNameGeneCountCutOff <- 100
+}
+
+if (nrow(heat.dat) > rowNameGeneCountCutOff){
+    rowFont <- 1
+    show_row_names <- FALSE
+} else if (nrow(heat.dat) > 50){
+    rowFont <- 1
+    show_row_names <- TRUE
+} else if (nrow(heat.dat) > 25){
+    rowFont <- 6
+    show_row_names <- TRUE
+} else {
+    rowFont <- 8
+    show_row_names <- TRUE
+}
+
+
+plotList[[tag]] <- ComplexHeatmap::Heatmap(
+    heat.dat,
+    row_split               = rowSplitVec,
+    name                    = legendString,
+    column_title_gp         = grid::gpar(fontsize = 6),
+    row_title_rot           = 0, # Must be 0 or 90
+    column_title_rot        = 90,
+    column_split            = dfMeta[,columnSplitCol],
+    #column_split            = column_split,
+    cluster_column_slices   = cluster_column_slices,
+    cluster_columns         = cluster_columns,
+    cluster_rows            = TRUE,
+    show_row_names          = show_row_names,
+    show_column_names       = FALSE,
+    column_names_side       = "bottom",
+    show_column_dend        = TRUE,
+    row_dend_width          = grid::unit(20, "mm"),
+    show_heatmap_legend     = showAllLegends,
+    column_names_max_height = grid::unit(8, "cm"),
+    row_names_gp            = grid::gpar(fontsize = 6),
+    top_annotation          = ht.anno,
+    #right_annotation = row_ha,
+    #left_annotation = lrow_ha,
+    #col                     = colorRamp2(c(-2, 0, 2),magma(3)),
+    col                     = colRamp,
+    column_names_rot        = 90,
+    border = TRUE
+)
+
+  FNbase <- paste0(tag, VersionPdfExt)
+
+  FN <- paste0(Obio@parameterList$reportFigDir, FNbase)
+  FNrel <- paste0("report_figures/", FNbase)
+
+  pdf(FN)
+    print(plotList[[tag]])
+  dev.off()
+
+  figLegend <- paste0(
+    '**Figure ',
+    figureCount,
+    ':** ',
+    'Heatmap split by cluster for gene set ',gsub("_", " ", tag),'. Download a pdf of this figure <a href="',FNrel,'" target="_blank">here</a>.'
+  )
+
+  figureCount <- figureCount + 1
+
+  NewChnk <- paste0(
+    "#### ", tag,
+    "\n```{r hm_",
+    tag,", results='asis', echo=F, eval=TRUE, warning=FALSE, fig.cap='",
+    figLegend,"'}\n",
+    "\n",
+    "\n print(plotList[['",tag,"']])",
+    "\n cat(  '\n')",
+    "\n\n\n```\n"
+)
+
+  chnkVec <- c(
+    chnkVec,
+    NewChnk
+  )
+
+  returnList <- list(
+    "plotList" = plotList,
+    "chnkVec"  = chnkVec,
+    "figureCount" = figureCount
+  )
+
+return(returnList)
+}
+
+## Done function to create heatmaps
+###############################################################################
+
+overlap <- intersect(cESFWfeatures, Seurat::VariableFeatures(OsC))
+
+TFs <-  Obio@dataTableList[["referenceList"]][["TFs"]]
+cESFWfeaturesTF <- cESFWfeatures[cESFWfeatures %in% TFs]
+seuratFeaturesTF <- seuratFeatures[seuratFeatures %in% TFs]
+overlapTF <- intersect(cESFWfeaturesTF, seuratFeaturesTF)
+
+geneCatList <- list(
+    "VariableFeatures" = list(
+        "cESFW" = cESFWfeatures[!(cESFWfeatures %in% overlap)],
+        "Overlap" = overlap,
+        "Seurat" = seuratFeatures[!(seuratFeatures %in% overlap)]
+    ),
+    "VariableFeatures_TFs" = list(
+        "cESFW_TF" = cESFWfeaturesTF[!(cESFWfeaturesTF %in% overlapTF)],
+        "Overlap_TF" = overlapTF,
+        "Seurat_TF" = seuratFeaturesTF[!(seuratFeaturesTF %in% overlapTF)]
+    )
+)
+
+
+for (i in 1:length(geneCatList)){
+  for (j in 1:length(geneCatList[[i]])){
+    if (length(geneCatList[[i]]) > 0){
+
+        if (length(geneCatList[[i]]) < j){
+            pos <- length(geneCatList[[i]])
+          } else {
+            pos <- j
+          }
+      tv <- geneCatList[[i]][[pos]]
+
+      tv <- tv[tv %in% row.names(OsC)]
+      ## Remove genes with all zero counts
+
+      # tv <- tv[rowSums(OsC@assays$RNA[tv,]) != 0]
+
+      ag <- unique(unlist(tv))
+
+      if (length(ag) > 1){
+        geneCatList[[i]][[j]] <- tv
+        } else {
+          if (length(geneCatList[[i]]) < j){
+            rmPos <- length(geneCatList[[i]])
+          } else {
+            rmPos <- j
+          }
+          geneCatList[[i]] <- geneCatList[[i]][-rmPos]
+        }
+    }
+  }
+}
+
+
+
+
+
+
+# for (i in 1:length(geneCatList)){
+#   hl <- list(geneCatList[[i]])
+#   names(hl)[1] <- names(geneCatList)[i]
+#   geneList[[names(geneCatList)[i]]]  <- hl
+# }
+
+#library(ComplexHeatmap)
+plotList <- list()
+chnkVec <- as.vector(NULL, mode="character")
+
+
+## Make Heatmaps
+if (!exists("figureCount")){
+  figureCount <- 1
+}
+
+
+###############################################################################
+## Depending on the project, another parameter can be used for heatmap       ##
+## segmentation. The default is cluster_sampleName
+
+segmentationCol <- "sampleName"
+
+## Add column for averaging of cells
+selClust <- paste0("clusterName_", segmentationCol)
+OsC_HM <- OsC
+OsC_HM@meta.data[[selClust]] <- paste0(
+  OsC_HM@meta.data$clusterName,
+  "_",
+  OsC_HM@meta.data[,segmentationCol]
+)
+
+
+
+###############################################################################
+## Calculataing average across segmentation                                  ##
+Seurat::Idents(OsC_HM) <- selClust
+OsCsel <- Seurat::AggregateExpression(
+  OsC_HM,
+  return.seurat = TRUE
+)
+
+
+if (segmentationCol == "sampleName" & length(grep("^sampleColor$", names(OsC_HM@meta.data)) == 1)){
+  segmentationColorCol <- "sampleColor"
+} else{
+  segmentationColorCol <- paste0(
+    segmentationCol,
+    "Color"
+  )
+
+  ## Colors can also be set manually here
+  allCols <- unique(OsC_HM@meta.data[,segmentationCol])
+  colorSel <- scales::hue_pal()(length(allCols))
+
+  OsC_HM@meta.data[[segmentationColorCol]] <- OsC_HM@meta.data[[segmentationCol]]
+  for (i in 1:length(allCols)){
+    OsC_HM@meta.data[[segmentationColorCol]] <- gsub(
+      allCols[i],
+      colorSel[i],
+      OsC_HM@meta.data[[segmentationColorCol]]
+
+    )
+  }
+
+} # done with else of if clause
+
+
+
+selVec <- c(
+  "clusterName",
+  "clusterColor",
+  segmentationCol,
+  segmentationColorCol,
+  selClust
+)
+
+dfAdd <- unique(OsC_HM@meta.data[,selVec])
+
+## Add color vector for segmentationCol ##
+
+#dfAdd[["treatmentGroupColor"]] <- dfAdd$meta_Treatment
+#dfAdd$treatmentGroupColor <- gsub("Control", "#3B5EF7", dfAdd$treatmentGroupColor)
+#dfAdd$treatmentGroupColor <- gsub("MatB52", "#4DA868", dfAdd$treatmentGroupColor)
+#dfAdd$treatmentGroupColor <- gsub("Regeneron", "#EE6C58", dfAdd$treatmentGroupColor)
+
+row.names(dfAdd) <- gsub("_", "-", dfAdd[,selClust])
+
+OsCsel <- biologicToolsSC::addDf2seuratMetaData(
+  obj = OsCsel,
+  dfAdd = dfAdd
+)
+
+## Order of factors
+segmentationColOrder <- sort(unique(OsCsel@meta.data[[segmentationCol]]))
+
+if (segmentationCol == "sampleName" & !is.null(Obio@parameterList$sampleNameOrder)){
+  segmentationColOrder <- Obio@parameterList$sampleNameOrder
+}
+
+OsCsel@meta.data[[segmentationCol]] <- factor(
+  OsCsel@meta.data[[segmentationCol]],
+  levels = segmentationColOrder
+)
+
+OsCsel@meta.data$clusterName <- factor(
+  OsCsel@meta.data$clusterName,
+  levels=Obio@parameterList$clusterNameOrder
+)
+
+
+OsCsel@meta.data <- OsCsel@meta.data[order(OsCsel@meta.data$clusterName,OsCsel@meta.data[[segmentationCol]]),]
+
+
+dfData <- data.frame(OsCsel@assays$RNA$data)
+names(dfData) <- gsub("\\.", "-", names(dfData))
+
+dataMatrix <- data.matrix(dfData)
+dfMeta <- OsCsel@meta.data
+
+dataMatrix <- dataMatrix[,gsub("_", "-", dfMeta[,selClust])]
+
+
+## Relative Heatmaps for all gene sets
+for (i in 1:length(geneCatList)){
+
+  if (length(unique(colnames(dataMatrix)) > 10)){
+    showLegends <- FALSE
+  } else {
+    showLegends <- TRUE
+  }
+
+  if (length(unlist(geneCatList[[i]])) > 2){
+    returnList <- addHeatmap2List(
+        dataMatrix = dataMatrix,
+        cluster_column_slices   = FALSE,
+        cluster_columns         = FALSE,
+        geneGroupList = geneCatList[[i]],
+        relativeExpression = TRUE,
+        cmdVec = NULL,
+        tag = paste0(names(geneCatList)[i], "_Rel"),
+        showAllLegends = showLegends,
+        figureCount = figureCount,
+        plotList = plotList,
+        maxNcharCatName = 10,
+        dfMeta = dfMeta,
+        group1ColorCol = "clusterColor",
+        group1NameCol = "clusterName",
+        group2ColorCol = segmentationColorCol,
+        group2NameCol = segmentationCol,
+        chnkVec = chnkVec,
+        columnSplitCol = "clusterName",
+        rowNameGeneCountCutOff = 150
+
+    )
+
+    plotList <- returnList[["plotList"]]
+    chnkVec <- returnList[["chnkVec"]]
+    figureCount <- returnList[["figureCount"]]
+  }
+}
+
+## Absolute
+for (i in 1:length(geneCatList)){
+  if (length(unlist(geneCatList[[i]])) > 2){
+
+    if (length(unique(colnames(dataMatrix)) > 10)){
+        showLegends <- FALSE
+    } else {
+        showLegends <- TRUE
+    }
+
+    returnList <- addHeatmap2List(
+        dataMatrix = dataMatrix,
+        cluster_column_slices   = FALSE,
+        cluster_columns         = FALSE,
+        geneGroupList = geneCatList[[i]],
+        relativeExpression = FALSE,
+        cmdVec = NULL,
+        tag = paste0(names(geneCatList)[i], "_Abs"),
+        showAllLegends = showLegends,
+        figureCount = figureCount,
+        plotList = plotList,
+        maxNcharCatName = 10,
+        dfMeta = dfMeta,
+        group1ColorCol = "clusterColor",
+        group1NameCol = "clusterName",
+        group2ColorCol = segmentationColorCol,
+        group2NameCol = segmentationCol,
+        chnkVec = chnkVec,
+        columnSplitCol = "clusterName",
+        rowNameGeneCountCutOff = 150
+
+    )
+
+    plotList <- returnList[["plotList"]]
+    chnkVec <- returnList[["chnkVec"]]
+    figureCount <- returnList[["figureCount"]]
+  }
+}
+
+
+
+
+
+rm(OsC_HM)
+
+
+## Done making Heatmap                                                       ##
+###############################################################################
+
+
+if (length(plotList) > 3){
+    tabVar <- ".tabset .tabset-fade .tabset-dropdown"
+} else {
+    tabVar <- ".tabset .tabset-fade .tabset-pills"
+}
+
+```
+
+
+### Heatmaps {`r tabVar`}
+:::: {.panel-tabset .nav-pills}
+In this section heatmaps and dotplots for various gene categories are provided.
+
+```{r Cluster_overview, echo=TRUE, eval=TRUE, warning=FALSE, results="asis"}
+
+cat(paste(knitr::knit(text = chnkVec, quiet = T), collapse = '\n'))
+
+```
+::::
+
+
+```{r, echo=T, eval=T, warning=FALSE, results=F}
+
+
+###########################################################################
+## Let's start with cESFW features                                       ##
+
+Seurat::VariableFeatures(OsC) <- cESFWfeatures
+
+# Identify the 10 most highly variable genes
+label2000 <- paste0("integrated", "_", "top2000var")
+Obio@dataTableList$referenceList[[ label2000]]<- head(
+    x = Seurat::VariableFeatures(object = OsC),
+    2000
+)
+
+label30 <- paste0("integrated", "_", "top30var")
+    Obio@dataTableList$referenceList[[ label30]]<- head(
+    x = Seurat::VariableFeatures(object = OsC),
+    30
+)
+
+
+## slot for variable features OsC@assays$RNA@var.features
+
+dfVar <- OsC@assays$RNA@meta.data
+names(dfVar) <- gsub("vf_", "",names(dfVar))
+dfVar$var.features <- NULL
+dfVar$var.feature.rank <- NULL
+dfVar[["gene"]] <- row.names(OsC)
+
+names(dfVar) <-  gsub("vst_counts_", "", names(dfVar))
+
+## Workaraound to get data frame
+OsC@meta.data[["all"]] <- "all"
+OsC@meta.data[1, "all"] <- "fix"
+Seurat::Idents(OsC) <- "all"
+
+cluster.averages <- Seurat::AggregateExpression(
+    OsC,
+    return.seurat = TRUE
+)
+
+Seurat::Idents(OsC) <- "sampleID"
+
+dfAvgExpr <- data.frame(cluster.averages@assays$RNA$data)
+dfAvgExpr$fix <- NULL
+dfAvgExpr[["gene"]] <- row.names(dfAvgExpr)
+names(dfAvgExpr)[1] <- "Avg.Expression"
+
+dfVar <- merge(
+    dfVar,
+    dfAvgExpr,
+    by.x = "gene",
+    by.y = "gene"
+)
+
+dfVar[["Type"]] <- "Standard"
+dfVar[dfVar$gene %in% Obio@dataTableList$referenceList[[ label2000]], "Type"] <- "Most Variable"
+
+dfVar[["text"]] <- ""
+
+dfVar[dfVar$gene %in% as.vector(Obio@dataTableList$referenceList[[label30]]), "text"] <- dfVar[dfVar$gene %in% as.vector(Obio@dataTableList$referenceList[[label30]]), "gene"]
+
+#dotsize <- 0.5
+
+dotsize  = 1
+
+
+if (nrow(OsC@meta.data) > 50000){
+  dotsize  = 0.05
+} else if (nrow(OsC@meta.data) > 20000){
+  dotsize = 0.1
+} else if (nrow(OsC@meta.data) > 10000){
+  dotsize = 0.5
+} else if (nrow(OsC@meta.data) > 5000){
+  dotsize = 0.75
+}
+
+legendDotSize <- Obio@parameterList$legendDotSize
+
+tag <- "cESFW_features"
+
+plotList[[tag]] <- ggplot2::ggplot(
+    data = dfVar,
+        ggplot2::aes(
+            x=Avg.Expression,
+            y=variance.standardized, label = text, color = Type
+        )
+  ) + ggrastr::rasterize(ggplot2::geom_point( shape=16, size = dotsize), dpi = rasterDpi
+  ) + ggplot2::xlab("Average Expression") + ggplot2::ylab("Variance Standarized"
+  ) + ggplot2::theme_bw(
+  ) +  ggplot2::theme(
+    axis.text.y   = ggplot2::element_text(size=8),
+    axis.text.x   = ggplot2::element_text(size=8),
+    axis.title.y  = ggplot2::element_text(size=8),
+    axis.title.x  = ggplot2::element_text(size=8),
+    axis.line = ggplot2::element_line(colour = "black"),
+    panel.border = ggplot2::element_rect(colour = "black", fill=NA, size=1),
+    plot.title = ggplot2::element_text(hjust = 0.5, size = 12)
+) + ggplot2::guides(col = ggplot2::guide_legend(override.aes = list(shape = 16, size = legendDotSize))
+) + ggplot2::ggtitle(paste0("Variance vs. Expression in the Overall Experiment")
+) + ggplot2::scale_color_manual(values=c("#FF0000", "#000000")
+) + ggrepel::geom_text_repel(
+)
+
+
+
+###########################################################################
+## Save plot to file                                                     ##
+FNbase <- paste0("variation.integrated.samples", VersionPdfExt)
+FN <- paste0(Obio@parameterList$reportFigDir, FNbase)
+FNrel <- paste0("report_figures/", FNbase)
+
+pdf(FN)
+    print(plotList[[tag]])
+dev.off()
+##                                                                       ##
+###########################################################################
+
+if (exists("urlString") & ! is.null(urlString)){
+    link <- paste0(
+      'An interactive version of this figure can be found ',
+      '<a href="https://',urlString,'/',Obio@parameterList$project_id,'/scatterplot?x_axis=',paste0(tag, '_AvgExpr'),'&y_axis=',paste0(tag, '_var_std" target = "_blank">here</a>.'))
+} else {
+    link <- ""
+}
+
+
+
+figCap <- paste0(
+    '**Figure ',
+    figureCount,
+    ':** Variance versus averaged gene expression for overall sample.',
+    '. ',
+    'Download a pdf of this figure <a href="',FNrel,'" target="_blank">here</a>. ',
+     link
+)
+
+
+
+
+NewChnk <- paste0(
+    "#### ",tag,
+    "\n```{r varplot_",tag,", results='asis', echo=F, eval=TRUE, warning=FALSE, fig.cap='",figCap,"'}\n",
+    "\n",
+    "\n print(plotList[['",tag,"']])",
+    "\n cat(  '\n')",
+    "\n\n\n```\n"
+)
+
+## Histogram Part C done                                                 ##
+###########################################################################
+
+
+chnkVec <- c(
+    chnkVec,
+    NewChnk
+)
+
+figureCount <- figureCount + 1
+
+##                                                                       ##
+###########################################################################
+
+###########################################################################
+## Let's start with cESFW features                                       ##
+
+Seurat::VariableFeatures(OsC) <- cESFWfeatures
+
+# Identify the 10 most highly variable genes
+label2000 <- paste0("integrated", "_", "top2000var")
+Obio@dataTableList$referenceList[[ label2000]]<- head(
+    x = Seurat::VariableFeatures(object = OsC),
+    2000
+)
+
+label30 <- paste0("integrated", "_", "top30var")
+    Obio@dataTableList$referenceList[[ label30]]<- head(
+    x = Seurat::VariableFeatures(object = OsC),
+    30
+)
+
+
+## slot for variable features OsC@assays$RNA@var.features
+
+dfVar <- OsC@assays$RNA@meta.data
+names(dfVar) <- gsub("vf_", "",names(dfVar))
+dfVar$var.features <- NULL
+dfVar$var.feature.rank <- NULL
+dfVar[["gene"]] <- row.names(OsC)
+
+names(dfVar) <-  gsub("vst_counts_", "", names(dfVar))
+
+## Workaraound to get data frame
+OsC@meta.data[["all"]] <- "all"
+OsC@meta.data[1, "all"] <- "fix"
+Seurat::Idents(OsC) <- "all"
+
+cluster.averages <- Seurat::AggregateExpression(
+    OsC,
+    return.seurat = TRUE
+)
+
+Seurat::Idents(OsC) <- "sampleID"
+
+dfAvgExpr <- data.frame(cluster.averages@assays$RNA$data)
+dfAvgExpr$fix <- NULL
+dfAvgExpr[["gene"]] <- row.names(dfAvgExpr)
+names(dfAvgExpr)[1] <- "Avg.Expression"
+
+dfVar <- merge(
+    dfVar,
+    dfAvgExpr,
+    by.x = "gene",
+    by.y = "gene"
+)
+
+dfVar[["Type"]] <- "Standard"
+dfVar[dfVar$gene %in% Obio@dataTableList$referenceList[[ label2000]], "Type"] <- "Most Variable"
+
+dfVar[["text"]] <- ""
+
+dfVar[dfVar$gene %in% as.vector(Obio@dataTableList$referenceList[[label30]]), "text"] <- dfVar[dfVar$gene %in% as.vector(Obio@dataTableList$referenceList[[label30]]), "gene"]
+
+#dotsize <- 0.5
+
+dotsize  = 1
+
+
+if (nrow(OsC@meta.data) > 50000){
+  dotsize  = 0.05
+} else if (nrow(OsC@meta.data) > 20000){
+  dotsize = 0.1
+} else if (nrow(OsC@meta.data) > 10000){
+  dotsize = 0.5
+} else if (nrow(OsC@meta.data) > 5000){
+  dotsize = 0.75
+}
+
+legendDotSize <- Obio@parameterList$legendDotSize
+
+tag <- "Seurat_features"
+
+plotList[[tag]] <- ggplot2::ggplot(
+    data = dfVar,
+        ggplot2::aes(
+            x=Avg.Expression,
+            y=variance.standardized, label = text, color = Type
+        )
+  ) + ggrastr::rasterize(ggplot2::geom_point( shape=16, size = dotsize), dpi = rasterDpi
+  ) + ggplot2::xlab("Average Expression") + ggplot2::ylab("Variance Standarized"
+  ) + ggplot2::theme_bw(
+  ) +  ggplot2::theme(
+    axis.text.y   = ggplot2::element_text(size=8),
+    axis.text.x   = ggplot2::element_text(size=8),
+    axis.title.y  = ggplot2::element_text(size=8),
+    axis.title.x  = ggplot2::element_text(size=8),
+    axis.line = ggplot2::element_line(colour = "black"),
+    panel.border = ggplot2::element_rect(colour = "black", fill=NA, size=1),
+    plot.title = ggplot2::element_text(hjust = 0.5, size = 12)
+) + ggplot2::guides(col = ggplot2::guide_legend(override.aes = list(shape = 16, size = legendDotSize))
+) + ggplot2::ggtitle(paste0("Variance vs. Expression in the Overall Experiment")
+) + ggplot2::scale_color_manual(values=c("#FF0000", "#000000")
+) + ggrepel::geom_text_repel(
+)
+
+
+
+###########################################################################
+## Save plot to file                                                     ##
+FNbase <- paste0("variation.integrated.samples", VersionPdfExt)
+FN <- paste0(Obio@parameterList$reportFigDir, FNbase)
+FNrel <- paste0("report_figures/", FNbase)
+
+pdf(FN)
+    print(plotList[[tag]])
+dev.off()
+##                                                                       ##
+###########################################################################
+
+if (exists("urlString") & ! is.null(urlString)){
+    link <- paste0(
+      'An interactive version of this figure can be found ',
+      '<a href="https://',urlString,'/',Obio@parameterList$project_id,'/scatterplot?x_axis=',paste0(tag, '_AvgExpr'),'&y_axis=',paste0(tag, '_var_std" target = "_blank">here</a>.'))
+}
+
+figCap <- paste0(
+    '**Figure ',
+    figureCount,
+    ':** Variance versus averaged gene expression for overall sample.',
+    '. ',
+    'Download a pdf of this figure <a href="',FNrel,'" target="_blank">here</a>. ',
+     link
+)
+
+
+
+
+NewChnk <- paste0(
+    "#### ",tag,
+    "\n```{r varplot_",tag,", results='asis', echo=F, eval=TRUE, warning=FALSE, fig.cap='",figCap,"'}\n",
+    "\n",
+    "\n print(plotList[['",tag,"']])",
+    "\n cat(  '\n')",
+    "\n\n\n```\n"
+)
+
+## Histogram Part C done                                                 ##
+###########################################################################
+
+
+chnkVec <- c(
+    chnkVec,
+    NewChnk
+)
+
+## Done with seurat
+
+print(" All variation done.")
+
+## Histogram Part C done                                                 ##
+###########################################################################
+
+###########################################################################
+## Venn Style heatmap                                                    ##
+
+## Print table
+# Assuming 'vector1' and 'vector2' are your vectors of gene names
+vector1 <- cESFWfeatures
+vector2 <- seuratFeatures
+
+# Get the unique genes from both vectors
+all_genes <- unique(c(vector1, vector2))
+
+# Check if each gene is in each vector
+in_vector1 <- all_genes %in% vector1
+in_vector2 <- all_genes %in% vector2
+
+# Create a data frame
+df2 <- data.frame(Gene = all_genes, seurat_variable_features = ifelse(in_vector1, "+", ""), cESFW_variable_features = ifelse(in_vector2, "+", ""))
+
+write.table(
+    df2,
+    '../../../../html_local/report_tables/variable.features.txt',
+    sep = "\t",
+    quote = F,
+    row.names = F
+)
+
+########################################################################################
+##
+OsC <- Seurat::ScaleData(OsC, features = cESFWfeatures)
+Seurat::DefaultAssay(OsC) <- "RNA"
+Seurat::DoHeatmap(
+    object = OsC,
+    features = cESFWfeatures,
+    group.by = "sampleID",
+    raster = TRUE
+)
+
+
+## Done
+########################################################################################
+
+
+########################################################################################
+## Do quick category enrichment on mysigdb pathways and hallmarks                     ##
+
+# hallmarks <- msigdbr::msigdbr(species = "Mus musculus", category = "H")
+#
+# my_genes <- cESFWfeatures
+#
+# results <- lapply(split(hallmarks, hallmarks$gs_name), function(hallmark) {
+#   hallmark_genes <- hallmark$gene_symbol
+#   overlap <- length(intersect(my_genes, hallmark_genes))
+#
+#   # Perform hypergeometric test
+#   p_value <- phyper(overlap, length(hallmark_genes), length(my_genes), length(hallmark_genes), lower.tail = FALSE)
+#
+#   # Return the result
+#   return(data.frame(hallmark = hallmark$gs_name[1], overlap = overlap, p_value = p_value))
+# })
+#
+# # Combine all results into a single data frame
+# results_df <- do.call(rbind, results)
+# results_df <- results_df[order(results_df$p_value),]
+#
+#
+# ## Seurat features
+# my_genes <- seuratfeatures
+#
+# results2 <- lapply(split(hallmarks, hallmarks$gs_name), function(hallmark) {
+#   hallmark_genes <- hallmark$gene_symbol
+#   overlap <- length(intersect(my_genes, hallmark_genes))
+#
+#   # Perform hypergeometric test
+#   p_value <- phyper(overlap, length(hallmark_genes), length(my_genes), length(hallmark_genes), lower.tail = FALSE)
+#
+#   # Return the result
+#   return(data.frame(hallmark = hallmark$gs_name[1], overlap = overlap, p_value = p_value))
+# })
+#
+# # Combine all results into a single data frame
+# results_df2 <- do.call(rbind, results2)
+# results_df2 <- results_df2[order(results_df$p_value),]
+
+## Done with category enrichment                                                      ##
+########################################################################################
+
+```{r, eval=F, echo=F, results=FALSE, message = FALSE, warning = FALSE}
+tempDir <- "../../../../workdir/temp/"
+
+if (!dir.exists(tempDir)){
+  dir.create(tempDir, recursive = T)
+}
+
+if (exists("whiteListWorkspace")){
+    rmVec <- ls()[!(ls() %in% whiteListWorkspace)]
+    rm(list = rmVec)
+}
+
+FN <- "../../../../workdir/temp/temp.workspace.RData"
+save.image(FN)
+```

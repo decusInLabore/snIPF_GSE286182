@@ -1,0 +1,192 @@
+---
+format:
+    html:
+        embed-rmd: true
+        output-ext: "htm"
+---
+
+<!-- Set Parameters Module -->
+<!-- Set the chnkPrefix to make all chunks unique in the overall folder -->
+```{r set_parameters_init, echo=TRUE, eval=TRUE, warning=FALSE}
+chnkPrefix <- "partB.set.parameters."
+VersionPdfExt <- VersionPdfExt <- paste0(".",chnkPrefix,"V", gsub("-", "", Sys.Date()), ".pdf")
+
+if (!exists("upload.results.to.database")){
+    upload.results.to.database <- TRUE
+}
+
+if (file.exists("renv.lock")){
+    renv::restore(prompt = FALSE)
+}
+
+libpath <- Sys.getenv("RENV_PATHS_LIBRARY")
+if (!is.null(libpath) && nzchar(libpath)) .libPaths(libpath)
+
+```
+
+```{r, eval=TRUE, echo=F, results=FALSE, message = FALSE, warning = FALSE}
+FN <- "../../../../workdir/temp/temp.workspace.RData"
+if (file.exists(FN)){
+  load(FN)
+} else {
+  stop("No workspace found. Please run the previous step first and make sure it finished successfully.")
+}
+
+```
+
+## Data Preparation
+### Set Parameters
+```{r B_set_directories, echo=TRUE, eval=TRUE, warning=FALSE, results="asis"}
+###############################################################################
+##                                                                           ##
+
+if (dir.exists("/Volumes/babs/working/boeings/")){
+    hpc.mount <- "/Volumes/babs/working/boeings/"
+} else if (dir.exists("Y:/working/boeings/")){
+    hpc.mount <- "Y:/working/boeings/"
+} else if (dir.exists("/camp/stp/babs/working/boeings/")){
+    hpc.mount <- "/camp/stp/babs/working/boeings/"
+} else {
+    hpc.mount <- ""
+}
+
+
+
+## Loading the BABS password ##
+if (upload.results.to.database){
+    FN <- paste0(hpc.mount, "Projects/reference_data/pwd_folder/babs.txt")
+    dbTable <- read.delim(
+      FN,
+      header = F,
+      sep = "\t",
+      stringsAsFactors = F
+    )
+}
+db.pwd <- as.vector(dbTable[1,1])
+
+##                                                                           ##
+###############################################################################
+
+###############################################################################
+## Load Obio object from step A                                              ##
+
+source("load.biologic.robj.R")
+
+## Set project specific parameters ##
+Obio <- setMountingPoint(Obio)
+Obio <- setAnalysisPaths(Obio)
+Obio <- setCrickGenomeAndGeneNameTable(Obio)
+Obio <- createAnalysisFolders(
+    Obio
+)
+Obio <- setDataBaseParameters(Obio)
+Obio <- addGeneAnnotation(Obio)
+
+## Create Sample List ##
+if (Obio@parameterList$hpcMount != "/camp/stp/babs/working/boeings/"){
+    for (i in 1:length(Obio@sampleDetailList)){
+        Obio@sampleDetailList[[i]]$path <- gsub("/camp/stp/babs/working/boeings/",Obio@parameterList$hpcMount, Obio@sampleDetailList[[i]]$path)
+        
+    }
+}
+        
+ 
+## Create shiny path for figure outputs ##           
+shinyURL <- paste0(
+    "https://bioinformatics.crick.ac.uk/shiny/users/boeings/",
+    Obio@parameterList$project_id,
+    "_app/"
+)            
+        
+    
+
+## Create outputfolders ##
+projectDir <- gsub("scripts/scRNAseq/analyses/QC", "", getwd())
+designDir <- gsub("scripts/scRNAseq/analyses/QC", "scripts/scRNAseq/design/", getwd())
+workdir <- paste0(projectDir, "workdir/")
+
+
+Obio@parameterList[["html_local_dir"]] <- paste0(Obio@parameterList$folder,"html_local", "/")
+if (!dir.exists(Obio@parameterList$html_local_dir)){
+    dir.create(Obio@parameterList$html_local_dir)
+}
+
+## Create outputfolders ##
+Obio@parameterList[["reportFigDir"]] <- paste0(Obio@parameterList$folder,"html_local", "/report_figures/")
+
+if (!dir.exists(Obio@parameterList$reportFigDir)){
+    dir.create(Obio@parameterList$reportFigDir)
+}
+
+## Create outputfolders II ##
+Obio@parameterList[["reportTableDir"]] <- paste0(Obio@parameterList$folder, "html_local", "/report_tables/")
+
+if (!dir.exists(Obio@parameterList$reportFigDir)){
+    dir.create(Obio@parameterList$reportFigDir)
+}
+
+Obio@parameterList[["reportFigDir"]] <- paste0(Obio@parameterList$html_local, "report_figures/")
+pdfTemp <- paste0(Obio@parameterList$reportFigDir, "temp.pdf")
+
+
+if (!dir.exists(Obio@parameterList$reportFigDir)){
+    dir.create(Obio@parameterList$reportFigDir)
+}
+
+## Create data dir
+Obio@parameterList[["data_dir"]] <- paste0(Obio@parameterList$localWorkDir, "data/")
+
+if (!dir.exists(Obio@parameterList$data_dir)){
+    dir.create(Obio@parameterList$data_dir)
+}
+
+
+pos <- grep("^host$", names(Obio@parameterList))
+if (length(pos) ==0 ){
+    Obio@parameterList$host <- NULL
+    
+    if (is.null(Obio@dbDetailList)){
+        Obio@dbDetailList = list("host" = NULL)
+    }
+    
+}
+
+if (!is.null(Obio@parameterList$host)){
+    if (Obio@parameterList$host == "10.27.241.234"){
+        urlString <- "biologic.thecrick.org"
+    } else {
+        urlString <- "biologic.crick.ac.uk"
+    }    
+} else {
+    urlString <- ""
+}
+
+
+##                                                                           ##
+###############################################################################
+
+## Make sure all set parameters are whitelisted
+whiteListWorkspace <- unique(
+    c(
+        whiteListWorkspace,
+        ls()
+     )
+)
+
+```
+
+```{r, eval=TRUE, echo=F, results=FALSE, message = FALSE, warning = FALSE}
+tempDir <- "../../../../workdir/temp/"
+
+if (!dir.exists(tempDir)){
+  dir.create(tempDir, recursive = T)
+}
+
+if (exists("whiteListWorkspace")){
+    rm(list = setdiff(ls(), whiteListWorkspace))
+}
+
+FN <- "../../../../workdir/temp/temp.workspace.RData"
+save.image(FN)
+```
+

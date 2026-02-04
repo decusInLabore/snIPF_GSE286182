@@ -1,0 +1,416 @@
+---
+  format:
+  html:
+    embed-rmd: true
+    output-ext: "htm"
+---
+
+### Check Accuracy UMAP Distances
+```{r, eval=T, echo=F, results=FALSE, message = FALSE, warning = FALSE}
+if (file.exists("renv.lock")){
+    renv::restore(prompt = FALSE)
+}
+
+FN <- "../../../../workdir/temp/temp.workspace.RData"
+if (file.exists(FN)){
+  load(FN)
+} else {
+  exit("No workspace found. Please run the previous step first and make sure it finished successfully.")
+}
+
+library(dplyr)
+```
+Seurat::DefaultAssay(OsC) <- "RNA"
+
+OsCsub <- Seurat::DietSeurat(
+    OsC,
+    # counts = TRUE, # so, raw counts save to adata.layers['counts']
+    layers = c("counts", "data"), # so, log1p counts save to adata.X when scale.data = False, else adata.layers['data']
+    scale.data = FALSE, # if only scaled highly variable gene, the export to h5ad would fail. set to false
+    features = rownames(OsC), # export all genes, not just top highly variable genes
+    assays = "RNA",
+    # dimreducs = c("pca","umap"),
+    dimreducs = NULL,
+    graphs = c("RNA_nn", "RNA_snn"), # to RNA_nn -> distances, RNA_snn -> connectivities
+    misc = TRUE
+)
+
+# sce <- Seurat::as.SingleCellExperiment(OsCsub, assay = "RNA")
+
+if (!require("SingleCellExperiment")){
+  renv::install("SingleCellExperiment")
+}
+
+sce <- Seurat::as.SingleCellExperiment(OsCsub)
+
+
+# Option A (faster)
+outfile <- paste0("../../../../data/",Obio@parameterList$project_id,".h5ad")
+
+if (!require("sceasy")){
+  renv::install("cellgeni/sceasy")
+}
+
+
+sceasy::convertFormat(
+  sce, 
+  from = "sce",
+  to = "anndata",
+  outFile = outfile
+)
+```
+
+```{python3, eval=T, echo=F, results=FALSE, message = FALSE, warning = FALSE}
+# ml Singularity/3.6.4
+# singularity shell --bind  /nemo:/nemo,/camp:/camp /flask/apps/containers/all-singularity-images/r450.ubuntu.22.04.sif;
+# source /nemo/lab/rouhanif/home/users/boeings/venv/venv_sc1/bin/activate
+
+## python
+import scanpy as sc
+import celltypist
+from celltypist import models
+
+# get h5ad file
+import os
+files = os.listdir("../../../../data")
+found = []
+for file in files:
+  if 'h5ad' in file:
+    found.append(file)
+
+
+
+# Load data
+adata =  sc.read_h5ad("../../../../data/" + found[0] )
+
+adata.layers['counts'] = adata.X
+
+
+sc.pp.normalize_total(adata, target_sum=1e4)
+sc.pp.log1p(adata)
+
+#sc.pp.log1p(adata.X)
+
+# Enabling `force_update = True` will overwrite existing (old) models.
+#models.download_models(force_update = True)
+
+#models.models_path
+
+#models.models_description()
+
+# Indeed, the `model` argument defaults to `Immune_All_Low.pkl`.
+# model = models.Model.load(model = 'Immune_All_Low.pkl')
+
+#Human_IPF_Lung.pkl
+#Human_PF_Lung.pkl
+#Human_Lung_Atlas.pkl
+
+#Healthy_Mouse_Liver.pkl
+
+
+
+
+#modVec = [
+#  'Developing_Human_Brain.pkl',
+#  'Developing_Human_Hippocampus.pkl',
+#  'Human_AdultAged_Hippocampus.pkl',
+#  'Human_Longitudinal_Hippocampus.pkl'
+#]
+
+modSel = '../../models/Healthy_Human_Liver.pkl'
+
+model = models.Model.load(model = modSel)
+
+model.cell_types
+
+#predictions = celltypist.annotate(adata, model = modSel , majority_voting = True)
+
+## If pca dims are not sufficient
+# Check the number of principal components
+n_comps_required = 50  # Adjust this value as needed
+
+# Rerun PCA with adjusted n_comps
+sc.pp.pca(adata, n_comps=n_comps_required)
+adata.obsm['X_pca'].shape
+predictions = celltypist.annotate(adata, model = modSel , majority_voting = True)
+
+predictions.predicted_labels
+
+## Optional plotting ##
+#dotplot = celltypist.dotplot(predictions, use_as_reference = 'seurat_clusters', use_as_prediction = 'predicted_labels')
+
+#import matplotlib.pyplot as plt
+#plt.savefig('../../../../html_local/report_figures/celltypist_dotplot.pdf', format='pdf')
+
+
+######### Optional ##################
+## Training
+
+[//]: # (adata = sc.read&#40;'celltypist_demo_folder/gut_cell_atlas_James.h5ad', backup_url = 'https://cellgeni.cog.sanger.ac.uk/gutcellatlas/Colon_cell_atlas.h5ad'&#41;)
+
+[//]: # (data_James.obs.cell_type.unique&#40;&#41;)
+
+[//]: # (sampled_cell_index = celltypist.samples.downsample_adata&#40;adata_Elmentaite, mode = 'each', n_cells = 500, by = 'Integrated_05', return_index = True&#41;)
+
+[//]: # ()
+[//]: # (t_start = time.time&#40;&#41;)
+
+[//]: # (model_fs = celltypist.train&#40;adata_Elmentaite[sampled_cell_index], 'Integrated_05', n_jobs = 10, max_iter = 5, use_SGD = True&#41;)
+
+[//]: # (t_end = time.time&#40;&#41;)
+
+[//]: # (print&#40;f"Time elapsed: {t_end - t_start} seconds"&#41;)
+
+[//]: # (gene_index = np.argpartition&#40;np.abs&#40;model_fs.classifier.coef_&#41;, -100, axis = 1&#41;[:, -100:])
+
+[//]: # (gene_index = np.unique&#40;gene_index&#41;)
+
+[//]: # (# Add `check_expression = False` to bypass expression check with only a subset of genes.)
+
+[//]: # (t_start = time.time&#40;&#41;)
+
+[//]: # (model = celltypist.train&#40;adata_Elmentaite[sampled_cell_index, gene_index], 'Integrated_05', check_expression = False, n_jobs = 10, max_iter = 100&#41;)
+
+[//]: # (t_end = time.time&#40;&#41;)
+
+[//]: # (print&#40;f"Time elapsed: {&#40;t_end - t_start&#41;/60} minutes"&#41;)
+
+[//]: # (model.write&#40;'celltypist_demo_folder/model_from_Elmentaite_2021.pkl'&#41;)
+
+[//]: # (t_start = time.time&#40;&#41;)
+
+[//]: # (predictions = celltypist.annotate&#40;adata_James, model = 'celltypist_demo_folder/model_from_Elmentaite_2021.pkl'&#41;)
+
+[//]: # (t_end = time.time&#40;&#41;)
+
+[//]: # (print&#40;f"Time elapsed: {t_end - t_start} seconds"&#41;)
+
+[//]: # (t_start = time.time&#40;&#41;)
+
+[//]: # (predictions = celltypist.annotate&#40;adata_James, model = 'celltypist_demo_folder/model_from_Elmentaite_2021.pkl'&#41;)
+
+[//]: # (t_end = time.time&#40;&#41;)
+
+[//]: # (print&#40;f"Time elapsed: {t_end - t_start} seconds"&#41;)
+
+[//]: # (## Create a model )
+
+[//]: # (max_iter = 300 )
+
+[//]: # (150 genes)
+
+############# done optional ##############################
+
+
+# Get an `AnnData` with predicted labels embedded into the cell metadata columns.
+adata = predictions.to_adata()
+
+adata.obs["clusterName"] = adata.obs["majority_voting"]
+
+# sc.pl.umap(adata, color = ['clusterName', 'majority_voting'], legend_loc = 'on data')
+
+# fn = "../../../../html_local/report_figures/test1.pdf"
+# import matplotlib.pyplot as plt
+# plt.savefig(fn, bbox_inches='tight', dpi = 50)
+
+colVec = ['cellID', 'clusterName','predicted_labels', 'conf_score']
+
+df = adata.obs[colVec]
+
+
+## Get HEX colors
+
+[//]: # (cluster_colors = adata.uns['clusterName_colors'])
+
+[//]: # ()
+[//]: # ()
+[//]: # (# Convert RGB colors to hex)
+
+[//]: # (import matplotlib.colors as mcolors)
+
+[//]: # (import pandas as pd)
+
+[//]: # ()
+[//]: # (sc.pp.neighbors&#40;adata, n_neighbors=15, n_pcs=30&#41;)
+
+[//]: # ()
+[//]: # (# Calculate UMAP)
+
+[//]: # (sc.tl.umap&#40;adata&#41;)
+
+[//]: # ()
+[//]: # (# Plot the UMAP)
+
+[//]: # (sc.pl.umap&#40;adata, color='clusterName'&#41;  # Replace 'louvain' with your desired metadata column)
+
+[//]: # ()
+[//]: # (cluster_hex_colors = [mcolors.rgb2hex&#40;color&#41; for color in cluster_colors])
+
+[//]: # ()
+[//]: # ()
+[//]: # (df_clusters = pd.DataFrame&#40;{)
+
+[//]: # (  'clusterName': adata.obs['clusterName'].cat.categories,)
+
+[//]: # (  'clusterColor': cluster_hex_colors)
+
+[//]: # (}&#41;)
+
+[//]: # ()
+[//]: # ()
+[//]: # ()
+[//]: # (merged_df = pd.merge&#40;df, df_clusters, on='clusterName'&#41;)
+
+merged_df = df
+
+fnOut = "../../../../data/celltypist.annotation.csv"
+merged_df.to_csv(fnOut)
+
+
+# dotplot = celltypist.dotplot(predictions, use_as_reference = 'seurat_clusters', use_as_prediction = 'predicted_labels')
+
+#plt.savefig('../../../../html_local/report_figures/celltypist_dotplot.pdf', format='pdf')
+```
+
+## Back to R
+```{r, eval=T, echo=F, results=FALSE, message = FALSE, warning = FALSE}
+df <- read.csv("../../../../data/celltypist.annotation.csv")
+df$X <- NULL
+row.names(df) <- df$cellID
+df$cellID <- NULL
+df$over_clustering = NULL
+
+## Check for special characters. 
+# Load necessary libraries
+library(dplyr)
+library(stringr)
+
+# Define a function to clean column values
+clean_column <- function(column) {
+  column %>%
+    stringr::str_replace_all(" ", "_") %>%  # Replace spaces with underscores
+    stringr::str_replace_all("[^[:alnum:]_]", "")  # Remove non-standard characters
+}
+
+# Example usage with a data frame `df` and a column `columnName`
+df <- df %>%
+  mutate(clusterName = clean_column(clusterName)) %>%
+  mutate(predicted_labels = clean_column(predicted_labels))
+
+
+
+unique(df$clusterName)
+df$conf_score <- round(df$conf_score, 3)
+
+## Add color
+unique_clusters <- unique(df$clusterName)
+color_palette <- grDevices::rainbow(length(unique_clusters)) # Generate colors
+cluster_colors <- setNames(color_palette, unique_clusters)   # Name the colors by clusterName
+
+# Add the clusterColor column to the data frame
+df <- df %>%
+mutate(clusterColor = cluster_colors[clusterName])
+
+OsC <- biologicToolsSC::addDf2seuratMetaData(obj = OsC, dfAdd = df)
+
+Obio@parameterList$clusterNameOrder <- unique(sort(OsC@meta.data$clusterName))
+
+
+save(OsC,
+     file = paste0(
+       Obio@parameterList$localWorkDir,
+       Obio@parameterList$project_id,
+       ".Seurat.Robj"
+     )
+)
+
+file = paste0(
+  Obio@parameterList$localWorkDir,
+  Obio@parameterList$project_id,
+  ".SeuratV5.obj.Rds"
+)
+
+saveRDS(
+  object = OsC,
+  file = file
+)
+```
+
+
+```{r, eval=TRUE, echo=F, results=FALSE, message = FALSE, warning = FALSE}
+tempDir <- "../../../../workdir/temp/"
+
+if (!dir.exists(tempDir)){
+  dir.create(tempDir, recursive = T)
+}
+
+if (exists("whiteListWorkspace")){
+  rm(list = setdiff(ls(), whiteListWorkspace))
+}
+
+FN <- "../../../../workdir/temp/temp.workspace.RData"
+save.image(FN)
+
+```
+
+## Create loop file
+
+if (!require("loupeR")){
+  renv::install("10XGenomics/loupeR")
+}
+
+# Gene Expression RNA assay
+assay <- OsC[["RNA"]]
+
+# get counts matrix from either the old or newer formats of assay
+counts <- loupeR::counts_matrix_from_assay(assay)
+
+# convert the count matrix, clusters, and projections into a Loupe file
+
+## Preselect cluster slot
+OsC@meta.data$clusterName <- gsub("_", "", OsC@meta.data$clusterName)
+
+Seurat::Idents(OsC) <- "clusterName"
+
+L1 <- loupeR::select_clusters(OsC)
+L1 <- L1[c("clusterName", "sampleName")]
+
+P1 <- loupeR::select_projections(OsC)
+P1 <- P1["umap"]
+
+loupeR::create_loupe(
+  count_mat = counts,
+  clusters = L1,
+  projections = P1,
+  output_name = "loupe_object"
+)
+
+
+###################################
+## Trying cellhint
+
+
+import cellhint
+
+cellhint.integrate(
+  adata = adata, 
+  cell_type = 'clusterName'
+)
+
+sc.pl.umap(adata, color = 'clusterName')
+
+cellhint.integrate(
+  adata = adata, 'Dataset', 'Curated_annotation')
+
+sc.pl.umap(adata, color = 'clusterName')
+
+import matplotlib.pyplot as plt
+fn = "../../../../html_local/report_figures/test1.pdf"
+plt.savefig(fn, dpi = 50)
+
+sc.pl.umap(adata, color = 'sampleName')
+
+
+fn = "../../../../html_local/report_figures/test2.pdf"
+plt.savefig(fn, dpi = 50)
+

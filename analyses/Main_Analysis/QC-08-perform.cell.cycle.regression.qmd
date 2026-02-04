@@ -1,0 +1,446 @@
+---
+format:
+    html:
+        embed-rmd: true
+        output-ext: "htm"
+---
+
+### Cell Cycle Effect Analysis
+# This section creates UMAPs with and without cell cycle regression, and with G2M/S phase regression.
+## It also generates a Sankey diagram to visualize cluster transitions.
+
+```{r, eval=T, echo=F, results=FALSE, message = FALSE, warning = FALSE}
+if (file.exists("renv.lock")){
+    renv::restore(prompt = FALSE)
+}
+
+library(dplyr)
+
+FN <- "../../../../workdir/temp/temp.workspace.RData"
+if (file.exists(FN)){
+  load(FN)
+} else {
+  source("load.biologic.robj.R")
+  SeuratFN <- paste0(Obio@parameterList$localWorkDir, list.files(Obio@parameterList$localWorkDir)[grep(".Seurat.Robj", list.files(Obio@parameterList$localWorkDir))])
+  if (file.exists(SeuratFN)){
+    load(SeuratFN)
+  } else {
+    stop("No data found to be loaded.")
+  }
+}
+
+dotsize <- 1
+
+
+  if (nrow(OsC) > 50000){
+   dotsize  = 0.25
+ } else if (nrow(OsC) > 20000){
+   dotsize = 0.5
+ } else if (nrow(OsC) > 10000){
+   dotsize = 0.75
+ }
+
+
+```
+
+<!-- Set PArameters Module -->
+<!-- Set the chnkPrefix to make all chunks unique in the overall folder -->
+```{r create_cell_cycle_reg_init, echo=TRUE, eval=TRUE, warning=FALSE}
+chnkPrefix <- "QC.A.perform.cell.cycle.reg."
+VersionPdfExt <- VersionPdfExt <- paste0(".",chnkPrefix,"V", gsub("-", "", Sys.Date()), ".pdf")
+
+```
+
+```{r createIntegrated, eval=TRUE, echo=T, results=F, message = FALSE, warning = FALSE}
+
+## To be on the save side - copy seurat object ##
+pos <- grep("CC_Difference", names(OsC@meta.data))
+
+if (length(pos) == 0){
+    OsC@meta.data[["CC_Difference"]] <- OsC@meta.data$S_Score - OsC@meta.data$G2M_Score
+}
+
+OsCreg <- OsC
+###############################################################################
+## Get UMAP coordinates without regression                                   ##
+#vars.to.regress = "CC_Difference"
+
+
+# Run the standard workflow for visualization and clustering
+## This will scale on the most variable features only
+OsCreg <- Seurat::ScaleData(
+    OsCreg,
+    verbose = FALSE,
+    vars.to.regress = NULL
+)
+
+OsCreg <- Seurat::RunPCA(
+    OsCreg,
+    npcs = Obio@parameterList$singleCellSeuratNpcs4PCA, verbose = FALSE
+)
+# t-SNE and Clustering
+
+## Add PCA clusters to data collection ##
+
+
+OsCreg <- Seurat::RunUMAP(OsCreg, reduction = "pca", dims = 1: Obio@parameterList$singleCellSeuratNpcs4PCA)
+
+OsCreg <- Seurat::FindNeighbors(OsCreg, reduction = "pca", dims = 1: Obio@parameterList$singleCellSeuratNpcs4PCA)
+
+OsCreg <- Seurat::FindClusters(OsCreg, resolution = Obio@parameterList$singleCellClusterParameter)
+
+coord <- data.frame(OsCreg@reductions$umap@cell.embeddings)
+names(coord) <- paste0(names(coord), "_Without_Regression")
+coord[["cellID"]] <- row.names(coord)
+coord <-coord[coord$cellID %in% OsCreg@meta.data$cellID, ]
+
+dfMeta <- OsCreg@meta.data
+dfMeta[["cellID"]] <- row.names(dfMeta)
+dfMeta <- dfMeta[,c("cellID", "seurat_clusters")]
+# Add CC_Difference to meta.data if not present
+dfMeta$seurat_clusters <- as.character(dfMeta$seurat_clusters)
+dfMeta$seurat_clusters <- paste0("No_Regression_C", dfMeta$seurat_clusters)
+names(dfMeta) <- gsub("seurat_clusters", "ClusterName_No_Regression", names(dfMeta))
+
+
+dfMeta <- merge(
+    dfMeta,
+    coord,
+    by.x = "cellID",
+    by.y = "cellID",
+    all =TRUE
+)
+
+dfMeta[is.na(dfMeta)] <- ""
+
+
+dfRes <- dfMeta
+
+
+rm(OsCreg)
+OsCreg <- OsC
+
+## Done get UMAP coordinates full cell cycle regression regression           ##
+###############################################################################
+
+###############################################################################
+## Get UMAP coordinates with Phase regression                                ##
+
+# vars.to.regress = "Phase"
+## 09/2021 changed to:
+vars.to.regress <- c("S_Score", "G2M_Score")
+
+
+
+# Run the standard workflow for visualization and clustering
+## This will scale on the most variable features only
+OsCreg <- Seurat::ScaleData(
+    OsCreg,
+    verbose = FALSE,
+    vars.to.regress = vars.to.regress
+)
+
+OsCreg <- Seurat::RunPCA(
+    OsCreg,
+    npcs = Obio@parameterList$singleCellSeuratNpcs4PCA, verbose = FALSE
+)
+# t-SNE and Clustering
+
+## Add PCA clusters to data collection ##
+
+
+OsCreg <-  Seurat::RunUMAP(OsCreg, reduction = "pca", dims = 1:Obio@parameterList$singleCellSeuratNpcs4PCA)
+
+OsCreg <- Seurat::FindNeighbors(OsCreg, reduction = "pca", dims = 1:Obio@parameterList$singleCellSeuratNpcs4PCA)
+
+OsCreg <- Seurat::FindClusters(OsCreg, resolution = Obio@parameterList$singleCellClusterParameter)
+
+coord <- data.frame(OsCreg@reductions$umap@cell.embeddings)
+names(coord) <- paste0(names(coord), "_CellCycle_Regression")
+coord[["cellID"]] <- row.names(coord)
+coord <-coord[coord$cellID %in% OsCreg@meta.data$cellID, ]
+
+dfMeta <- OsCreg@meta.data
+dfMeta[["cellID"]] <- row.names(dfMeta)
+dfMeta <- dfMeta[,c("cellID", "seurat_clusters")]
+dfMeta$seurat_clusters <- as.character(dfMeta$seurat_clusters)
+dfMeta$seurat_clusters <- paste0("Cell_Cycle_Reg_C", dfMeta$seurat_clusters)
+names(dfMeta) <- gsub("seurat_clusters", "ClusterNames_CellCycle_Regression", names(dfMeta))
+
+
+dfMeta <- merge(
+    dfMeta,
+    coord,
+    by.x = "cellID",
+    by.y = "cellID",
+    all =TRUE
+)
+
+dfMeta[is.na(dfMeta)] <- ""
+
+rm(OsCreg)
+OsCreg <- OsC
+
+dfRes <- merge(
+    dfRes, 
+    dfMeta, 
+    by.x = "cellID",
+    by.y = "cellID",
+    all = TRUE
+)
+dfRes[is.na(dfRes)] <- 0
+## Done get UMAP coordinates with full cell cycle regression                 ##
+###############################################################################
+
+###############################################################################
+## Get UMAP coordinates with Phase regression                                ##
+vars.to.regress = "CC_Difference"
+
+
+
+# Run the standard workflow for visualization and clustering
+## This will scale on the most variable features only
+OsCreg <- Seurat::ScaleData(
+    OsCreg,
+    verbose = FALSE,
+    vars.to.regress = vars.to.regress
+)
+
+OsCreg <- Seurat::RunPCA(
+    OsCreg,
+    npcs = Obio@parameterList$singleCellSeuratNpcs4PCA, 
+    verbose = FALSE
+)
+# t-SNE and Clustering
+
+## Add PCA clusters to data collection ##
+
+
+OsCreg <- Seurat::RunUMAP(
+    OsCreg,
+    reduction = "pca", 
+    dims = 1:Obio@parameterList$singleCellSeuratNpcs4PCA
+)
+
+OsCreg <- Seurat::FindNeighbors(
+    OsCreg, reduction = "pca",
+    dims = 1:Obio@parameterList$singleCellSeuratNpcs4PCA
+)
+
+OsCreg <- Seurat::FindClusters(OsCreg, resolution = Obio@scDetailList$singleCellClusterParameter)
+
+coord <- data.frame(OsCreg@reductions$umap@cell.embeddings)
+names(coord) <- paste0(names(coord), "_G2M_S_Regression")
+coord[["cellID"]] <- row.names(coord)
+coord <-coord[coord$cellID %in% OsCreg@meta.data$cellID, ]
+
+dfMeta <- OsCreg@meta.data
+dfMeta[["cellID"]] <- row.names(dfMeta)
+dfMeta <- dfMeta[,c("cellID", "seurat_clusters")]
+dfMeta$seurat_clusters <- as.character(dfMeta$seurat_clusters)
+dfMeta$seurat_clusters <- paste0("G2M_S_Reg_C", dfMeta$seurat_clusters)
+names(dfMeta) <- gsub("seurat_clusters", "ClusterNames_G2M_S_Regression", names(dfMeta))
+
+
+dfMeta <- merge(
+    dfMeta,
+    coord,
+    by.x = "cellID",
+    by.y = "cellID",
+    all =TRUE
+)
+
+dfMeta[is.na(dfMeta)] <- ""
+
+rm(OsCreg)
+
+
+dfRes <- merge(
+    dfRes, 
+    dfMeta, 
+    by.x = "cellID",
+    by.y = "cellID",
+    all = TRUE
+)
+dfRes[is.na(dfRes)] <- 0
+
+#row.names(dfRes) <- dfRes$cellID
+#dfRes$cellID <- NULL
+
+tempDir <- paste0(Obio@parameterList$localWorkDir,"temp")
+            if(!dir.exists(tempDir)){
+                dir.create(tempDir)
+            }
+
+FN <- paste0(Obio@parameterList$localWorkDir, "/temp/UMAP.regression.coordinates.txt")
+names(dfRes) <- gsub("Umap", "UMAP", names(dfRes))
+names(dfRes) <- gsub("umap", "UMAP", names(dfRes))
+
+write.table(
+    dfRes,
+    FN,
+    row.names = F, 
+    sep = "\t"
+)
+
+
+## Done get UMAP coordinates with full cell cycle regression                 ##
+###############################################################################
+
+```
+
+```{r, echo=TRUE, eval=TRUE, warning=FALSE, results=F}
+
+tag <- paste0("Cell_Cycle_Cluster_Distributions")
+plotList <- list()
+chnkVec <- as.vector(NULL, mode = "character")
+
+
+selVec <- c(
+    "cellID", 
+    "ClusterName_No_Regression", 
+    "ClusterNames_G2M_S_Regression",  
+    "ClusterNames_CellCycle_Regression"
+)
+
+d <- dfRes[,selVec]
+
+# Step 1
+library(dplyr)
+
+df <- d %>%
+  ggsankey::make_long(ClusterNames_G2M_S_Regression, ClusterName_No_Regression, ClusterNames_CellCycle_Regression)
+
+
+# Step 2
+dagg <- df%>%
+  dplyr::group_by(node)%>%
+  dplyr::tally()
+
+
+# Step 3
+df2 <- merge(df, dagg, by.x = 'node', by.y = 'node', all.x = TRUE)
+
+
+pl <- ggplot2::ggplot(df2, ggplot2::aes(
+    x = x,
+    next_x = next_x,
+    node = node,
+    next_node = next_node,
+    fill = factor(node),
+    label = paste0(node," n=", n)
+)) 
+pl <- pl + ggsankey::geom_sankey(flow.alpha = 0.5,  color = "gray40", show.legend = TRUE)
+#pl <- pl +geom_sankey_label(size = 3, color = "white", fill= "gray40", hjust = -0.2)
+
+pl <- pl + ggplot2::theme_bw()
+pl <- pl + ggplot2::theme(legend.position = "none")
+pl <- pl + ggplot2::theme(
+    axis.title = ggplot2::element_blank(), 
+    axis.text.y = ggplot2::element_blank(), 
+    axis.ticks = ggplot2::element_blank(), 
+    panel.grid = ggplot2::element_blank(),
+    axis.text.x = ggplot2::element_text(angle = 90, vjust = 0.5, hjust=1)
+)
+
+pl <- pl + ggplot2::theme(
+    panel.border = ggplot2::element_rect(colour = "black", fill=NA, size=1),
+    plot.title = ggplot2::element_text(hjust = 0.5, size = 12)
+)
+
+
+dfRes[["order"]] <- as.numeric(gsub("G2M_S_Reg_C", "", dfRes$ClusterNames_G2M_S_Regression))
+dfRes <- dfRes[order(dfRes$order, decreasing = F),]
+cols1 <- scales::hue_pal()(length(unique(dfRes$ClusterNames_G2M_S_Regression)))
+names(cols1) <- unique(dfRes$ClusterNames_G2M_S_Regression)
+
+dfRes[["order"]] <- as.numeric(gsub("No_Regression_C", "", dfRes$ClusterName_No_Regression))
+dfRes <- dfRes[order(dfRes$order, decreasing = F),]
+cols2 <- scales::hue_pal()(length(unique(dfRes$ClusterName_No_Regression)))
+names(cols2) <- unique(dfRes$ClusterName_No_Regression)
+
+
+dfRes[["order"]] <- as.numeric(gsub("Cell_Cycle_Reg_C", "", dfRes$ClusterNames_CellCycle_Regression))
+dfRes <- dfRes[order(dfRes$order, decreasing = F),]
+cols3 <- scales::hue_pal()(length(unique(dfRes$ClusterNames_CellCycle_Regression)))
+names(cols3) <- unique(dfRes$ClusterNames_CellCycle_Regression)
+
+cols <- c(
+  cols1, cols2, cols3
+)
+
+pl <- pl + ggplot2::scale_fill_manual(values = cols)
+
+pl <- pl + ggplot2::labs(title = "Sankey Diagram")
+# pl <- pl + ggplot2::labs(subtitle = "Subtitle")
+# pl <- pl + labs(caption = "Caption")
+pl <- pl + ggplot2::labs(fill = 'Nodes')
+
+
+plotList[[tag]] <- pl
+
+FNbase <- paste0(tag, VersionPdfExt)
+
+FN <- paste0(Obio@parameterList$reportFigDir, FNbase)
+FNrel <- paste0("report_figures/", FNbase)
+            
+pdf(FN)
+    print(plotList[[tag]])
+dev.off()
+            
+          
+            
+            figLegend <- paste0(
+                '**Figure ', 
+                figureCount, 
+                ':** ',
+                'Figure descripton will go here. Download a pdf of this figure <a href="',FNrel,'" target="_blank">here</a>.'
+            )
+            
+figureCount <- figureCount + 1
+
+NewChnk <- paste0(
+    "#### ", tag,
+    "\n```{r Distr_UMAP_",
+    tag,", results='asis', echo=F, eval=TRUE, warning=FALSE, fig.cap='",
+    figLegend,"'}\n",
+    "\n",
+    "\n print(plotList[['",tag,"']])",
+    "\n cat(  '\n')",
+    "\n\n\n```\n"   
+)
+
+chnkVec <- c(
+    chnkVec,
+    NewChnk
+)
+
+            
+if (length(plotList) > 3){
+    tabVar <- ".tabset .tabset-fade .tabset-dropdown"
+} else {
+    tabVar <- ".tabset .tabset-fade .tabset-pills"
+}
+
+```
+
+:::: {.panel-tabset .nav-pills}
+```{r, echo=TRUE, eval=TRUE, warning=FALSE, results="asis"}
+cat(paste(knitr::knit(text = chnkVec, quiet = T), collapse = '\n'))
+```
+::::
+
+```{r, eval=TRUE, echo=F, results=FALSE, message = FALSE, warning = FALSE}
+tempDir <- "../../../../workdir/temp/"
+
+if (!dir.exists(tempDir)){
+  dir.create(tempDir, recursive = T)
+}
+
+if (exists("whiteListWorkspace")){
+    rm(list = setdiff(ls(), whiteListWorkspace))
+}
+
+FN <- "../../../../workdir/temp/temp.workspace.RData"
+save.image(FN)
+```

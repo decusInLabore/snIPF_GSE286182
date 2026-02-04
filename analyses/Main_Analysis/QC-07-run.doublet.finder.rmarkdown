@@ -1,0 +1,754 @@
+---
+format:
+    html:
+        embed-rmd: true
+        output-ext: "htm"
+---
+
+
+```{r, eval=T, echo=F, results=FALSE, message = FALSE, warning = FALSE}
+if (file.exists("renv.lock")){
+    renv::restore(prompt = FALSE)
+}
+
+library(dplyr)
+
+FN <- "../../../../workdir/temp/temp.workspace.RData"
+if (file.exists(FN)){
+  load(FN)
+} else {
+  source("load.biologic.robj.R")
+  SeuratFN <- paste0(Obio@parameterList$localWorkDir, list.files(Obio@parameterList$localWorkDir)[grep(".Seurat.Robj", list.files(Obio@parameterList$localWorkDir))])
+  if (file.exists(SeuratFN)){
+    load(SeuratFN)
+  } else {
+    stop("No data found to be loaded.")
+  }
+}
+
+dotsize  = 1
+
+
+  if (nrow(OsC) > 50000){
+   dotsize  = 0.25
+ } else if (nrow(OsC) > 20000){
+   dotsize = 0.5
+ } else if (nrow(OsC) > 10000){
+   dotsize = 0.75
+ }
+
+
+```
+
+<!-- Set PArameters Module -->
+<!-- Set the chnkPrefix to make all chunks unique in the overall folder -->
+```{r doublet_finder_init, echo=TRUE, eval=TRUE, warning=FALSE}
+chnkPrefix <- "QC.A.run.doublet.finder."
+VersionPdfExt <- VersionPdfExt <- paste0(".",chnkPrefix,"V", gsub("-", "", Sys.Date()), ".pdf")
+
+if (!requireNamespace("DoubletFinder")){
+  renv::install("chris-mcginnis-ucsf/DoubletFinder")
+}
+
+
+
+###############################################################################
+## Check if doublet finder ran already on this experiment                    ##
+# pos <- grep("^DF_Classification$", names(OsC@meta.data)
+
+#if (length(pos) == 0){
+  runDoubletFinder <- TRUE
+#} else {
+#  runDoubletFinder <- FALSE
+#  print("Doublet finder seems to have run already. Will use those results")
+#}
+
+
+```
+
+
+## Doublet Finder
+```{r DF_data, echo=runDoubletFinder, eval=runDoubletFinder, message =FALSE, warning=FALSE, results=FALSE}
+###############################################################################
+## Run doublet finder                                                        ##
+
+## Make sure to split into individual samples
+# OsC <- split(OsC, f = OsC$sampleName)
+
+SampleList <- Seurat::SplitObject(
+    OsC, split.by = "sampleName"
+)
+
+
+SCTvar <- TRUE
+
+plotListDF <- list()
+chnkVec <- as.vector(NULL, mode = "character")
+addList <- list()
+sampleNames <- as.vector(names(Obio@sampleDetailList))
+pKlist <- list()
+bcmvnList <- list()
+
+ ## Determine min/max for all plots ##
+for (i in 1:length(sampleNames)){
+
+
+
+    ## pK Identification (no ground-truth) ---------------------------------------------------------------------------------------
+    # sweep.res.list <- paramSweep_v3(SampleList[[sampleNames[i]]], PCs = 1:10, sct = TRUE, num.cores =1)
+    # sweep.stats <- summarizeSweep(sweep.res.list, GT = FALSE)
+    # bcmvn_sample <- find.pK(sweep.stats)
+    # pK <- grep(max(bcmvm_sample))
+    # pKlist[[sampleNames[i]]] <- pK
+    # bcmvnList[[sampleNames[i]]] <- bcmvn_sample
+    #
+    # ## pK Identification (ground-truth) ------------------------------------------------------------------------------------------
+    # sweep.res.list_OsC <- paramSweep_v3(OsC, PCs = 1:10, sct = TRUE)
+    # gt.calls <- seu_kidney@meta.data[rownames(sweep.res.list_OsC[[1]]), "GT"]
+    # sweep.stats_kidney <- summarizeSweep(sweep.res.list_kidney, GT = TRUE, GT.calls = gt.calls)
+    # bcmvn_kidney <- find.pK(sweep.stats_kidney)
+
+    ## Homotypic Doublet Proportion Estimate -------------------------------------------------------------------------------------
+    annotations <- OsC@meta.data[,"seurat_clusters"]
+    homotypic.prop <- DoubletFinder::modelHomotypic(annotations)           ## ex: annotations <- seu_kidney@meta.data$ClusteringResults
+    nExp_poi <- round(0.075*nrow(SampleList[[sampleNames[i]]]@meta.data))  ## Assuming 7.5% doublet formation rate - tailor for your dataset
+    nExp_poi.adj <- round(nExp_poi*(1-homotypic.prop))
+
+    ## Run DoubletFinder with varying classification stringencies ----------------------------------------------------------------
+    #OsC_DF <- SampleList[[sampleNames[i]]]
+    SampleList[[sampleNames[i]]] <- DoubletFinder::doubletFinder(SampleList[[sampleNames[i]]], PCs = 1:10, pN = 0.25, pK = 0.09, nExp = nExp_poi, reuse.pANN =NULL, sct = SCTvar)
+
+
+    ## Adjust names ##
+    names(SampleList[[sampleNames[i]]]@meta.data)[grep("pANN_",names(SampleList[[sampleNames[i]]]@meta.data))] <- "DF_pANN"
+
+    names(SampleList[[sampleNames[i]]]@meta.data)[grep("DF.classifications",names(SampleList[[sampleNames[i]]]@meta.data))] <- "DF_Classification"
+
+    dfAdd <- SampleList[[sampleNames[i]]]@meta.data[,c("DF_Classification", "DF_pANN")]
+    addList[[sampleNames[i]]] <- dfAdd
+
+    tempDir <- paste0(Obio@parameterList$localWorkDir,"temp")
+    if(!dir.exists(tempDir)){
+        dir.create(tempDir)
+    }
+
+    write.table(
+        dfAdd,
+        paste0(Obio@parameterList$localWorkDir,"temp/DF_", sampleNames[i],".txt"),
+        row.names = F,
+        sep = "\t"
+    )
+
+
+    dfT <- data.frame(SampleList[[sampleNames[i]]]@reductions$umap@cell.embeddings)
+    if (i ==1){
+        dfR <- dfT
+    } else {
+        dfR <- rbind(
+            dfT,
+            dfR
+        )
+    }
+} ## End for loop
+
+
+
+###############################################################################
+## DF plot function                                                          ##
+
+###############################################################################
+## RNA feature plot                                                                ##
+
+#' @title A method
+#'
+#' @description Method description
+#' @param agree TBD
+#' @keywords TBD
+#' @export
+doDF_plotSL <- function(
+  SampleList,
+  obj = "Obio",
+  figureCount = 1,
+  VersionPdfExt = ".pdf",
+  tocSubLevel = 4,
+  dotsize = 0.5
+) {
+  ###############################################################################
+  ## Make plots                                                                ##
+  library(DoubletFinder)
+
+  SCTvar <- TRUE
+  plotListDF <- list()
+  chnkVec <- as.vector(NULL, mode = "character")
+  addList <- list()
+  sampleNames <- as.vector(names(obj@sampleDetailList))
+  pKlist <- list()
+  bcmvnList <- list()
+
+  ## Determine min/max for all plots ##
+  for (i in 1:length(sampleNames)) {
+    print(paste0("Starting doublet finder for sample: ", sampleNames[i], " at ", Sys.time()))
+    # Homotypic Doublet Proportion Estimate
+    # Ensure seurat_clusters is a vector
+    SampleList[[sampleNames[i]]]@meta.data$seurat_clusters <- as.vector(SampleList[[sampleNames[i]]]@meta.data$seurat_clusters)
+    # Remove all pANN and DF_pANN columns from meta.data before running DoubletFinder
+    meta <- SampleList[[sampleNames[i]]]@meta.data
+    bad_cols <- grep("^(pANN|DF_pANN)", names(meta), value = TRUE)
+    if (length(bad_cols) > 0) {
+      SampleList[[sampleNames[i]]]@meta.data <- meta[, !names(meta) %in% bad_cols, drop = FALSE]
+    }
+    annotations <- SampleList[[sampleNames[i]]]@meta.data[,"seurat_clusters"]
+    homotypic.prop <- DoubletFinder::modelHomotypic(annotations)
+    nExp_poi <- round(0.075*nrow(SampleList[[sampleNames[i]]]@meta.data))
+    nExp_poi.adj <- round(nExp_poi*(1-homotypic.prop))
+    SampleList[[sampleNames[i]]] <- DoubletFinder::doubletFinder(SampleList[[sampleNames[i]]], PCs = 1:10, pN = 0.25, pK = 0.09, nExp = nExp_poi, reuse.pANN = NULL, sct = SCTvar)
+    names(SampleList[[sampleNames[i]]]@meta.data)[grep("pANN_",names(SampleList[[sampleNames[i]]]@meta.data))] <- "DF_pANN"
+    names(SampleList[[sampleNames[i]]]@meta.data)[grep("DF.classifications",names(SampleList[[sampleNames[i]]]@meta.data))] <- "DF_Classification"
+    dfAdd <- SampleList[[sampleNames[i]]]@meta.data[,c("DF_Classification", "DF_pANN")]
+    addList[[sampleNames[i]]] <- dfAdd
+    tempDir <- paste0(obj@parameterList$localWorkDir,"temp")
+    if(!dir.exists(tempDir)){
+      dir.create(tempDir)
+    }
+    write.table(
+      dfAdd,
+      paste0(obj@parameterList$localWorkDir,"temp/DF_", sampleNames[i],".txt"),
+      row.names = F,
+      sep = "\t"
+    )
+    dfT <- data.frame(SampleList[[sampleNames[i]]]@reductions$umap@cell.embeddings)
+    if (i == 1) {
+      dfR <- dfT
+    } else {
+      dfR <- rbind(dfT, dfR)
+    }
+  }
+
+  maxX <- 1.1*max(dfR$UMAP_1, na.rm = T)
+  minX <- 1.1*min(dfR$UMAP_1, na.rm = T)
+  maxY <- 1.1*max(dfR$UMAP_2, na.rm = T)
+  minY <- 1.1*min(dfR$UMAP_2, na.rm = T)
+
+  for (i in 1:length(sampleNames)) {
+    tag <- sampleNames[i]
+    dfPlot <- SampleList[[sampleNames[i]]]@meta.data
+    pos <- grep("included", names(dfPlot))
+    if (length(pos) == 0) {
+      dfPlot[["included"]] <- "+"
+    }
+    dfPlot[["cellID"]] <- row.names(dfPlot)
+    coord <- data.frame(SampleList[[sampleNames[i]]]@reductions$umap@cell.embeddings)
+    coord[["cellID"]] <- row.names(coord)
+    coord <- coord[coord$cellID %in% dfPlot$cellID, ]
+    dfPlot$UMAP_1 <- NULL
+    dfPlot$UMAP_2 <- NULL
+    dfPlot <- merge(dfPlot, coord, by.x = "cellID", by.y="cellID", all=T)
+    dfPlot[is.na(dfPlot)] <- 0
+    dfPlot <- dfPlot[dfPlot$UMAP_1 != 0 & dfPlot$UMAP_2 != 0,]
+    dfPlot[["Cluster"]] <- paste0("C", dfPlot$seurat_clusters)
+    clusterVec <- as.vector(paste0("C", unique(sort(dfPlot$seurat_clusters))))
+    library(scales)
+    clusterCols = hue_pal()(length(clusterVec))
+    dfPlot$Cluster <- factor(dfPlot$Cluster, levels = clusterVec)
+    plotListDF[[tag]] <- ggplot2::ggplot(data=dfPlot[dfPlot$included == "+",],  ggplot2::aes(UMAP_1, UMAP_2, color=DF_Classification)) +
+      ggplot2::geom_point(shape=16, size = as.numeric(dotsize)) +
+      ggplot2::xlab("UMAP1") + ggplot2::ylab("UMAP2") + ggplot2::theme(
+        axis.text.y   =  ggplot2::element_text(size=8),
+        axis.text.x   =  ggplot2::element_text(size=8),
+        axis.title.y  =  ggplot2::element_text(size=8),
+        axis.title.x  =  ggplot2::element_text(size=8),
+        axis.line =  ggplot2::element_line(colour = "black"),
+        panel.border =  ggplot2::element_rect(colour = "black", fill=NA, size=1),
+        plot.title =  ggplot2::element_text(hjust = 0.5, size = 12),
+        legend.title = ggplot2::element_blank()
+      ) +
+      ggplot2::ggtitle(paste0("Sample: ", tag)) +
+      ggplot2::xlim(minX, maxX) + ggplot2::ylim(minY, maxY) +
+      ggplot2::scale_color_manual(values=c("#FF0000","#000000")) +
+      ggplot2::coord_fixed(ratio=1) +
+      ggplot2::theme_bw()
+    FNbase <- paste0("Sample.level.UMAP.", tag, VersionPdfExt)
+    FN <- paste0(obj@parameterList$reportFigDir, FNbase)
+    FNrel <- paste0("report_figures/", FNbase)
+    figLegend <- paste0("**Figure ", figureCount, ":** Sample-level UMAP plot for QC purposes. Download a pdf of this figure [here](", FNrel,").")
+    figureCount <- figureCount + 1
+    NewChnk <- paste0(
+      paste(rep("#", tocSubLevel), collapse=""), " ", tag,
+      "\n```{r SL2_UMAP_", tag, ", results='asis', echo=F, eval=TRUE, warning=FALSE, fig.cap='", figLegend, "'}\n",
+      "\n",
+      "\n print(plotListDF[['", tag, "']])",
+      "\n cat(  '\n')",
+      "\n\n\n```\n"
+    )
+    chnkVec <- c(chnkVec, NewChnk)
+  }
+
+  returnList <- list(
+    plotListDF = plotListDF,
+    chnkVec = chnkVec,
+    figureCount = figureCount,
+    addList = addList
+  )
+  return(returnList)
+}
+
+## Done SL UMAP                                                              ##
+###############################################################################
+
+
+## Done                                                                      ##
+###########3###################################################################
+
+###############################################################################
+## Create doublet finder plots for each sample                               ##
+
+resList <-  doDF_plotSL(
+     SampleList,
+     obj = Obio,
+     figureCount = figureCount,
+     VersionPdfExt = ".pdf",
+     tocSubLevel = 3,
+     dotsize = 0.5
+)
+
+## Done creating doublet finder plots                                        ##
+###############################################################################
+
+
+
+    
+ 
+
+plotListDF <- resList$plotListDF
+chnkVec <- resList$chnkVec
+figureCount <- resList$figureCount
+Obio@dataTableList[["DF_resultlist"]] <- resList$addList
+
+###############################################################################
+## Add DF results to meta.data                                               ##
+dfAdd <- dplyr::bind_rows(Obio@dataTableList[["DF_resultlist"]])
+
+OsC <- biologicToolsSC::addDf2seuratMetaData(
+     OsC,
+     dfAdd
+ )
+
+
+## Done                                                                      ##
+###############################################################################
+        
+## Done create cellRanger QC plots                                           ##
+###############################################################################
+
+# if (length(plotListDF) > 3){
+#    tabVar <- "## Plot Per Sample Doublet Estimate {.tabset .tabset-fade .tabset-dropdown}"
+# } else {
+#    tabVar <- "## Plot Per Sample Doublet Estimate {.tabset .tabset-fade .tabset-pills}"
+#}
+
+
+```
+
+### Plot Per Sample Doublet Estimate
+:::: {.panel-tabset .nav-pills}
+
+```{r Plot_DF, echo=runDoubletFinder, eval=runDoubletFinder, warning=FALSE, results="asis"}
+
+cat(paste(knitr::knit(text = chnkVec, quiet = T), collapse = '\n'))
+
+```
+::::
+
+
+```{r UMAP_percentage, echo=TRUE, eval=TRUE, warning=FALSE, results=F}
+###############################################################################
+## RNA feature plot                                                                ##
+
+#' @title A method
+#'
+#' @description Method description
+#' @param agree TBD
+#' @keywords TBD
+#' @export
+#'
+setGeneric(
+    name="doUMAP_plot_percMT",
+    def=function(
+        SampleList,
+        obj = "Obio",
+        figureCount = 1,
+        VersionPdfExt = ".pdf",
+        tocSubLevel = 4,
+        dotsize = 0.5
+    ) {
+        ###############################################################################
+        ## Make plots                                                                ##
+
+        plotListUMT <- list()
+        chnkVec <- as.vector(NULL, mode = "character")
+
+        sampleNames <- as.vector(names(obj@sampleDetailList))
+
+        ## Determine min/max for all plots ##
+        for (i in 1:length(sampleNames)){
+            dfT <- data.frame(SampleList[[sampleNames[i]]]@reductions$umap@cell.embeddings)
+            if (i ==1){
+                dfR <- dfT
+            } else {
+                dfR <- rbind(
+                    dfT,
+                    dfR
+                )
+            }
+        }
+
+        maxX <- 1.1*max(dfR$UMAP_1, na.rm = T)
+        minX <- 1.1*min(dfR$UMAP_1, na.rm = T)
+        maxY <- 1.1*max(dfR$UMAP_2, na.rm = T)
+        minY <- 1.1*min(dfR$UMAP_2, na.rm = T)
+
+
+        for (i in 1:length(sampleNames)){
+            tag <- paste0("UMT_",sampleNames[i])
+            dfPlot <- SampleList[[sampleNames[i]]]@meta.data
+            pos <- grep("included", names(dfPlot))
+            if (length(pos) == 0){
+                dfPlot[["included"]] <- "+"
+            }
+            dfPlot[["cellID"]] <- row.names(dfPlot)
+
+            ## Get UMAP coordinates ##
+            dfPlot$UMAP_1 <- NULL
+            dfPlot$UMAP_2 <- NULL
+            coord <- data.frame(SampleList[[sampleNames[i]]]@reductions$umap@cell.embeddings)
+            coord[["cellID"]] <- row.names(coord)
+            coord <-coord[coord$cellID %in% dfPlot$cellID, ]
+
+            dfPlot <- merge(dfPlot, coord, by.x = "cellID", by.y="cellID", all=T)
+            dfPlot[is.na(dfPlot)] <- 0
+            dfPlot <- dfPlot[dfPlot$UMAP_1 != 0 & dfPlot$UMAP_2 != 0,]
+
+
+            ## Add cluster colors ##
+            # dfPlot[["Cluster"]] <- paste0("C", dfPlot$seurat_clusters)
+            #clusterVec <- as.vector(paste0("C", unique(sort(dfPlot$seurat_clusters))))
+
+            #library(scales)
+            #clusterCols = hue_pal()(length(clusterVec))
+
+            dfPlot$percent_mt <- as.numeric(dfPlot$percent_mt)
+
+
+
+            plotListUMT[[tag]] <- ggplot2::ggplot(data=dfPlot[dfPlot$included == "+",],  ggplot2::aes(UMAP_1, UMAP_2, color=percent_mt)
+            ) + ggplot2::geom_point( shape=16, size = as.numeric(dotsize)
+            ) +  ggplot2::xlab("UMAP1") +  ggplot2::ylab("UMAP2")  +  ggplot2::theme(
+                axis.text.y   =  ggplot2::element_text(size=8),
+                axis.text.x   =  ggplot2::element_text(size=8),
+                axis.title.y  =  ggplot2::element_text(size=8),
+                axis.title.x  =  ggplot2::element_text(size=8),
+                axis.line =  ggplot2::element_line(colour = "black"),
+                panel.border =  ggplot2::element_rect(colour = "black", fill=NA, size=1),
+                plot.title =  ggplot2::element_text(hjust = 0.5, size = 12),
+                legend.title = ggplot2::element_blank()
+            ) +  ggplot2::ggtitle(paste0("Sample: ", tag)
+            ) + ggplot2::xlim(minX, maxX) + ggplot2::ylim(minY, maxY
+            ) +  ggplot2::coord_fixed(ratio=1
+            ) + ggplot2::scale_colour_gradient2(high = "red", mid = "black"
+            ) + ggplot2::theme_bw()
+
+            FNbase <- paste0("Sample.level.UMAP.perMT", tag, VersionPdfExt)
+            FN <- paste0(obj@parameterList$reportFigDir, FNbase)
+            FNrel <- paste0("report_figures/", FNbase)
+
+            pdf(FN)
+            print(plotListUMT[[tag]])
+            dev.off()
+
+            figLegend <- paste0(
+                "**Figure ",
+                figureCount,
+                ":** ",
+                " Sample-level UMAP plot for QC purposes. Colored by the percent of mitochondrial gene expression per cell. Download a pdf of this figure [here](", FNrel,")."
+            )
+
+            figureCount <- figureCount + 1
+
+            NewChnk <- paste0(
+                paste(rep("#", tocSubLevel), collapse=""), " ", tag,
+                "\n```{r UMT_UMAP_",
+                tag,", results='asis', echo=F, eval=TRUE, warning=FALSE, fig.cap='",
+                figLegend,"'}\n",
+                "\n",
+                "\n print(plotListUMT[['",tag,"']])",
+                "\n cat(  '\n')",
+                "\n\n\n```\n"
+            )
+
+            chnkVec <- c(
+                chnkVec,
+                NewChnk
+            )
+
+
+        }
+
+
+
+        returnList <- list(
+            "plotListUMT" = plotListUMT,
+            "chnkVec" = chnkVec,
+            "figureCount" = figureCount
+        )
+
+    })
+
+## Done SL UMAP                                                              ##
+###############################################################################
+
+###############################################################################
+## Do percent mt plots                                                       ##
+
+resList <- doUMAP_plot_percMT(
+    SampleList,
+    obj =  Obio,
+    figureCount = figureCount,
+    VersionPdfExt = ".pdf",
+    tocSubLevel = 3,
+    dotsize = 0.5
+)
+
+
+plotListUMT <- resList$plotListUMT
+chnkVec <- resList$chnkVec
+figureCount <- resList$figureCount
+
+
+## Done create cellRanger QC plots                                           ##
+###############################################################################
+
+# if (length(plotListUMT) > 3){
+#    tabVar <- ".tabset .tabset-fade .tabset-dropdown"
+# } else {
+#    tabVar <- ".tabset .tabset-fade .tabset-pills"
+#}
+
+
+```
+
+### Plot Per Sample MT Percentage
+:::: {.panel-tabset .nav-pills}
+```{r Plot_percent_MT, echo=TRUE, eval=TRUE, warning=FALSE, results="asis"}
+
+cat(paste(knitr::knit(text = chnkVec, quiet = T), collapse = '\n'))
+
+```
+::::
+
+```{r UMAP_nFeatures, echo=TRUE, eval=TRUE, warning=FALSE, results=F}
+
+###############################################################################
+## Function to make percent MT plots                                         ##
+
+#' @title A method
+#'
+#' @description Method description
+#' @param agree TBD
+#' @keywords TBD
+#' @export
+setGeneric(
+  name="doUMAP_plot_nFeatRNA",
+  def=function(
+    SampleList,
+    obj = "Obio",
+    figureCount = 1,
+    VersionPdfExt = ".pdf",
+    tocSubLevel = 4,
+    dotsize = 0.5
+  ) {
+    ###############################################################################
+    ## Make plots                                                                ##
+
+    plotListNC <- list()
+    chnkVec <- as.vector(NULL, mode = "character")
+
+    sampleNames <- as.vector(names(obj@sampleDetailList))
+
+    ## Determine min/max for all plots ##
+    for (i in 1:length(sampleNames)){
+      dfT <- data.frame(SampleList[[sampleNames[i]]]@reductions$umap@cell.embeddings)
+      if (i ==1){
+        dfR <- dfT
+      } else {
+        dfR <- rbind(
+          dfT,
+          dfR
+        )
+      }
+    }
+
+    maxX <- 1.1*max(dfR$UMAP_1, na.rm = T)
+    minX <- 1.1*min(dfR$UMAP_1, na.rm = T)
+    maxY <- 1.1*max(dfR$UMAP_2, na.rm = T)
+    minY <- 1.1*min(dfR$UMAP_2, na.rm = T)
+
+
+    for (i in 1:length(sampleNames)){
+      tag <- paste0("NC_",sampleNames[i])
+      dfPlot <- SampleList[[sampleNames[i]]]@meta.data
+      pos <- grep("included", names(dfPlot))
+      if (length(pos) == 0){
+        dfPlot[["included"]] <- "+"
+      }
+      dfPlot[["cellID"]] <- row.names(dfPlot)
+
+      ## Get UMAP coordinates ##
+      coord <- data.frame(SampleList[[sampleNames[i]]]@reductions$umap@cell.embeddings)
+      coord[["cellID"]] <- row.names(coord)
+      coord <-coord[coord$cellID %in% dfPlot$cellID, ]
+
+      dfPlot$UMAP_1 <- NULL
+      dfPlot$UMAP_2 <- NULL
+      dfPlot <- merge(dfPlot, coord, by.x = "cellID", by.y="cellID", all=T)
+      dfPlot[is.na(dfPlot)] <- 0
+      dfPlot <- dfPlot[dfPlot$UMAP_1 != 0 & dfPlot$UMAP_2 != 0,]
+
+
+      ## Add cluster colors ##
+      # dfPlot[["Cluster"]] <- paste0("C", dfPlot$seurat_clusters)
+      #clusterVec <- as.vector(paste0("C", unique(sort(dfPlot$seurat_clusters))))
+
+      #library(scales)
+      #clusterCols = hue_pal()(length(clusterVec))
+
+      dfPlot$nFeature_RNA <- as.numeric(dfPlot$nFeature_RNA)
+
+
+
+      plotListNC[[tag]] <- ggplot2::ggplot(data=dfPlot[dfPlot$included == "+",],  ggplot2::aes(UMAP_1, UMAP_2, color=nFeature_RNA)
+      ) + ggplot2::geom_point( shape=16, size = as.numeric(dotsize)
+      ) +  ggplot2::xlab("UMAP1") +  ggplot2::ylab("UMAP2")  +  ggplot2::theme(
+        axis.text.y   =  ggplot2::element_text(size=8),
+        axis.text.x   =  ggplot2::element_text(size=8),
+        axis.title.y  =  ggplot2::element_text(size=8),
+        axis.title.x  =  ggplot2::element_text(size=8),
+        axis.line =  ggplot2::element_line(colour = "black"),
+        panel.border =  ggplot2::element_rect(colour = "black", fill=NA, size=1),
+        plot.title =  ggplot2::element_text(hjust = 0.5, size = 12),
+        #legend.title = ggplot2::element_blank()
+      ) +  ggplot2::ggtitle(paste0("Sample: ", tag)
+      ) + ggplot2::xlim(minX, maxX) + ggplot2::ylim(minY, maxY
+      ) +  ggplot2::coord_fixed(ratio=1
+      ) + ggplot2::scale_colour_gradient2(high = "black", low = "red"
+      ) + ggplot2::theme_bw()
+
+      FNbase <- paste0("Sample.level.UMAP.nFeatRNA", tag, VersionPdfExt)
+      FN <- paste0(obj@parameterList$reportFigDir, FNbase)
+      FNrel <- paste0("report_figures/", FNbase)
+
+      pdf(FN)
+      print(plotListNC[[tag]])
+      dev.off()
+
+
+      ## set default
+      if (!exists("figureCount")){
+        figureCount <- 1
+      }
+
+      figLegend <- paste0(
+        "**Figure ",
+        figureCount,
+        ":** ",
+        " Sample-level UMAP plot for QC purposes. Colored by the nFeatureRNA number. Download a pdf of this figure [here](", FNrel,")."
+      )
+
+      figureCount <- figureCount + 1
+
+      NewChnk <- paste0(
+        paste(rep("#", tocSubLevel), collapse=""), " ", tag,
+        "\n```{r NC_UMAP_",
+        tag,", results='asis', echo=F, eval=TRUE, warning=FALSE, fig.cap='",
+        figLegend,"'}\n",
+        "\n",
+        "\n print(plotListNC[['",tag,"']])",
+        "\n cat(  '\n')",
+        "\n\n\n```\n"
+      )
+
+      chnkVec <- c(
+        chnkVec,
+        NewChnk
+      )
+
+
+    }
+
+
+
+    returnList <- list(
+      "plotListNC" = plotListNC,
+      "chnkVec" = chnkVec,
+      "figureCount" = figureCount
+    )
+
+  })
+
+## Done SL UMAP                                                              ##
+###############################################################################
+
+###############################################################################
+## Do percent mt plots                                                       ##
+
+resList <- doUMAP_plot_nFeatRNA(
+    SampleList,
+    obj =  Obio,
+    figureCount = figureCount,
+    VersionPdfExt = ".pdf",
+    tocSubLevel = 3,
+    dotsize = 0.5
+)
+
+
+plotListNC <- resList$plotListNC
+chnkVec <- resList$chnkVec
+figureCount <- resList$figureCount
+
+
+## Done create cellRanger QC plots                                           ##
+###############################################################################
+
+# if (length(plotListNC) > 3){
+#    tabVar <- ".tabset .tabset-fade .tabset-dropdown"
+#} else {
+#    tabVar <- ".tabset .tabset-fade .tabset-pills"
+# }
+
+
+```
+
+### Plot Per Sample nFeatures RNA
+:::: {.panel-tabset .nav-pills}
+```{r Plot_nFeatureRNA, echo=TRUE, eval=TRUE, warning=FALSE, results="asis"}
+
+cat(paste(knitr::knit(text = chnkVec, quiet = T), collapse = '\n'))
+
+```
+::::
+
+```{r, eval=TRUE, echo=F, results=FALSE, message = FALSE, warning = FALSE}
+tempDir <- "../../../../workdir/temp/"
+
+if (!dir.exists(tempDir)){
+  dir.create(tempDir, recursive = T)
+}
+
+if (exists("whiteListWorkspace")){
+    rm(list = setdiff(ls(), whiteListWorkspace))
+}
+
+FN <- "../../../../workdir/temp/temp.workspace.RData"
+save.image(FN)
+```
+
+

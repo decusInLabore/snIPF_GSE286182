@@ -1,0 +1,273 @@
+<!-- Set PArameters Module -->
+<!-- Set the chnkPrefix to make all chunks unique in the overall folder -->
+```{r, echo=TRUE, eval=TRUE, warning=FALSE}
+chnkPrefix <- "partB.integrated.seurat.object."
+VersionPdfExt <- VersionPdfExt <- paste0(".",chnkPrefix,"V", gsub("-", "", Sys.Date()), ".pdf")
+
+```
+
+
+
+```{r , echo=TRUE, eval=TRUE, warning=FALSE, results=F}
+
+
+
+###############################################################################
+## Add custom cluster annotation if specified                                ##
+baseDir <- unlist(strsplit(getwd(), "analyses\\/"))[1]
+FNcol <- paste0(baseDir, "design/customClusterAnnotation.txt")
+
+
+tableValid <- FALSE
+if (file.exists(FNcol)){
+  dfClusterAnnotation <- read.delim(
+    FNcol, 
+    header = T, 
+    sep = "\t",
+    stringsAsFactors = F
+  )
+  
+  ## Check column names ##
+  pos1 <- grep("seurat_clusters", names(dfClusterAnnotation))
+  pos2 <- grep("clusterName", names(dfClusterAnnotation))
+  pos3 <- grep("clusterColor", names(dfClusterAnnotation))
+  
+  ## Check if clusters match ##
+  inClust <- unique(as.character(dfClusterAnnotation$seurat_clusters))
+  oClust <- unique(as.character(OsC@meta.data$seurat_clusters))
+  
+  
+  if (length(pos1) != 0 & length(pos2) != 0 & length(pos3) != 0 ){
+    ## Remove spaces ##
+    dfClusterAnnotation$clusterName <- gsub(" ", "_", dfClusterAnnotation$clusterName)
+    dfClusterAnnotation$clusterName <- gsub("\\.", "_", dfClusterAnnotation$clusterName)
+    dfClusterAnnotation$clusterName <- gsub("-", "_", dfClusterAnnotation$clusterName)
+    dfClusterAnnotation$clusterName <- gsub("__", "_", dfClusterAnnotation$clusterName)
+    dfClusterAnnotation$clusterName <- gsub("_$", "", dfClusterAnnotation$clusterName)
+    ## Check if clusters match ##
+    inClust <- unique(as.character(dfClusterAnnotation$seurat_clusters))
+    oClust <- unique(as.character(OsC@meta.data$seurat_clusters))
+    if (length(oClust) == length(intersect(inClust, oClust))){
+      tableValid <- TRUE
+    } else {
+      tableValid <- FALSE
+    }
+    
+  } else {
+    tableValid <- FALSE
+  }
+}
+if (!file.exists(FNcol) | !tableValid){
+  dfClusterAnnotation <- OsC@meta.data[,c("cellID", "seurat_clusters")]
+  
+  levels <- as.vector(unique(dfClusterAnnotation$seurat_clusters))
+  
+  clusterOrder <- as.numeric(sort(unique(dfClusterAnnotation$seurat_clusters)))
+  
+  library(scales)
+  clusterCols <- hue_pal()(length(levels))
+  
+  dfClusterAnnotation <- data.frame(
+    seurat_clusters = levels,
+    clusterName = paste0("C", levels),
+    clusterColor = clusterCols,
+    clusterOrder = clusterOrder,
+    stringsAsFactors = F
+  )
+  
+  #row.names(dfClusterAnnotation) <- dfClusterAnnotation$cellID
+  #dfClusterAnnotation$cellID <- NULL
+  ## Add sample colors ##
+  topDir <- unlist(strsplit(getwd(), "analyses\\/"))[1]
+  designDir <- paste0(topDir, "design")
+
+  # annoDir <- paste0(projectDir, "scripts/scRNAseq/design")
+  
+  if (!dir.exists(designDir)){
+    dir.create(designDir)
+  }
+  
+  
+  
+  
+  FNcol <- paste0(designDir, "clusterAnnotation.txt")
+  write.table(
+    dfClusterAnnotation,
+    FNcol,
+    row.names=F,
+    sep = "\t"
+  ) 
+}
+## Make sure dfClusterAnnotation has a clusterOrder column
+pos <- grep("^clusterOrder$", names(dfClusterAnnotation))
+if (length(pos) ==1){
+  dfClusterAnnotation <- dfClusterAnnotation[order(dfClusterAnnotation$clusterOrder, decreasing = F),]
+  orderVec <- dfClusterAnnotation$clusterName
+  Obio@parameterList[["clusterNameOrder"]] <- orderVec
+}
+# } else {
+#   ###############################################################################
+#   ## Order average expression by cluster similarity (most variable genes)      ##
+#   assay <- NULL
+#   assay <- assay %||% DefaultAssay(object = OsC)
+#   
+#   
+#   features <- VariableFeatures(object = OsC)
+#   features <- intersect(x = features, y = rownames(x = OsC))
+#   data.avg <- AverageExpression(object = OsC, assays = assay, 
+#                                 features = features, slot = "data", verbose = T)[[1]]
+#   
+#   
+#   
+#   if (ncol(data.avg) > 1){
+#     data.dist <- dist(x = t(x = data.avg[features, ]))
+#     dforder <- hclust(d = data.dist)
+#     orderVec <- names(dfAvgExpr)[dforder$order]
+#   } else {
+#     orderVec <- names(data.avg)
+#   }
+#   
+#   Obio@parameterList[["clusterNameOrder"]] <- orderVec
+#   
+# }
+###############################################################################
+## Merge into OsC@meta.data                                                  ##
+dfAdd <- OsC@meta.data[,c("seurat_clusters", "cellID")]
+dfAdd$seurat_clusters <- as.character(dfAdd$seurat_clusters)
+dfClusterAnnotation$seurat_clusters <- as.character(dfClusterAnnotation$seurat_clusters)
+dfClusterAnnotation$clusterOrder <- NULL
+dfAdd <- merge(
+  dfAdd,
+  dfClusterAnnotation,
+  by.x = "seurat_clusters",
+  by.y = "seurat_clusters"
+)
+dfAdd <- data.frame(dfAdd, stringsAsFactors = F)
+row.names(dfAdd) <- dfAdd$cellID
+dfAdd$cellID <- NULL
+dfAdd$seurat_clusters <- NULL
+OsC <- biologicToolsSC::addDf2seuratMetaData(
+  obj = OsC, 
+  dfAdd = dfAdd
+)
+Seurat::Idents(OsC) <- "clusterName"
+Seurat::Idents(OsC) <- factor(Seurat::Idents(OsC), levels = Obio@parameterList[["clusterNameOrder"]])
+#OsC@meta.data$seurat_clusters <- factor(OsC@meta.data$seurat_clusters, levels = c(unique(as.numeric(dfClusterAnnotation$seurat_clusters))))
+## Done                                                                      ##
+###############################################################################
+###############################################################################
+## Add custom sample annotation if specified                                 ##
+baseDir <- unlist(strsplit(getwd(), "analyses\\/"))[1]
+FNsample <- paste0(baseDir, "design/customSampleAnnotation.txt")
+tableValid <- FALSE
+if (file.exists(FNsample)){
+  dfSampleAnnotation <- read.delim(
+    FNsample, 
+    header = T, 
+    sep = "\t",
+    stringsAsFactors = F
+  )
+  
+  ## Check column names ##
+  pos1 <- grep("sampleID", names(dfSampleAnnotation))
+  pos2 <- grep("sampleName", names(dfSampleAnnotation))
+  pos3 <- grep("sampleColor", names(dfSampleAnnotation))
+  
+  
+  if (length(pos1) != 0 & length(pos2) != 0 & length(pos3) != 0){
+    ## Edit sample annotation ##
+    dfSampleAnnotation$sampleName <- gsub(" ", "_", dfSampleAnnotation$sampleName)
+    dfSampleAnnotation$sampleName <- gsub("\\.", "_", dfSampleAnnotation$sampleName)
+    dfSampleAnnotation$sampleName <- gsub("-", "_", dfSampleAnnotation$sampleName)
+    dfSampleAnnotation$sampleName <- gsub("__", "_", dfSampleAnnotation$sampleName)
+    dfSampleAnnotation$sampleName <- gsub("_$", "", dfSampleAnnotation$sampleName)
+    ## Check if clusters match ##
+    inClust <- unique(as.vector(dfSampleAnnotation$sampleID))
+    oClust <- unique(as.vector(OsC@meta.data$sampleID))
+    if (length(oClust) == length(intersect(inClust, oClust))){
+      tableValid <- TRUE
+    } else {
+      tableValid <- FALSE
+    }  
+  } else {
+    tableValid <- FALSE
+  }
+}
+
+
+if (!file.exists(FNsample) | !tableValid){
+  dfSampleAnnotation <- OsC@meta.data[,c("cellID", "sampleID")]
+  
+  levels <- unique(dfSampleAnnotation$sampleID)
+  
+  library(scales)
+  sampleCols <- hue_pal()(length(levels))
+  
+  dfSampleAnnotation <- data.frame(
+    sampleID = levels,
+    sampleName = levels,
+    sampleColor = sampleCols
+  )
+  
+  #row.names(dfSampleAnnotation) <- dfSampleAnnotation$cellID
+  #dfClusterAnnotation$cellID <- NULL
+  ## Add sample colors ##
+  topDir <- unlist(strsplit(getwd(), "analyses\\/"))[1]
+  designDir <- paste0(topDir, "design")
+  # annoDir <- paste0(projectDir, "scripts/scRNAseq/design")
+  
+  if (!dir.exists(designDir)){
+    dir.create(designDir)
+  }
+  
+  FNsample <- paste0(designDir, "sampleAnnotation.txt")
+  
+  
+  write.table(
+    dfSampleAnnotation,
+    FNsample,
+    row.names=F,
+    sep = "\t"
+  ) 
+}
+
+
+
+
+pos <- grep("^sampleOrder$", names(dfSampleAnnotation))
+if (length(pos) ==1){
+  dfSampleAnnotation <- dfSampleAnnotation[order(dfSampleAnnotation$sampleOrder, decreasing = F),]
+  
+} else {
+  dfSampleAnnotation[["sampleOrder"]] <- 1:nrow(dfSampleAnnotation)
+}
+
+orderVec <- dfSampleAnnotation$sampleName
+  Obio@parameterList[["sampleNameOrder"]] <- orderVec
+
+###############################################################################
+## Merge into OsC@meta.data                                                  ##
+dfAdd <- OsC@meta.data[,c("cellID", "sampleID")]
+row.names(dfAdd) <- dfAdd$cellID
+dfAdd <- merge(
+  dfAdd,
+  dfSampleAnnotation,
+  by.x = "sampleID",
+  by.y = "sampleID"
+)
+row.names(dfAdd) <- dfAdd$cellID
+dfAdd$cellID <- NULL
+dfAdd$sampleID <- NULL
+OsC <- biologicToolsSC::addDf2seuratMetaData(
+  obj = OsC, 
+  dfAdd = dfAdd
+)
+
+Seurat::Idents(OsC) <- "sampleName"
+Seurat::Idents(OsC) <- factor(Seurat::Idents(OsC), levels = Obio@parameterList[["sampleNameOrder"]])
+## Done                                                                      ##
+###############################################################################
+
+```
+
+

@@ -1,0 +1,1210 @@
+---
+format:
+    html:
+        embed-rmd: true
+        output-ext: "htm"
+---
+
+
+
+## Seurat V5 Integration
+In this section we will determine an appropriate integration strategy.
+
+
+```{r, eval=T, echo=F, results=FALSE, message = FALSE, warning = FALSE}
+########################
+## Start workflow
+# module purge
+# ml Singularity/3.11.3
+# singularity shell --bind  /nemo:/nemo,/camp:/camp /nemo/stp/babs/working/boeings/singularity_images/r431.ubuntu.22.04.sif;
+
+## Reset X11 if necessary
+# capabilities()
+# Sys.setenv("DISPLAY" = "localhost:11.0");plot(1:10)
+## Done
+
+## Reset X11 if necessary
+# capabilities()
+# Sys.setenv("DISPLAY" = "localhost:11.0");plot(1:10)
+
+if (file.exists("renv.lock")){
+    renv::restore(prompt = FALSE)
+}
+
+FN <- "../../../../workdir/temp/temp.workspace.RData"
+if (file.exists(FN)){
+  load(FN)
+} else {
+  source("load.biologic.robj.R")
+
+    file = paste0(
+         Obio@parameterList$localWorkDir,
+         Obio@parameterList$project_id,
+        ".Seurat.Robj"
+     )
+  load(file)
+
+}
+
+library(dplyr)
+## Seurat library need to be loaded explicitly to avoid layerData error during integration
+library(Seurat)
+
+if (!exists("createNew")){
+    createNew <- TRUE
+}
+
+npcs <- Obio@parameterList$singleCellSeuratNpcs4PCA
+
+
+options(future.globals.maxSize = 14000 * 1024^2)
+# future::plan("multiprocess", workers = 30)
+
+dotsize  = 1
+
+## Reset X11 if necessary
+# capabilities()
+# Sys.setenv("DISPLAY" = "localhost:10.0");plot(1:10)
+## Done
+
+# Define the range of localhost IDs you want to iterate over
+localhost_ids = 0:20
+
+################################################################################################
+## Re-set localhost settings                                                                  ##
+
+# Initialize a variable to keep track of the successful localhost ID
+successful_id = NULL
+
+# Loop over the localhost IDs
+for(id in localhost_ids){
+  # Try to set the DISPLAY environment variable and open a plot
+  tryCatch({
+    # Set the DISPLAY environment variable
+    Sys.setenv("DISPLAY" = paste0("localhost:", id, ".0"))
+
+    # Attempt to open a plot
+    plot(1:10)
+
+    # If the plot command runs successfully, store the successful ID and break the loop
+    successful_id <<- id
+    break
+  },
+  error = function(e) {
+    # If an error occurs, print a message and continue to the next iteration
+    print(paste0("Failed to open a plot with localhost ID:", id, ".0"))
+  })
+}
+
+# Print the successful localhost ID
+if(!is.null(successful_id)){
+  print(paste("Successfully opened a plot with localhost ID:", successful_id))
+} else {
+  print("Failed to open a plot with all tried localhost IDs.")
+}
+
+## Done                                                                                       ##
+################################################################################################
+
+```
+
+<!-- Set Parameters Module -->
+<!-- Set the chnkPrefix to make all chunks unique in the overall folder -->
+```{r partB_create_integrated_Seurat_object_init, echo=createNew, eval=TRUE, warning=FALSE}
+chnkPrefix <- "B3.seuratV5.integration."
+VersionPdfExt <- VersionPdfExt <- paste0(".",chnkPrefix,"V", gsub("-", "", Sys.Date()), ".pdf")
+
+```
+
+
+### Load Individual Single-cell Datasets
+
+```{r B3_partB_create_sample_list, echo=createNew, eval=TRUE, warning=FALSE, results=F}
+###############################################################################
+## Load individual single-cell datasets                                      ##
+
+## Extract information on paths and data types from Obio object              ##
+
+data.list <- list()
+metadata.list <- list()
+
+SampleList <- list()
+#unionVarGenes <- as.vector(NULL, mode = "character")
+#NtopGenes <- obj@scDetailList$NtopGenes
+#geneIntersectVec <- as.vector(NULL, mode="character")
+
+sampleDetailList <- Obio@sampleDetailList
+
+for (i in 1:length(sampleDetailList)){
+    sampleID <- names(sampleDetailList)[i]
+
+    # type must be in c("TenX", "matrixFiles", "loomFiles", "hdf5Files")
+    if (sampleDetailList[[sampleID]]$type == "loomFiles" ){
+        library(loomR)
+        loomFN <- sampleDetailList[[sampleID]]$path
+        lfile <- connect(filename = loomFN, mode = "r+")
+
+        fullMat <- lfile$matrix[, ]
+
+        geneNames <- lfile[["row_attrs/Gene"]][]
+        colnames(fullMat) <- geneNames
+
+        cellIDs <- lfile[["col_attrs/CellID"]][]
+
+        row.names(fullMat) <- cellIDs
+
+        fullMat <- t(fullMat)
+
+    } else if (sampleDetailList[[sampleID]]$type == "matrixFiles") {
+        mFN <- sampleDetailList[[sampleID]]$path
+
+        fullMat <- read.delim(
+            mFN,
+            sep="\t",
+            stringsAsFactors = F
+        )
+
+    } else if (sampleDetailList[[sampleID]]$type == "hdf5Files") {
+        library(hdf5r)
+        dataDir <- sampleDetailList[[sampleID]]$path
+
+        #print(paste0("Reading ", dataDir, "..."))
+
+        assign(
+            "fullMat", #names(obj@parameterList[[obj@parameterList$inputMode]])[i],
+            Seurat::Read10X_h5(filename = dataDir, use.names = TRUE, unique.features = TRUE)
+        )
+
+    } else {
+        # This is the option for 10X cellranger files.
+        pos <- grep("gene.column", names(sampleDetailList[[sampleID]]))
+        if (length(pos) == 0){
+            gene.column = 2
+        } else {
+            gene.column <-  sampleDetailList[[sampleID]]$gene.column
+        }
+
+        dataDir <- sampleDetailList[[sampleID]]$path
+
+        #print(paste0("Reading ", dataDir, "..."))
+
+        assign(
+            "fullMat",
+            Seurat::Read10X(data.dir = dataDir, gene.column = gene.column)
+        )
+
+        ## Cellranger multi will create a list, rather than a matrix
+        if (is.list(fullMat)){
+
+            pos <- grep(feature_type, names(fullMat))
+            if ( length( pos ) == 1){
+                fullMat <- fullMat[[pos]]
+            }
+        }
+
+    }
+
+    ## Remove -1 cells ##
+    pos <- grep("-", colnames(fullMat))
+    if (length(pos) > 0){
+        repCols <- sapply(colnames(fullMat), function(x) unlist(strsplit(x, "-"))[1])
+
+        if (length(unique(colnames(fullMat))) == length(unique(repCols)) ){
+            colnames(fullMat) <- repCols
+        }
+
+    }
+
+    fullMat <- Matrix::Matrix(
+        as.matrix(
+            fullMat,
+            sparse = T
+        )
+    )
+
+
+    ## Filter
+    tempObj <- Seurat::CreateSeuratObject(
+            counts = fullMat,
+            project = sampleID,
+            min.cells = 0,
+            min.features = sampleDetailList[[i]]$SeuratNrnaMinFeatures
+        )
+
+    tempObj@meta.data[["sampleName"]] <- sampleID
+    tempObj@meta.data[["sampleID"]] <- sampleID
+    tempObj@meta.data[["method"]] <- sampleDetailList[[i]]$type
+
+
+    ## Label mitochondrial cells ##
+    if (Obio@parameterList$species == "mus_musculus"){
+        mtSel <- "^mt-"
+    } else if (Obio@parameterList$species == "homo_sapiens") {
+        mtSel <- "^MT-"
+    } else if (Obio@parameterList$species == "danio_rerio") {
+        mtSel <- "^mt-"
+    } else if (Obio@parameterList$species == "gallus_gallus") {
+        mtSel <- "^MT-"
+    } else if (Obio@parameterList$species == "drosophila_melanogaster") {
+        mtSel <- "^mt:"
+    } else {
+        stop("Mitochondrial gene identifier not specified for this species in function createNormSampleList().")
+    }
+
+    tempObj[["percent_mt"]] <- Seurat::PercentageFeatureSet(object = tempObj, pattern = mtSel)
+
+
+    ## Remove contaminating cells ##
+    tempObj <- subset(
+        x = tempObj,
+        subset = nFeature_RNA > sampleDetailList[[i]]$SeuratNrnaMinFeatures
+        & nFeature_RNA < sampleDetailList[[i]]$SeuratNrnaMaxFeatures
+        & percent_mt < sampleDetailList[[i]]$singleCellSeuratMtCutoff
+    )
+
+    # Cell cycle scoring as preparation for regression
+    tempObj <- Seurat::NormalizeData(tempObj)
+
+    tempObj <- Seurat::FindVariableFeatures(tempObj)
+
+
+
+    # The cell cycle scoring at this stage is a workaround because there is a bug
+    # preventing cellcyclesoring from working on an object with multiple layers.
+    tempObj <- Seurat::CellCycleScoring(
+        tempObj,
+        s.features = Obio@dataTableList[["referenceList"]]$s.genes,
+        g2m.features = Obio@dataTableList[["referenceList"]]$g2m.genes,
+        set.ident = TRUE
+    )
+    names(tempObj@meta.data) <- gsub("\\.", "_", names(tempObj@meta.data))
+
+    # Add filtered data list
+    data.list[[sampleID]] <- tempObj[["RNA"]]$counts
+
+    dfMetaData <- data.frame(tempObj@meta.data)
+
+    metadata.list[[sampleID]] <- dfMetaData
+
+    print(paste0("Sample ", sampleID, " loaded."))
+}
+
+## Create merged data object
+metadata <- base::Reduce(rbind, metadata.list)
+
+OsC <- Seurat::CreateSeuratObject(
+    counts = data.list,
+    meta.data = metadata
+)
+
+
+
+###############################################################################
+## Add meta data                                                             ##
+FN <- paste0(
+    unlist(strsplit(getwd(), "analyses"))[1],
+    "design/sc.design.file.csv"
+)
+if (file.exists(FN)){
+    if (file.exists(FN)){
+        dfObio <- read.csv(FN, header = F, stringsAsFactors = F)
+    }
+    dfObio[is.na(dfObio)] <- ""
+
+    dfObio <- dfObio[dfObio[,1] != "", ]
+
+    dfObio <- data.frame(t(dfObio), stringsAsFactors = F)
+
+    names(dfObio) <- as.vector(t(dfObio[1,]))
+    dfObio <- dfObio[-1,]
+    pos <- unique(
+        c(
+            grep("meta_", names(dfObio)),
+            grep("META_", toupper(names(dfObio)))
+        )
+    )
+
+    if (length(pos) > 0){
+        selVec <- c(
+            "sampleName",
+            names(dfObio)[pos]
+        )
+
+        dfTemp <- dfObio[,selVec]
+
+        dfMeta <- OsC@meta.data
+        dfMeta[["cellID"]] <- row.names(dfMeta)
+        dfMeta <- dfMeta[,c("cellID", "sampleName")]
+
+        dfTemp <- merge(
+            dfTemp,
+            dfMeta,
+            by.x = "sampleName",
+            by.y = "sampleName"
+        )
+
+        row.names(dfTemp) <- dfTemp$cellID
+        dfTemp$cellID <- NULL
+
+        OsC <- biologicToolsSC::addDf2seuratMetaData(
+            obj = OsC,
+            dfAdd = dfTemp
+        )
+    }
+}
+## Done create cellRanger QC plots                                           ##
+###############################################################################
+
+
+# ## Quick QC check:
+# plotList <- list()
+#
+# Seurat::Idents(OsC) <- "sampleName"
+# plotList[["quick_QC_nFeature"]] <- Seurat::VlnPlot(
+#     OsC,
+#     features = c("nFeature_RNA"), ncol = 2
+# ) + ggplot2::theme(legend.position = "none")
+#
+# plotList[["quick_QC_nCount"]] <- Seurat::VlnPlot(
+#     OsC,
+#     features = c("nCount_RNA"), ncol = 2
+# ) + ggplot2::theme(legend.position = "none")
+#
+# pdf("../../../../html_local/report_figures/quick_QC.pdf")
+# plotList[["quick_QC_nFeature"]]
+# plotList[["quick_QC_nCount"]]
+# dev.off()
+
+## Done loading of data
+
+## Integration of datasets
+# Inspired by: https://satijalab.org/seurat/articles/seurat5_integration
+
+Seurat::Idents(OsC) <- "sampleName"
+sampleList <- Seurat::SplitObject(OsC)
+lapply(sampleList, dim)
+
+## Sketch to 50k cells
+print("Start sketching...")
+
+
+## Join layers before sketching ##
+OsC <- SeuratObject::JoinLayers(OsC)
+
+OsC <- Seurat::NormalizeData(OsC)
+
+## Seurat
+OsC <- Seurat::FindVariableFeatures(OsC)
+
+seurat_variable_features <- Seurat::VariableFeatures(OsC)
+
+## Now we use variable features from the cESFW algorithm @@
+
+FN <- '../../../../data/Selected_Feature_Weights.csv'
+if (file.exists(FN)){
+    df <- read.csv(FN, header = F, stringsAsFactors = F)
+}
+names(df) <- "cESFW_variable_features"
+
+cESFW_variable_features <- df$cESFW_variable_features
+
+# Assuming 'vector1' and 'vector2' are your vectors of gene names
+vector1 <- seurat_variable_features
+vector2 <- cESFW_variable_features
+
+# Get the unique genes from both vectors
+all_genes <- unique(c(vector1, vector2))
+
+# Check if each gene is in each vector
+in_vector1 <- all_genes %in% vector1
+in_vector2 <- all_genes %in% vector2
+
+# Create a data frame
+df2 <- data.frame(Gene = all_genes, seurat_variable_features = ifelse(in_vector1, "+", ""), cESFW_variable_features = ifelse(in_vector2, "+", ""))
+
+write.table(
+    df2,
+    '../../../../data/variable.features.txt',
+    sep = "\t",
+    quote = F,
+    row.names = F
+)
+
+
+## Use cESFW variable features in Seurat object.
+
+cESFWfeatures <- all_genes[in_vector2]
+Seurat::VariableFeatures(OsC) <- cESFWfeatures
+
+cat(print(paste0("cESFW Features were used as variable features: ", paste0(cESFWfeatures, collapse = ", "))))
+
+## variable for future use
+if (!exists("nCellsSketch")){
+    nCellsSketch <- 50000
+}
+
+if (nCellsSketch > ncol(OsC@assays$RNA)){
+    nCellsSketch <- ncol(OsC@assays$RNA)
+}
+
+OsC <- Seurat::SketchData(
+    object = OsC,
+    ncells = nCellsSketch,
+    method = "LeverageScore",
+    sketched.assay = "sketch"
+)
+
+## Check after sketching
+dim(OsC@assays$sketch)
+dim(OsC@assays$RNA)
+
+## Split layers
+OsC <- split(OsC, f = OsC$sampleName)
+
+Seurat::DefaultAssay(OsC) <- "sketch"
+
+## In the split assay, prepare for integration
+OsC <- Seurat::NormalizeData(OsC)
+
+OsC <- Seurat::FindVariableFeatures(OsC)
+Seurat::VariableFeatures(OsC) <- cESFWfeatures
+
+
+## Cell cycle socring does not work on a layerd object.
+# As a workaround, cellcycle inference is made at the start.
+# In the future it will be here.
+
+## Regression on individual layers does take place in scale data
+
+# Comment: Using only the variable features, instead of all features, for regression speeds up the process significantly.
+
+
+## Display Regression in report.
+vars.to.regress <- Obio@parameterList$vars.to.regress
+
+vars.to.regress <- vars.to.regress[vars.to.regress %in% names(OsC@meta.data)]
+
+if (length(vars.to.regress) > 0){
+    cat(paste0("Cell-cycle regression was done on the following data columns: ", paste(vars.to.regress, collapse = ", "), "\n"))
+}
+
+OsC <- Seurat::ScaleData(
+    OsC,
+    vars.to.regress = vars.to.regress,
+    #features = rownames(OsC),
+    assay = "sketch"
+)
+
+
+## Here we'll run a PCA analysis on the individual layers in the seurat object without any integration.
+OsC <- Seurat::RunPCA(
+    OsC,
+    npcs = npcs,
+    reduction.name = "pca.sketch",
+    reduction.key = "PCsketch_"
+)
+
+## This now creates clusters and UMAP on the unintegrated samples
+reduction <- "sketch.unintegrated"
+OsC <- Seurat::FindNeighbors(OsC, dims = 1:npcs, reduction = "pca.sketch")
+OsC <- Seurat::FindClusters(OsC, resolution = Obio@parameterList$singleCellClusterParameter, cluster.name = "unintegrated_clusters_sketch")
+OsC <- Seurat::RunUMAP(
+    OsC,
+    dims = 1:npcs,
+    reduction = "pca.sketch",
+    reduction.name = paste0("umap.", reduction),
+    reduction.key = "UMAPsketch_"
+)
+
+## Review Unintegrated UMAP ##
+
+# genesToPlot <- c(
+#     "Lgr5",
+#     "Atoh1",
+#     "Runx1t1",
+#     "Id4"
+# )
+
+genesToPlot <- c("KRT19", "PTPRC", "LY75", "BCAM")
+
+plotList <- list()
+
+
+###############################################################################
+## Generate Elbowplot
+tag <- "Elbowplot"
+
+## Determine where to set cut-off
+# obtained from Probir 2024 05 18
+
+if (!requireNamespace("intrinsicDimension", quietly = TRUE)){
+    renv::install("intrinsicDimension")
+}
+int_dim <- intrinsicDimension::maxLikGlobalDimEst(Seurat::Embeddings(OsC, reduction = 'pca.sketch'), k = 10)
+# int_dim$dim.est
+
+##round it up to the nearest 5
+library(magrittr)
+nb_PCs <- (int_dim$dim.est/5) %>% ceiling() %>% {.*5}
+
+plotList[[tag]] <- Seurat::ElbowPlot(
+    OsC,
+    reduction = "pca.sketch",
+    ndims = npcs
+) + ggplot2::theme(legend.position = "none"
+) + ggplot2::geom_vline(xintercept = nb_PCs, linetype = "dashed", color = "grey"
+) + ggplot2::geom_vline(xintercept = npcs, linetype = "dashed", color = "red")
+
+##
+###############################################################################
+
+
+tag <- "Unintegrated_UMAP"
+
+
+
+plotList[[tag]] <- Seurat::DimPlot(
+    OsC,
+    reduction = paste0("umap.", reduction),
+    label.size = 2, alpha = 0.5
+) + ggplot2::theme(legend.position = "none")
+
+
+###############################################################################
+## Plot top celltype assignment
+
+FN <- '../../../../html_local/report_tables/celltype.assignment.per.cell.csv'
+if (file.exists(FN)){
+    dfC <- read.csv(FN, header = T, stringsAsFactors = F)
+    dfCL <- dfC %>% tidyr::pivot_longer(
+        cols = -X,
+        names_to = "meta_Celltype_auto",
+        values_to = "Value"
+    )
+
+    dfCL <- dfCL %>% dplyr::group_by(X) %>% dplyr::filter(Value == max(Value))
+    dfCL <- dfCL[!(duplicated(dfCL$X)),]
+    celltypeVec <- sort(unique(dfCL$meta_Celltype_auto))
+    sVec <- table(dfCL$meta_Celltype_auto)
+    replaceVec <- sVec[sVec < 50]
+    dfCL[dfCL$meta_Celltype_auto %in% names(replaceVec), "meta_Celltype_auto"] <- "Other"
+    dfCL$meta_Celltype_auto <- gsub("\\.", "_", dfCL$meta_Celltype_auto)
+    dfAdd <- data.frame(dfCL)
+    row.names(dfAdd) <- dfAdd$X
+    dfAdd$X <- NULL
+    dfAdd$Value <- NULL
+
+    OsC <- biologicToolsSC::addDf2seuratMetaData(
+            obj = OsC,
+            dfAdd = dfAdd
+    )
+
+    df <- OsC@meta.data
+
+
+
+
+     if (nrow(OsC) > 50000){
+       dotsize  = 0.25
+     } else if (nrow(OsC) > 20000){
+       dotsize = 0.5
+     } else if (nrow(OsC) > 10000){
+       dotsize = 0.75
+     }
+
+     tag <- "Auto_Celltype_assignment"
+     if(!exists("plotList")){
+         plotList <- list()
+     }
+
+     if (!exists("rasterDpi")){
+         rasterDpi <- 300
+     }
+
+     dfPlot <- OsC@meta.data
+    pos <- grep("included", names(dfPlot))
+    if (length(pos) == 0){
+      dfPlot[["included"]] <- "+"
+    }
+    dfPlot[["cellID"]] <- row.names(dfPlot)
+    dfPlot$UMAP_1 <- NULL
+    dfPlot$UMAP_2 <- NULL
+
+    ## Get UMAP coordinates ##
+    coord <- data.frame(Seurat::Embeddings(OsC, reduction = paste0("umap.", reduction)))
+    names(coord) <- c("UMAP_1", "UMAP_2")
+    # coord <- data.frame(OsC@reductions$umap@cell.embeddings)
+    coord[["cellID"]] <- row.names(coord)
+    coord <-coord[coord$cellID %in% dfPlot$cellID, ]
+
+    dfPlot <- merge(dfPlot, coord, by.x = "cellID", by.y="cellID", all=T)
+    dfPlot[is.na(dfPlot)] <- 0
+    dfPlot <- dfPlot[dfPlot$UMAP_1 != 0 & dfPlot$UMAP_2 != 0,]
+
+
+    ## Add cluster colors ##
+
+    dfPlot$meta_Celltype_auto <- factor(dfPlot$meta_Celltype_auto, levels = unique(sort(dfPlot$meta_Celltype_auto)))
+
+
+    maxX <- 1.1*max(dfPlot$UMAP_1, na.rm = T)
+    minX <- 1.1*min(dfPlot$UMAP_1, na.rm = T)
+    maxY <- 1.1*max(dfPlot$UMAP_2, na.rm = T)
+    minY <- 1.1*min(dfPlot$UMAP_2, na.rm = T)
+
+    #library(scales)
+    clusterCols = scales::hue_pal()(length(unique(sort(dfPlot$meta_Celltype_auto))))
+
+    dendrofactor <- 5
+
+    dotsize  = 1
+    if (nrow(dfPlot) > 10000){
+       dotsize  = 0.25
+     } else if (nrow(dfPlot) > 20000){
+       dotsize = 0.1
+     } else if (nrow(dfPlot) > 50000){
+       dotsize = 0.05
+    }
+
+    legendDotSize <- 5
+
+    # ## Downsample to 70 000 dots
+    # if (nrow(dfPlot) > 70000){
+    #       set.seed(42)
+    #       dfPlot <- dfPlot[sample(nrow(dfPlot), 70000), ]
+    # }
+    #
+    #  plotList[[tag]] <- ggplot2::ggplot(data=dfPlot[dfPlot$included == "+",], ggplot2::aes(UMAP_1, UMAP_2, color=meta_Celltype_auto)
+    #         ) + ggrastr::rasterize(
+    #                 ggplot2::geom_point(
+    #                     shape=16, size = as.numeric(dotsize)
+    #                 ),
+    #                 dpi = rasterDpi
+    #
+    #         ) + ggplot2::xlab("UMAP1") + ggplot2::ylab("UMAP2"
+    #         ) + ggplot2::theme_bw(
+    #         )  +  ggplot2::theme(
+    #             axis.text.y   = ggplot2::element_text(size=8),
+    #             axis.text.x   = ggplot2::element_text(size=8),
+    #             axis.title.y  = ggplot2::element_text(size=8),
+    #             axis.title.x  = ggplot2::element_text(size=8),
+    #             axis.line = ggplot2::element_line(colour = "black"),
+    #             panel.border = ggplot2::element_rect(colour = "black", fill=NA, size=1),
+    #             plot.title = ggplot2::element_text(hjust = 0.5, size = 12),
+    #             legend.title = ggplot2::element_blank(),
+    #             legend.position = "none"
+    #         ) + ggplot2::guides(col =ggplot2::guide_legend(override.aes = list(shape = 16, size = legendDotSize))
+    #
+    #         ) + ggplot2::ggtitle(paste0("Sample: ", gsub("_", " ", tag))
+    #         ) + ggplot2::xlim(minX, maxX) + ggplot2::ylim(minY, maxY
+    #         ) + ggplot2::coord_fixed(ratio=1
+    #         )
+
+
+
+            # Extract the legend
+            # legend <- gtable::gtable_filter(ggplot2::ggplot_gtable(ggplot2::ggplot_build(plotList[[tag]])), "guide-box")
+
+
+            # plotList[[tag]] <- plotList[[tag]] + ggplot2::theme(legend.position = "none")
+
+            Seurat::Idents(OsC) <- "meta_Celltype_auto"
+            plotList[[tag]] <- ggrastr::rasterize(Seurat::DimPlot(
+                OsC,
+                reduction = paste0("umap.", reduction),
+                # reduction = paste0("umap"),
+                label.size = 2, alpha = 0.5,
+                label = T,
+                pt.size = dotsize
+            ) + ggplot2::theme(legend.position = "bottom"), dpi = 300) + ggplot2::ggtitle(tag)
+
+
+            pdf("../../../../html_local/report_figures/cESFW.automatic.celltype.assignment.per.cell.pdf")
+            #cowplot::plot_grid(
+             plotList[[tag]]
+             #grid::grid.draw(legend),
+             #nrow =2
+            #)
+            dev.off()
+
+
+
+
+
+}
+## Get top assignment per cell
+
+## Done
+###############################################################################
+
+
+tag <- paste0("Genes_in_Unintegrated_UMAP")
+    plotList[[tag]] <- ggrastr::rasterize(Seurat::FeaturePlot(
+        OsC,
+        reduction = "umap.sketch.unintegrated",
+        features = genesToPlot
+    ) + ggplot2::theme(legend.position = "none"), dpi = 300) + ggplot2::ggtitle(tag)
+
+## Integrate layers function might be used here.
+# integrationMethods <- c(
+#     "CCAIntegration",
+#     "RPCAIntegration",
+#     "HarmonyIntegration",
+#     "FastMNNIntegration"
+# )
+
+# OsC <- Seurat::IntegrateLayers(
+#     OsCect = OsC,
+#     method = HarmonyIntegration,
+#     orig.reduction = "pca", new.reduction = integrationMethods[i],
+#     verbose = FALSE,
+#     group.by.vars = c("meta_Batch")
+# )
+
+# visualize by batch and cell type annotation
+# cell type annotations were previously added by Azimuth
+
+## Plots to check
+# plotList <- list()
+
+# plotList[["unintegrated"]] <- Seurat::DimPlot(OsC, reduction = "umap.unintegrated", group.by = c("sampleName"))
+# pdf("../../../../html_local/report_figures/temp5.pdf")
+#    plotList[["unintegrated"]]
+# dev.off()
+
+# integrationMethods <- c(
+#     "CCAIntegration",
+#     "RPCAIntegration",
+#     "HarmonyIntegration" #,
+#     #"FastMNNIntegration"
+# )
+#
+#
+# for (i in 1:length(integrationMethods)){
+#     OsC <- Seurat::IntegrateLayers(
+#       OsCect = OsC, method = integrationMethods[i],
+#       orig.reduction = "pca", new.reduction = integrationMethods[i],
+#       verbose = FALSE
+#     )
+# }
+#
+#
+# ## Examine results
+#
+#
+# for (i in 1:length(integrationMethods)){
+#     OsC <- Seurat::FindNeighbors(OsC, reduction = integrationMethods[i], dims = 1:npcs)
+#     OsC <- Seurat::FindClusters(OsC, resolution = Obio@parameterList$singleCellClusterParameter, cluster.name = paste0(integrationMethods[i], "_clusters"))
+#     OsC <- Seurat::RunUMAP(OsC, reduction = integrationMethods[i], dims = 1:npcs, reduction.name = paste0("UMAP_", integrationMethods[i]))
+#     plotList[[integrationMethods[i]]] <- Seurat::DimPlot(
+#       OsC,
+#       reduction = integrationMethods[i],
+#       group.by = c("sampleName"),
+#       combine = FALSE, label.size = 2
+#     )
+# }
+
+
+
+
+
+# OsC <- IntegrateLayers(
+#   OsCect = OsC, method = scVIIntegration,
+#   new.reduction = "integrated.scvi",
+#   conda_env = "../miniconda3/envs/scvi-env", verbose = FALSE
+# )
+
+## Run Complex Harmony integration
+# OsC <- SeuratOsCect::JoinLayers(OsC)
+# OsC[["sketch"]] <- JoinLayers(OsC[["sketch"]])
+
+
+## CCA and rPCA integration can only be done if nCells > nPCAs ##
+## Now we check each layer if nCells sample > nPCAs. Samples that don't meet this requirement will be removed.
+layers <- names( OsC@assays$sketch@layers)
+
+# Use lapply to apply ncol function to each layer
+num_cells <- unlist(lapply( OsC@assays$sketch@layers, ncol))
+
+sVec <- unlist(
+            lapply(
+                OsC@assays$sketch@layers,
+                ncol
+            )
+        )
+sel <- names(sVec)[grep("^data.", names(sVec))]
+sVec <- sVec[sel]
+
+#
+
+k.weight = 100
+s2Vec  <- sVec[sVec > ceiling(2 * k.weight)  ]
+s2Vec  <- s2Vec[s2Vec > npcs]
+selNames <- names(s2Vec)
+selNames <- gsub("data.", "", selNames)
+
+OsC <- SeuratObject::JoinLayers(OsC)
+library(dplyr)
+OsC2 <- subset(x=OsC, subset = sampleName %in% selNames)
+
+## Now let's do the harmony integration per batch
+
+# Possible integration methods
+
+##################################################################################
+## Integration Method can be changed here to any method from the list.          ##
+##################################################################################
+
+
+
+
+integrationFunList <- list(
+    # "CCAIntegration" = Seurat::CCAIntegration, # doesn't seem to work in seurat 5
+    "RPCAIntegration" = Seurat::RPCAIntegration,
+    "FastMNNIntegration" = SeuratWrappers::FastMNNIntegration,
+    "HarmonyIntegration" = Seurat::HarmonyIntegration
+
+)
+
+integrationMethods <- names(integrationFunList)
+
+
+###############################################################################
+## CCA Integration start                                                     ##
+
+ ## Make sure layers are split
+OsC <- SeuratObject::JoinLayers(OsC)
+OsC <- split(OsC, f = OsC$sampleName)
+OsC2 <- SeuratObject::JoinLayers(OsC2)
+OsC2 <- split(OsC2, f = OsC2$sampleName)
+OsCstore <- OsC
+OsCstore2 <- OsC2
+
+###############################################################################
+## Run integration methods                                                   ##
+
+for (i in 1:length(integrationMethods)){
+
+    OsC <- OsCstore
+    OsC2 <- OsCstore2
+
+    integrationMethod <- integrationMethods[i] 
+    reductionName <- paste(gsub("Integration", "", integrationMethod),".sketch", sep = "")
+
+    cat(paste0("Integration method used: ", integrationMethod, "\n"))
+
+    if ((integrationMethod == "CCAIntegration" | integrationMethod == "RPCAIntegration")){
+        OsC <- Seurat::IntegrateLayers(
+          object = OsC2,
+          method =integrationFunList[[integrationMethod]],
+          orig.reduction = "pca.sketch",
+          new.reduction = reductionName,
+          verbose = FALSE
+        )
+
+    } else if (integrationMethod == "HarmonyIntegration"){
+
+        # OsC <- SeuratObject::JoinLayers(OsC)
+        # OsC <- harmony::RunHarmony(
+        #     OsC,
+        #     group.by.vars = NULL,
+        #     reduction = "pca.sketch",
+        #     dims.use = 1:npcs,
+        #     theta = NULL,
+        #     lambda = NULL,
+        #     sigma = 0.1,
+        #     nclust = NULL,
+        #     tau = 0,
+        #     block.size = 0.05,
+        #     max.iter.harmony = 10,
+        #     max.iter.cluster = 20,
+        #     epsilon.cluster = 1e-05,
+        #     epsilon.harmony = 1e-04,
+        #     plot_convergence = FALSE,
+        #     verbose = TRUE,
+        #     reference_values = NULL,
+        #     reduction.save = reductionName,
+        #     assay.use = "RNA",
+        #     project.dim = TRUE
+        # )
+        ## This doesn't use the group.by.vars. parameter at present (04/2024)
+        OsC <- Seurat::IntegrateLayers(
+          object = OsC,
+          method =integrationFunList[[integrationMethod]],
+          orig.reduction = "pca.sketch",
+          new.reduction = reductionName,
+          verbose = FALSE #,
+          #group.by.vars = harmony.reg.vars  # variables to pass to harmony
+        )
+
+    } else {
+        OsC <- Seurat::IntegrateLayers(
+          object = OsC,
+          method =integrationFunList[[integrationMethod]],
+          orig.reduction = "pca.sketch",
+          new.reduction = reductionName,
+          verbose = FALSE
+        )
+
+    } ## end of integration
+
+    ## We need to return the model here, so we can extend later.
+    OsC <- Seurat::RunUMAP(
+        OsC,
+        dims = 1:npcs,
+        reduction = reductionName,
+        reduction.name = paste0("umap.", reductionName),
+        return.model = TRUE,
+        reduction.key = paste0("UMAP", gsub("\\.", "", reductionName), "_")
+    )
+
+    OsC <- Seurat::FindNeighbors(
+        OsC, reduction = reductionName,
+        dims = 1:npcs)
+
+    OsC <- Seurat::FindClusters(
+        object = OsC,
+        reduction = reductionName,
+        resolution = Obio@parameterList$singleCellClusterParameter,
+        cluster.name = paste0("seurat_clusters_", reductionName)
+    )
+
+    Seurat::Idents(OsC) <- paste0("seurat_clusters_", reductionName)
+    tag <- reductionName
+
+    ## Save coordinates for movie
+    # dfT <- data.frame(OsC@reductions$umap@cell.embeddings)
+    dfT <- data.frame(Seurat::Embeddings(OsC, reduction = paste0("umap.", reductionName)))
+    dfT[["cellID"]] <- row.names(dfT)
+    row.names(dfT) <- NULL
+    names(dfT) <- c("UMAP_1", "UMAP_2", "cellID")
+    dfT[["integrationtest"]] <- tag
+    if (!exists("dfRes")){
+        dfRes <- dfT
+
+
+    } else {
+        names(dfT) <- names(dfRes)
+        dfRes <- rbind(dfRes, dfT)
+    }
+
+    plotList[[tag]] <- ggrastr::rasterize(Seurat::DimPlot(
+        OsC,
+        reduction = paste0("umap.", reductionName),
+        label.size = 2, alpha = 0.5,
+        label = T
+    ) + ggplot2::theme(legend.position = "none"), dpi = 300) + ggplot2::ggtitle(tag)
+
+    tag2 <- paste0("Celltype_auto_in_", reductionName)
+    Seurat::Idents(OsC) <- "meta_Celltype_auto"
+    plotList[[tag2]] <- ggrastr::rasterize(Seurat::DimPlot(
+        OsC,
+        reduction = paste0("umap.", reductionName),
+        # reduction = paste0("umap"),
+        label.size = 2, alpha = 0.5,
+        label = T,
+        pt.size = dotsize
+    ) + ggplot2::theme(legend.position = "none"), dpi = 300) + ggplot2::ggtitle(tag2)
+
+    tag <- paste0(paste0(genesToPlot, collapse = "_"), "_in_", reductionName)
+    plotList[[tag]] <- ggrastr::rasterize(Seurat::FeaturePlot(
+        OsC,
+        reduction = paste0("umap.", reductionName),
+        features = genesToPlot
+    ) + ggplot2::theme(legend.position = "none"), dpi = 300) + ggplot2::ggtitle(tag)
+
+
+    ## For now - just print results to file
+    #pdf("../../../../html_local/report_figures/integration.test.pdf")
+    pdf(paste0("../../../../html_local/report_figures/cESFW.integration.test.",npcs,".pca.dims.pdf"))
+    print(plotList)
+    dev.off()
+    print(paste0(reductionName, " done."))
+}
+## Do PCA for each                                                           ##
+###############################################################################
+
+## For now - just print results to file
+
+```
+
+```{r, eval=F, echo=F, results=FALSE, message = FALSE, warning = FALSE}
+
+###############################################################################
+## Add harmony with various regression options                               ##
+###############################################################################
+## Run integration methods                                                   ##
+
+# harmony.reg.vars <- c("meta_Batch", "meta_Run")
+
+test.vars = c(
+    "meta_Batch" = "meta_Batch",
+    "meta_Biological_Replicate" = "meta_Biological_Replicate",
+    "meta_Age" = "meta_Age",
+    "meta_Tissue_Status" = "meta_Tissue_Status",
+    "meta_Part_of_tissue" = "meta_Part_of_tissue",
+    "meta_Celltype" = "meta_Celltype",
+    "meta_Run" = "meta_Run"
+)
+
+
+# names(test.vars) <- gsub("_", ".", names(test.vars))
+
+## Make sure that each test var has at least two entries
+
+
+
+integrationMethod <- "HarmonyIntegration"
+
+for (i in 1:length(test.vars)){
+
+    OsC <- OsCstore
+    OsC2 <- OsCstore2
+
+    #integrationMethod <- integrationMethods[i]
+    testCondition <- names(test.vars)[i]
+    reductionName <- paste(gsub("Integration", "", integrationMethod),".",testCondition,".sketch", sep = "")
+    labelString <- paste0(integrationMethod, ".", testCondition, ".reg")
+    tag <- labelString
+    harmony.reg.vars <- as.vector(test.vars[i])
+
+    cat(paste0("Integration method used: ", integrationMethod, " ", paste0(test.vars[1], collapse=","), "\n"))
+
+    if ((integrationMethod == "CCAIntegration" | integrationMethod == "RPCAIntegration")){
+        OsC <- Seurat::IntegrateLayers(
+          object = OsC2,
+          method =integrationFunList[[integrationMethod]],
+          orig.reduction = "pca.sketch",
+          new.reduction = reductionName,
+          verbose = FALSE
+        )
+
+    } else if (integrationMethod == "HarmonyIntegration"){
+     # https://github.com/satijalab/seurat/issues/8467
+     # Harmony group.by.vars is not used at present.
+     OsC <- SeuratObject::JoinLayers(OsC)
+     OsC <- harmony::RunHarmony(
+        OsC,
+        group.by.vars = harmony.reg.vars,
+        reduction = "pca.sketch",
+        dims.use = 1:npcs,
+        theta = NULL,
+        lambda = NULL,
+        sigma = 0.1,
+        nclust = NULL,
+        tau = 0,
+        block.size = 0.05,
+        max.iter.harmony = 10,
+        max.iter.cluster = 20,
+        epsilon.cluster = 1e-05,
+        epsilon.harmony = 1e-04,
+        plot_convergence = FALSE,
+        verbose = TRUE,
+        reference_values = NULL,
+        reduction.save = reductionName,
+        assay.use = "RNA",
+        project.dim = TRUE
+     )
+
+        # OsC <- Seurat::IntegrateLayers(
+        #   object = OsC,
+        #   method =integrationFunList[[integrationMethod]],
+        #   orig.reduction = "pca.sketch",
+        #   new.reduction = reductionName,
+        #   verbose = FALSE,
+        #   group.by.vars = harmony.reg.vars  # variables to pass to harmony
+        # )
+
+    } else {
+        OsC <- Seurat::IntegrateLayers(
+          object = OsC,
+          method =integrationFunList[[integrationMethod]],
+          orig.reduction = "pca.sketch",
+          new.reduction = reductionName,
+          verbose = FALSE
+        )
+
+    } ## end of integration
+
+    ## We need to return the model here, so we can extend later.
+    OsC <- Seurat::RunUMAP(
+        OsC,
+        dims = 1:npcs,
+        reduction = reductionName,
+        reduction.name = paste0("umap.", reductionName),
+        return.model = TRUE,
+        reduction.key = paste0("UMAP", gsub("\\.", "", reductionName), "_")
+    )
+
+    OsC <- Seurat::FindNeighbors(
+        OsC, reduction = reductionName,
+        dims = 1:npcs)
+
+    OsC <- Seurat::FindClusters(
+        object = OsC,
+        reduction = reductionName,
+        resolution = Obio@parameterList$singleCellClusterParameter,
+        cluster.name = paste0("seurat_clusters_", reductionName)
+    )
+
+    Seurat::Idents(OsC) <- paste0("seurat_clusters_", reductionName)
+
+
+    # dfT <- data.frame(OsC@reductions$umap@cell.embeddings)
+    dfT <- data.frame(Seurat::Embeddings(OsC, reduction = paste0("umap.", reductionName)))
+    dfT[["cellID"]] <- row.names(dfT)
+    row.names(dfT) <- NULL
+    names(dfT) <- c("UMAP_1", "UMAP_2", "cellID")
+    dfT[["integrationtest"]] <- tag
+    if (!exists("dfRes")){
+        dfRes <- dfT
+
+
+    } else {
+        names(dfT) <- names(dfRes)
+        dfRes <- rbind(dfRes, dfT)
+    }
+
+    plotList[[tag]] <- ggrastr::rasterize(Seurat::DimPlot(
+        OsC,
+        reduction = paste0("umap.", reductionName),
+        label.size = 2, alpha = 0.5,
+        label = T
+    ) + ggplot2::theme(legend.position = "none"), dpi = 300) + ggplot2::ggtitle(tag)
+
+    tag2 <- paste0("Celltype_auto_in_", reductionName)
+    Seurat::Idents(OsC) <- "meta_Celltype_auto"
+    plotList[[tag2]] <- ggrastr::rasterize(Seurat::DimPlot(
+        OsC,
+        reduction = paste0("umap.", reductionName),
+        # reduction = paste0("umap"),
+        label.size = 2, alpha = 0.5,
+        label = T,
+        pt.size = dotsize
+    ) + ggplot2::theme(legend.position = "none"), dpi = 300) + ggplot2::ggtitle(tag2)
+
+    tag <- paste0(paste0(genesToPlot, collapse = "_"), "_in_", labelString)
+    plotList[[tag]] <- ggrastr::rasterize(Seurat::FeaturePlot(
+        OsC,
+        reduction = paste0("umap.", reductionName),
+        features = genesToPlot
+    ) + ggplot2::theme(legend.position = "none"), dpi = 300) + ggplot2::ggtitle(tag)
+
+
+    ## For now - just print results to file
+    pdf(paste0("../../../../html_local/report_figures/cESFW.integration.test.",npcs,".pca.dims.pdf"))
+    print(plotList)
+    dev.off()
+    print(paste0(reductionName, " done."))
+}
+
+write.table(dfRes, paste0("../../../../html_local/report_figures/cESFW.umap.integration.coordinates.",npcs,".pca.dims.txt"), sep = "\t", quote = F, row.names = F)
+
+##                                                                           ##
+###############################################################################
+
+
+```
+
+
+

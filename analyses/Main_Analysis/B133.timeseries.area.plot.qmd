@@ -1,0 +1,312 @@
+---
+format:
+    html:
+        embed-rmd: true
+        output-ext: "htm"
+---
+
+## Timeseries Area Plot
+```{r, eval=T, echo=F, results=FALSE, message = FALSE, warning = FALSE}
+if (file.exists("renv.lock")){
+    renv::restore(prompt = FALSE)
+}
+
+FN <- "../../../../workdir/temp/temp.workspace.RData"
+if (file.exists(FN)){
+  load(FN)
+} else {
+  exit("No workspace found. Please run the previous step first and make sure it finished successfully.")
+}
+
+library(dplyr)
+```
+
+
+<!-- Set PArameters Module -->
+<!-- Set the chnkPrefix to make all chunks unique in the overall folder -->
+```{r create_sankey_init, echo=TRUE, eval=TRUE, warning=FALSE}
+chnkPrefix <- "B132.Areaplot."
+VersionPdfExt <- VersionPdfExt <- paste0(".",chnkPrefix,"V", gsub("-", "", Sys.Date()), ".pdf")
+
+```
+
+
+
+```{r, echo=TRUE, eval=TRUE, warning=FALSE, results=F}
+
+
+###############################################################################
+## This part will allow to just render this chapter                          ##
+
+## Set renderChapter = TRUE if you want individual chapters to be processed
+if (!exists("renderChapter")){
+    renderChapter <- FALSE
+}
+
+# renderChapter <- TRUE
+
+## Load Obio biologic object and OsC single-cell object for renderByChapter mode
+if (renderChapter){
+      
+      ## Load biologic object
+      source("load.biologic.robj.R")
+  
+      ## Load Seurat object
+      SeuratFN <- paste0(Obio@parameterList$localWorkDir,list.files(Obio@parameterList$localWorkDir)[grep(".Seurat.Robj", list.files(Obio@parameterList$localWorkDir))])
+      
+      load(SeuratFN)
+}
+
+## All data for this chapter loaded                                          ##
+###############################################################################
+
+plotList <- list()
+chnkVec <- as.vector(NULL, mode = "character")
+
+genotypes <- "WT"
+i = 1
+
+# for (i in 1:length(genotypes)){
+ 
+    dfRes <- OsC@meta.data
+    
+    selVec <- c("cellID", "clusterName", "clusterColor", "meta_Timepoint")
+    
+    # dfRes <- dfRes[dfRes$meta_Genotype == genotypes[i], selVec]
+
+    dfRes[["timepoint"]] <- dfRes$meta_Timepoint
+    dfRes[["timepoint"]] <- gsub("T", "", dfRes$timepoint)
+    dfRes[["timepoint"]] <- gsub("hrs", "", dfRes$timepoint)
+    dfRes[["timepoint"]] <- gsub("0AM", "-0.5", dfRes$timepoint)
+    dfRes[["timepoint"]] <- gsub("Control", "-1", dfRes$timepoint)
+
+    dfRes$timepoint <- as.numeric(dfRes$timepoint)
+
+    dfTP <- unique(dfRes[c("timepoint","meta_Timepoint")])
+    dfTP <- dfTP[order(dfTP$timepoint, decreasing=F),]
+
+    tpVec <- dfTP$timepoint
+    tpNames <- dfTP$meta_Timepoint
+    
+    
+    dfCol <- unique(dfRes[,c("clusterName", "clusterColor")])
+    row.names(dfCol) <- dfCol$clusterName
+    dfCol <- dfCol[Obio@parameterList$clusterNameOrder, ]
+    
+    colVec <- dfCol$clusterColor
+    names(colVec) <- dfCol$clusterName
+    
+    
+    # Percentages
+    library(dplyr)
+    data <- dfRes  %>%
+      group_by(timepoint, clusterName) %>%
+      summarise(n = n())  %>%
+      mutate(percentage = n / sum(n))
+    
+    
+    tag <- paste0("Percent_Area_plot_", genotypes[i])
+    
+    data$clusterName <- factor(
+        data$clusterName, 
+        levels = Obio@parameterList[["clusterNameOrder"]]
+    )
+    
+    data$clusterName <- factor(data$clusterName, levels = Obio@parameterList$clusterNameOrder)
+    
+    plotList[[tag]] <- ggplot2::ggplot(data, ggplot2::aes(x = timepoint, y = percentage,
+                         fill = clusterName)) +
+        ggplot2::geom_area() +
+        ggplot2::theme_bw()  +  
+        ggplot2::theme(
+          axis.text.y   = ggplot2::element_text(size=8),
+          axis.text.x   = ggplot2::element_text(size=8),
+          axis.title.y  = ggplot2::element_text(size=8),
+          axis.title.x  = ggplot2::element_text(size=8),
+          axis.line = ggplot2::element_line(colour = "black"),
+          panel.border = ggplot2::element_rect(colour = "black", fill=NA, size=1),
+          plot.title = ggplot2::element_text(hjust = 0.5, size = 12),
+          legend.title = ggplot2::element_blank()
+        ) + 
+        ggplot2::ggtitle(paste0("Area plot for ", genotypes[i])) + 
+        ggplot2::scale_fill_manual("Clusters" ,values = colVec) +
+        ggplot2::scale_x_continuous(
+            breaks=tpVec,
+            labels=tpNames
+        )
+
+
+
+        FNbase <- paste0(tag, VersionPdfExt)
+
+        FN <- paste0(Obio@parameterList$reportFigDir, FNbase)
+        FNrel <- paste0("report_figures/", FNbase)
+                    
+        pdf(FN)
+            print(plotList[[tag]])
+        dev.off()
+            
+          
+            
+        figLegend <- paste0(
+                    '**Figure ', 
+                    figureCount, 
+                    ':** ',
+                    'Area distribution plot for genotype ',genotypes[i],'. Download a pdf of this figure <a href="',FNrel,'" target="_blank">here</a>.'
+                )
+                
+        figureCount <- figureCount + 1
+    
+        NewChnk <- paste0(
+        "#### ", tag,
+        "\n```{r area_",
+        tag,", results='asis', echo=F, eval=TRUE, warning=FALSE, fig.cap='",
+        figLegend,"'}\n",
+        "\n",
+        "\n print(plotList[['",tag,"']])",
+        "\n cat(  '\n')",
+        "\n\n\n```\n"   
+        )
+    
+        chnkVec <- c(
+            chnkVec,
+            NewChnk
+        )
+# }
+
+        
+###############################################################################
+## Add N-cell chart                                                          ##
+    
+genotypes <- "WT"
+i = 1
+
+# for (i in 1:length(genotypes)){
+ 
+    dfRes <- OsC@meta.data
+    
+    selVec <- c("cellID", "clusterName", "clusterColor", "meta_Timepoint")
+    
+    # dfRes <- dfRes[dfRes$meta_Genotype == genotypes[i], selVec]
+    dfRes[["timepoint"]] <- dfRes$meta_Timepoint
+    dfRes[["timepoint"]] <- gsub("T", "", dfRes$timepoint)
+    dfRes[["timepoint"]] <- gsub("hrs", "", dfRes$timepoint)
+    dfRes[["timepoint"]] <- gsub("0AM", "-0.5", dfRes$timepoint)
+    dfRes[["timepoint"]] <- gsub("Control", "-1", dfRes$timepoint)
+
+    dfRes$timepoint <- as.numeric(dfRes$timepoint)
+
+    dfRes$timepoint <- as.numeric(dfRes$timepoint)
+
+
+    dfCol <- unique(dfRes[,c("clusterName", "clusterColor")])
+    row.names(dfCol) <- dfCol$clusterName
+    dfCol <- dfCol[Obio@parameterList$clusterNameOrder, ]
+
+    colVec <- dfCol$clusterColor
+    names(colVec) <- dfCol$clusterName
+
+
+    data <- dfRes  %>%
+      group_by(timepoint, clusterName) %>%
+      summarise(n = n())  %>%
+      mutate(percentage = n / sum(n))
+
+
+    tag <- paste0("Percent_cells_Area_plot_", genotypes[i])
+    
+    data$clusterName <- factor(
+        data$clusterName, 
+        levels = Obio@parameterList[["clusterNameOrder"]]
+    )
+    
+    data$clusterName <- factor(data$clusterName, levels = Obio@parameterList$clusterNameOrder)
+    
+    plotList[[tag]] <- ggplot2::ggplot(data, ggplot2::aes(x = timepoint, y = percentage,
+                         fill = clusterName)) +
+        ggplot2::geom_area() +
+        ggplot2::theme_bw()  +  
+        ggplot2::theme(
+          axis.text.y   = ggplot2::element_text(size=8),
+          axis.text.x   = ggplot2::element_text(size=8),
+          axis.title.y  = ggplot2::element_text(size=8),
+          axis.title.x  = ggplot2::element_text(size=8),
+          axis.line = ggplot2::element_line(colour = "black"),
+          panel.border = ggplot2::element_rect(colour = "black", fill=NA, size=1),
+          plot.title = ggplot2::element_text(hjust = 0.5, size = 12),
+          legend.title = ggplot2::element_blank()
+        ) + 
+        ggplot2::ggtitle(paste0("Area plot for ", genotypes[i])) +
+        ggplot2::scale_fill_manual("Clusters" ,values = colVec) +
+        ggplot2::scale_x_continuous(
+            breaks=tpVec,
+            labels=tpNames
+        )
+
+
+
+        FNbase <- paste0(tag, VersionPdfExt)
+
+        FN <- paste0(Obio@parameterList$reportFigDir, FNbase)
+        FNrel <- paste0("report_figures/", FNbase)
+
+        pdf(FN)
+            print(plotList[[tag]])
+        dev.off()
+
+
+
+        figLegend <- paste0(
+                    '**Figure ',
+                    figureCount,
+                    ':** ',
+                    'Area distribution plot for genotype ',genotypes[i],'. Download a pdf of this figure <a href="',FNrel,'" target="_blank">here</a>.'
+                )
+
+        figureCount <- figureCount + 1
+
+        NewChnk <- paste0(
+        "#### ", tag,
+        "\n```{r area_",
+        tag,", results='asis', echo=F, eval=TRUE, warning=FALSE, fig.cap='",
+        figLegend,"'}\n",
+        "\n",
+        "\n print(plotList[['",tag,"']])",
+        "\n cat(  '\n')",
+        "\n\n\n```\n"
+        )
+
+        chnkVec <- c(
+            chnkVec,
+            NewChnk
+        )
+# }
+
+
+
+
+
+# }        
+            
+## Done                                                                      ##
+###############################################################################
+        
+        
+            
+if (length(plotList) > 3){
+    tabVar <- ".tabset .tabset-fade .tabset-dropdown"
+} else {
+    tabVar <- ".tabset .tabset-fade .tabset-pills"
+}
+        
+        
+        
+
+```
+
+### Area Distribution Plot
+:::: {.panel-tabset .nav-pills}
+```{r, echo=TRUE, eval=TRUE, warning=FALSE, results="asis"}
+cat(paste(knitr::knit(text = chnkVec, quiet = T), collapse = '\n'))
+```
+::::
