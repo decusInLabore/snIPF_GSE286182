@@ -52,7 +52,7 @@ conventions:
   annotation_prefix: cta_
   annotation_color_suffix: _color     # every cta_<name> has cta_<name>_color (analyst rule 2026-11-22)
   default_reduction_slot: X_umap
-  colour_sheet: design/sample.name.and.group.colors.csv
+  colour_sheet: scripts/snIPF_GSE286182/design/sample.name.and.group.colors.csv
   group_colors: {Control: "#3264B9", IPF: "#C669FF"}
   patient_metadata: [meta_Diagnosis, meta_Subject, meta_Sex, meta_Age, meta_SurfaceDensity, meta_PercentTissue, meta_Libraries]
 
@@ -70,8 +70,8 @@ analysis:
   qc:                                 # nuclei: authors already filtered; cells are flagged first, removal reported
     min_genes: 200
     max_genes: 10000
-    max_pct_mt: 5                     # nuclei: cap of the per-sample threshold
-    mt_nmad: 3
+    max_pct_mt: 5                     # nuclei: fixed removal cap (% mitochondrial counts)
+    mt_nmad: 3                        # adaptive per-core threshold median + 3 MAD: reported only, NOT used for removal (decision 2026-11-22, smoke test removed 16 % of nuclei)
     min_cells_per_gene: 3
     report_mad_outliers: 5
   ambient:

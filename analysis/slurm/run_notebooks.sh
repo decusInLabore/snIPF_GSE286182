@@ -3,8 +3,8 @@
 #SBATCH --partition=ncpu
 #SBATCH --account=u_babs
 #SBATCH --time=24:00:00
-#SBATCH --cpus-per-task=32
-#SBATCH --mem=256G
+#SBATCH --cpus-per-task=64
+#SBATCH --mem=500G
 #SBATCH --output=slurm/logs/%x.%j.out
 #SBATCH --error=slurm/logs/%x.%j.err
 # Execute chapter notebooks IN PLACE (outputs stored in the .ipynb; Quarto renders them later without re-executing).

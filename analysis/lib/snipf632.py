@@ -448,7 +448,14 @@ def check_conventions(adata, strict=True):
         per = adata.obs.groupby(name, observed=True)[col].nunique()
         if (per > 1).any(): issues.append(f"{col}: >1 colour for {list(per[per > 1].index[:5])}")
     if "X_umap" not in adata.obsm: issues.append("missing obsm['X_umap'] (default reduction)")
-    cta = [c for c in adata.obs.columns if c.startswith("cta_")]
+    cta = [c for c in adata.obs.columns if c.startswith("cta_") and not c.endswith("_color")]
+    for c in cta:                                   # analyst rule 2026-11-22: every cta_<name> has a cta_<name>_color column
+        cc = f"{c}_color"
+        if cc not in adata.obs: issues.append(f"missing obs['{cc}'] for annotation {c}"); continue
+        bad = adata.obs[cc].dropna().astype(str).map(lambda v: not HEX.match(v))
+        if bad.any(): issues.append(f"{cc}: non-hex values")
+        per = adata.obs.groupby(c, observed=True)[cc].nunique()
+        if (per > 1).any(): issues.append(f"{cc}: >1 colour for {list(per[per > 1].index[:5])}")
     print(f"conventions: {'OK' if not issues else 'ISSUES'}; default reduction = {adata.uns.get('default_reduction', '?')}; "
           f"cta_ columns: {cta}")
     for i in issues: print("  -", i)

@@ -52,9 +52,12 @@ def parse(path):
             if t: cells.append(cell("code", t))
     return title, cells
 
+ONLY = [s for s in __import__("os").environ.get("SNIPF632_BUILD_ONLY", "").split() if s]   # optional: build only these chapter stems
+
 def build(book):
     out = []
     for p in sorted((V2 / "notebook_sources" / book).glob("*.py")):
+        if ONLY and p.stem not in ONLY: continue
         title, body = parse(p)
         fm = f"---\ntitle: \"{title}\"\nformat:\n  html:\n    output-ext: htm\n---"
         intro = body.pop(0) if body and body[0]["cell_type"] == "markdown" else cell("markdown", "")
