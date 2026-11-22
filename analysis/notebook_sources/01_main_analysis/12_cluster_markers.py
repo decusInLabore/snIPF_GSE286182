@@ -2,8 +2,7 @@
 # %% [markdown]
 # # Cluster marker genes
 #
-# The legacy chapter "Cluster Markers By Linear Regression" used Seurat `FindAllMarkers`. V2 uses scanpy
-# `rank_genes_groups` (Wilcoxon rank-sum test, each cell type against all other cells, log-normalised DecontX counts,
+# Marker genes per manuscript cell type (`clusterName`) with scanpy `rank_genes_groups` (Wilcoxon rank-sum test, each cell type against all other cells, log-normalised DecontX counts,
 # Benjamini-Hochberg correction). Marker tables are filtered for adjusted p < 0.05, log2 fold change > 0.5 and detection
 # in at least 25% of the cells of the cell type. On the geosketch, cell numbers differ from the full data and p values are
 # indicative.

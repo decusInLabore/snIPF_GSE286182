@@ -2,7 +2,7 @@
 # %% [markdown]
 # # Heatmaps, dotplots and violin plots
 #
-# Re-creates the legacy chapters 14A-C. The heatmap shows the top five markers per cell type (chapter 12) as row
+# The heatmap shows the top five markers per cell type (chapter 12) as row
 # z-scores of the mean expression per cell type and sample group (blue-white-red); the dotplot shows canonical lung
 # markers split by sample group; violin plots show canonical markers per cell type and sample group.
 

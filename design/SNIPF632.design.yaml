@@ -65,6 +65,7 @@ decisions:
   - {date: 2026-11-22, item: HPC, value: "Slurm via login007, account u_babs, partition ncpu"}
   - {date: 2026-11-22, item: python venv, value: "envs/snipf632_venv_310, cloned from the 578 venv.lock"}
   - {date: 2026-11-22, item: repo, value: "self-contained; no run-time lookup in project 578"}
+  - {date: 2026-11-22, item: sketch pilot recommendations, value: "counts source decontX_counts; no cell-cycle regression; scANVI (batch sampleName, label renamedFinal); UMAP n_neighbors 15 / min_dist 0.1 - all pending analyst confirmation"}
 
 analysis:
   qc:                                 # nuclei: authors already filtered; cells are flagged first, removal reported
@@ -87,14 +88,16 @@ analysis:
   hvg_flavor: seurat_v3
   n_pcs: 30
   cell_cycle_variants: {none: [], partial: [CC_difference], full: [S_score, G2M_score]}
-  vars_to_regress: ASK_AFTER_SWEEP
+  vars_to_regress: {value: [], cell_cycle_variant: none, status: pending analyst confirmation, evidence: "chapter 06a: no clear front-runner (best full 0.684 vs none 0.680, margin < 0.02) -> best-practices default, no regression"}
+  counts_source: {value: decontX_counts, status: pending analyst confirmation, evidence: "chapter 06a: median off-/on-lineage marker expression ratio 0.30 (decontX) vs 0.42 (raw); SFTPC detected in 40% vs 57% of non-epithelial nuclei; 87% of expected-lineage expression retained; kNN label purity 0.643 vs 0.595"}
   integration_methods: [unintegrated, harmony, bbknn, scVI, scANVI]
   integration_batch_key: sampleName
   integration_bio_label: renamedFinal
-  integration_method: ASK_AFTER_SWEEP
-  umap_sweep: {n_neighbors: [15, 30, 50, 100], min_dist: [0.1, 0.3, 0.5], metric: knn_preservation}
+  integration_method: {value: scANVI, cell_cycle_variant: none, representation: X_scANVI_none, status: pending analyst confirmation, evidence: "chapter 06b: scib total scANVI 0.680 > scVI 0.602 > Harmony 0.562 > unintegrated 0.437 (variant none); scANVI is trained with the labels that score bio-conservation, label-free best = scVI"}
+  umap_sweep: {n_neighbors: [15, 30, 50, 100], min_dist: [0.1, 0.3, 0.5], metric: knn_preservation, authors_reference: {n_neighbors: 25, min_dist: 1.0, epochs: 500, source: "GEO object @commands RunUMAP.integrated.pca (Seurat RPCA)"}}
+  umap: {value: {n_neighbors: 15, min_dist: 0.1}, obsm: X_umap_nn15_md0.1, status: pending analyst confirmation, evidence: "chapter 06c: highest mean kNN preservation (0.118) in the grid; authors' setting 0.097"}
   cluster_resolution: 0.2
-  leiden_sweep: [0.1, 0.2, 0.4, 0.6, 0.8, 1.0]
+  leiden_sweep: [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0]
   primary_reduction: umap
   markers: {method: wilcoxon, groupby: clusterName}
 
@@ -103,7 +106,7 @@ annotation:
   cta_author_lineage: {source: cellTypeCat}
   cta_celltypist_IPF578: {model: analysis/models/IPF578_geosketch_clusterName.pkl, majority_voting: true, colours: analysis/models/IPF578_clusterName_colors.csv}
   cta_celltypist_HLCA: {model: Human_Lung_Atlas.pkl, majority_voting: true}
-  cta_celltypist_GSE135893: {source: data/celltypist.annotation.csv}
+  cta_celltypist_GSE135893: {source: data/celltypist.annotation.csv, column: predicted_labels_GSE135893}
 
 fibrosis_progression:
   surface_density_col: meta_SurfaceDensity

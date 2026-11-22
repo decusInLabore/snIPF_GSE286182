@@ -13,28 +13,18 @@ env = os.environ.get("SNIPF632_USE_GEOSKETCH", "")      # same priority as lib/s
 use = (env == "1") if env in ("0", "1") else bool(d["objects"].get("use_geosketch", True))
 mode = "geosketch" if use else "full"
 if mode == "geosketch":
-    title = "Analysis mode: GEOSKETCH (review run)"
-    text = (f"Chapters from <i>Integration benchmark</i> onwards and the DGE, cell-cell communication, differential abundance, MOFA and METAFlux analyses use the geometric "
-            f"sketch of <b>{n_sk:,}</b> of {n_full:,} cells; data loading, QC, ambient RNA / doublet removal and normalisation used all "
-            f"cells. Statistics on the sketch are a technical test. Geosketch over-samples rare cell states, so cell-type proportions, Milo neighbourhood abundance the MOFA composition view and the METAFlux compartment fractions do not reflect true composition. The full-data run follows after review.")
+    title = "Analysis mode: GEOSKETCH (sketch pilot)"
+    text = (f"Chapters from the <i>Counts source and cell-cycle regression sweep</i> onwards run on the geometric sketch of <b>{n_sk:,}</b> of {n_full:,} nuclei; data loading, QC, ambient RNA / doublet removal "
+            f"and normalisation used all nuclei. Geosketch over-samples rare cell states, so cell-type proportions do not reflect true composition, and statistics on the sketch are indicative. "
+            f"Selected settings are recommendations pending analyst confirmation. The full-data run follows after review.")
     col = "#FAE618"
 else:
     title = "Analysis mode: FULL DATA"
-    text = (f"All chapters use the full object with <b>{n_full:,}</b> cells; only the two QC chapters with the scouting runs "
-            f"(cell-cycle regression scan, integration method scan) document the geosketch of {n_sk:,} cells on which the settings were chosen.")
+    text = f"All chapters use the full object with <b>{n_full:,}</b> nuclei; the sweep chapters document the geosketch of {n_sk:,} nuclei on which the settings were chosen."
     col = "#B9E66E"
 def banner(title, text, col):
     return (f'<div class="report-mode-banner" style="border-left:6px solid {col};background:#FFFDE6;padding:0.6em 1em;'
             f'margin:0 0 1em 0;font-size:0.92em;"><b>{title}.</b> {text}</div>\n')
-for b in ("01_main_analysis", "02_dge_analysis"):
-    (V2 / b / "_mode_banner.html").write_text(banner(title, text, col))
-# METAFlux book: its own mode (run_params.json of the latest METAFlux run; geosketch until the full-data METAFlux run)
-mf_full = (ROOT / "workdir/analysis/metaflux/full/run_params.json").exists() and os.environ.get("SNIPF632_METAFLUX_MODE", "") == "full"
-if (V2 / "04_metaflux_analysis").exists():
-    if mf_full:
-        (V2 / "04_metaflux_analysis" / "_mode_banner.html").write_text(banner("Analysis mode: FULL DATA", f"METAFlux models use all {n_full:,} cells.", "#B9E66E"))
-    else:
-        (V2 / "04_metaflux_analysis" / "_mode_banner.html").write_text(banner("Analysis mode: GEOSKETCH (technical run)",
-            f"The METAFlux models use the geometric sketch of <b>{n_sk:,}</b> of {n_full:,} cells; compartment fractions on the sketch "
-            "over-represent rare cell types, so these fluxes test the pipeline. The full-data METAFlux run follows.", "#FAE618"))
-print(title, n_sk, n_full, "| METAFlux full:", mf_full)
+for b in ("01_main_analysis", "02_fibrosis_progression"):
+    if (V2 / b).exists(): (V2 / b / "_mode_banner.html").write_text(banner(title, text, col))
+print(title, n_sk, n_full)

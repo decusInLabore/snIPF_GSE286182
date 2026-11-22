@@ -1,4 +1,4 @@
-# _quarto.yml - project 632 IPF integration, analysis V2, book 01_main_analysis (skill general-html-report-style)
+# _quarto.yml - project 632 snRNA-seq IPF (GSE286182), book 01_main_analysis, sketch pilot (skill general-html-report-style)
 # Chapters are the Jupyter notebooks of this folder (executed on Slurm with nbconvert, rendered from stored outputs).
 project:
   type: website
@@ -14,6 +14,7 @@ project:
     - 06a_qc_cell_cycle_scan.ipynb
     - 06b_qc_integration_scan.ipynb
     - 06_integration.ipynb
+    - 06c_umap_parameter_sweep.ipynb
     - 07_clustering_annotation.ipynb
     - 08_dimred_plots.ipynb
     - 09_cell_cycle.ipynb
@@ -52,12 +53,12 @@ execute:
   freeze: auto
 
 website:
-  title: "IPF single-cell re-analysis V2 (scanpy)"
+  title: "snRNA-seq of IPF lung cores (GSE286182): scanpy analysis, sketch pilot"
   favicon: logo.ico
   search: false
   page-footer:
     left: "Computational Biology analysis: Stefan Boeing ([stefan.boeing@crick.ac.uk](mailto:stefan.boeing@crick.ac.uk)) · Code: [decusInLabore/snIPF_GSE286182](https://github.com/decusInLabore/snIPF_GSE286182){target=\"_blank\"}"
-    right: "The Francis Crick Institute · Project 632 IPF integration · bioLOGIC"
+    right: "The Francis Crick Institute · Project 632 snRNA-seq IPF (GSE286182)"
   sidebar:
     style: docked
     collapse-level: 99
@@ -84,16 +85,18 @@ website:
             text: "Ambient RNA and doublets"
           - file: 05_normalise_pca_sketch.ipynb
             text: "Normalisation, variable genes, PCA, geosketch"
-      - section: "QC: scouting runs (geosketch)"
+      - section: "Sweeps (geosketch pilot)"
         contents:
           - file: 06a_qc_cell_cycle_scan.ipynb
-            text: "QC: cell-cycle regression scan"
+            text: "Counts source and cell-cycle regression sweep"
           - file: 06b_qc_integration_scan.ipynb
-            text: "QC: integration method scan"
+            text: "Integration method sweep"
       - section: "Integration and annotation"
         contents:
           - file: 06_integration.ipynb
-            text: "Integration (all cells)"
+            text: "Integration (geosketch)"
+          - file: 06c_umap_parameter_sweep.ipynb
+            text: "UMAP parameter sweep"
           - file: 07_clustering_annotation.ipynb
             text: "Clustering and cell-type annotation"
       - section: "Dimensionality reduction"

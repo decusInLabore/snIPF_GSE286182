@@ -2,9 +2,8 @@
 # %% [markdown]
 # # Cell numbers per cell type and sample
 #
-# Re-creates the legacy chapter "Barchart N cells and Percent in Clusters". On the geosketch the counts reflect the
-# geometric sketch (rare cell types are over-represented); proportions for biological interpretation come from the full
-# object after approval.
+# Nuclei per cell type, sample and sample group. On the geosketch the counts reflect the geometric sketch (rare cell types are over-represented);
+# proportions for biological interpretation come from the full object after approval.
 
 # %% [markdown]
 # ::: {.callout-tip title="Best practice"}

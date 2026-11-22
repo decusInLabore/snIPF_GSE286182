@@ -2,7 +2,7 @@
 # %% [markdown]
 # # Average expression per cell type
 #
-# Re-creates the legacy chapter "Calculate Average Expression Per Cluster": mean normalised expression (log1p of the
+# Mean normalised expression (log1p of the
 # DecontX counts scaled to the median library size) per cell type, and per cell type and sample group. The full tables
 # are available as Excel downloads; the dynamic tables show the 200 genes with the highest variance across cell types.
 

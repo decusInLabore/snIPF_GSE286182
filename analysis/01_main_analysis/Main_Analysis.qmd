@@ -1,0 +1,28 @@
+---
+title: "Single-nuclei RNA-seq of differentially fibrotic IPF lung cores (GSE286182)"
+subtitle: "scanpy analysis with cell-cycle / integration / UMAP sweeps, manuscript and CellTypist annotations, fibrosis-progression ordering"
+date: today
+---
+
+## Overview
+
+Re-analysis of 514,988 nuclei from 54 lung cores (30 control cores from 10 donors, 24 IPF cores from 9 patients) with microCT surface density as a local fibrosis measure. Counts are extracted from the GEO Seurat object and analysed in python/scanpy: QC, DecontX, scDblFinder, geosketch-first sweeps of cell-cycle regression, integration method and UMAP parameters, manuscript cell types (clusterName) plus CellTypist transfer of the project 578 IPF labels, and a separate module ordering nuclei from healthy to fibrotic within each cell type.
+
+This report is the **sketch pilot** of the main analysis (project 632, GEO GSE286182). Every chapter is a Jupyter notebook in
+`scripts/snIPF_GSE286182/analysis/01_main_analysis/`; the notebooks are executed on the Crick HPC inside the
+`r450.python310.ubuntu.22.04` container and rendered here from their stored outputs, following the house rules of the project
+(skill `snipf632-project-conventions`). R steps run in `%%R` cells (rpy2).
+
+**Data**: 514,988 nuclei from 54 lung cores (30 control cores from 10 donors, 24 IPF cores from 9 patients), 10x 3' v3.1 snRNA-seq; counts re-extracted from the
+GEO Seurat object and verified against an earlier conversion. The batch variable for integration is the core (`sampleName`); the diagnosis is never used as a batch variable.
+
+**Objects**: `data/anndata/SNIPF632_full.h5ad` (all nuclei) and `data/anndata/SNIPF632_geosketch.h5ad` (50,000-nucleus geometric sketch).
+Chapters 01-05 build both objects from all nuclei; **chapters 06a onwards run on the geosketch only** (`USE_GEOSKETCH = True`; figure legends say "geosketch, 50,000 nuclei").
+After analyst approval they are re-run on the full object.
+
+**Sweeps on the geosketch**: counts source for the normalisation (DecontX counts against raw counts), cell-cycle regression (none / partial / full), integration method
+(unintegrated, Harmony, BBKNN, scVI, scANVI; scib-metrics) and UMAP parameters (`n_neighbors` x `min_dist`, kNN preservation, authors' setting as reference).
+All selections are **recommendations pending analyst confirmation** and are recorded in `design/SNIPF632.design.yaml`.
+
+**Annotation**: `clusterName` = manuscript cell types (GEO `renamedFinal`, 47 types, manuscript colours); further annotations are `cta_*` columns, each with a `cta_*_color` column:
+the author lineage, Leiden resolutions, and CellTypist predictions (model trained on the project 578 geosketch, Human Lung Cell Atlas, earlier GSE135893 prediction).

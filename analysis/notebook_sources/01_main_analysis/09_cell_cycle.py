@@ -2,12 +2,12 @@
 # %% [markdown]
 # # Cell-cycle phase
 #
-# Re-creates the legacy chapter "Cell Cycle Phase Plots". S and G2/M scores were computed on all cells in chapter 05
-# (Tirosh genes, `sc.tl.score_genes_cell_cycle`); phases are G1, S and G2M. The scores are not regressed out.
+# S and G2/M scores were computed on all nuclei in chapter 05 (Tirosh genes, `sc.tl.score_genes_cell_cycle`); phases are G1, S and G2M. The scores shown are the
+# unregressed scores; whether they are regressed out for the integration follows the cell-cycle sweep (chapters 06a and 06b).
 
 # %% [markdown]
 # ::: {.callout-tip title="Best practice"}
-# - Cell-cycle effects are usually scored and inspected rather than regressed out; regression is only advisable when cycling dominates the variation and is not of interest (see the evaluation in the integration chapter).
+# - Cell-cycle effects are usually scored and inspected rather than regressed out; regression is only advisable when cycling dominates the variation and is not of interest (see the cell-cycle sweep, chapter 06a).
 # :::
 # %%
 USE_GEOSKETCH = True

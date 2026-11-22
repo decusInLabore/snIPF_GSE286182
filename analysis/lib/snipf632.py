@@ -448,7 +448,8 @@ def check_conventions(adata, strict=True):
         per = adata.obs.groupby(name, observed=True)[col].nunique()
         if (per > 1).any(): issues.append(f"{col}: >1 colour for {list(per[per > 1].index[:5])}")
     if "X_umap" not in adata.obsm: issues.append("missing obsm['X_umap'] (default reduction)")
-    cta = [c for c in adata.obs.columns if c.startswith("cta_") and not c.endswith("_color")]
+    cta = [c for c in adata.obs.columns if c.startswith("cta_") and not c.endswith("_color")
+           and not pd.api.types.is_numeric_dtype(adata.obs[c])]      # numeric scores (_prob, _conf) need no colour column
     for c in cta:                                   # analyst rule 2026-11-22: every cta_<name> has a cta_<name>_color column
         cc = f"{c}_color"
         if cc not in adata.obs: issues.append(f"missing obs['{cc}'] for annotation {c}"); continue
@@ -651,7 +652,22 @@ def embedding_plot(adata, basis, color, title, subtitle="", palette=None, size=N
     return (fig if own else ax)
 
 def object_note(adata, use_geosketch):
-    return (f"geosketch, {adata.n_obs:,} cells" if use_geosketch else f"full object, {adata.n_obs:,} cells")
+    return (f"geosketch, {adata.n_obs:,} nuclei" if use_geosketch else f"full object, {adata.n_obs:,} nuclei")
+
+def add_cta_colors(adata, col, palette=None):
+    """cta_<name>_color column (+ uns['<col>_colors'] in category order) for an annotation column. palette: dict level -> hex;
+    levels without a colour get colours from the tab20 family that are not used by the palette. Returns the full palette."""
+    import matplotlib as mpl
+    v = adata.obs[col]
+    if not isinstance(v.dtype, pd.CategoricalDtype): v = pd.Categorical(v.astype(str)); adata.obs[col] = v
+    levels = list(adata.obs[col].cat.categories)
+    pal = dict(palette or {})
+    base = [mpl.colors.to_hex(c).upper() for c in list(mpl.colormaps["tab20"].colors) + list(mpl.colormaps["tab20b"].colors) + list(mpl.colormaps["tab20c"].colors)]
+    free = [c for c in base if c not in {x.upper() for x in pal.values()}]
+    for i, l in enumerate([l for l in levels if l not in pal]): pal[l] = free[i % len(free)]
+    adata.obs[f"{col}_color"] = adata.obs[col].astype(str).map(pal).values
+    adata.uns[f"{col}_colors"] = [pal[l] for l in levels]
+    return pal
 
 def env_record():
     import subprocess

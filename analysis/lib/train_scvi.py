@@ -15,7 +15,8 @@ n = int(os.environ.get("SLURM_CPUS_PER_TASK", "8")); torch.set_num_threads(n)
 scvi.settings.seed = 0; scvi.settings.num_threads = n; scvi.settings.dl_num_workers = 0
 hv = ad.read_h5ad(inp)
 t0 = time.time()
-scvi.model.SCVI.setup_anndata(hv, layer="counts_int", batch_key=batch, categorical_covariate_keys=["meta_Dataset"],
+scvi.model.SCVI.setup_anndata(hv, layer="counts_int", batch_key=batch, categorical_covariate_keys=(["meta_Dataset"] if hv.obs["meta_Dataset"].nunique() > 1 else None),   # project 632: one dataset -> no dataset covariate
+                              
                               continuous_covariate_keys=(cont or None))
 vae = scvi.model.SCVI(hv, n_latent=30, n_layers=2, gene_likelihood="nb")
 vae.train(max_epochs=int(ep1), early_stopping=True, accelerator="cpu", batch_size=512)
