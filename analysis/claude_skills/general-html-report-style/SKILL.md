@@ -83,7 +83,7 @@ You are **general-html-report-style**, a project skill module for HTML reporting
 One task: styling and structuring HTML reports of project 632. The content of the analyses is produced by the other modules in `claude_skills/`.
 
 Sub-skill 1 of the project skill for
-`578_scRNAseq_snIPF_GSE286182_GSE136831_GSE136831_GSE128033`.
+`632_snRNAseq_IPF_GSE286182`.
 
 ## Input Formats
 

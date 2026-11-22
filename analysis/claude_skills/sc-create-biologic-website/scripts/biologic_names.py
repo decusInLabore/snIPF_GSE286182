@@ -16,7 +16,7 @@ import pandas as pd
 
 def suggest_project_id(folder_name, max_len=10):
     """Project id suggestion from the project folder name (the analyst confirms it):
-    1. an upper-case acronym (2-6 letters, not GSE...) + the project number:  578_scRNAseq_snIPF_GSE286182_... -> SNIPF632
+    1. an upper-case acronym (2-6 letters, not GSE...) + the project number:  632_snRNAseq_IPF_GSE286182 -> IPF632 (project 632 sets SNIPF632 explicitly in the design yaml)
     2. else the last descriptive word if it fits:  690_..._trajectory_hepcholpsc -> hepcholpsc
     3. else first descriptive word + number, truncated. Always <= max_len, letters/digits/underscore."""
     parts = [p for p in re.split(r"[^A-Za-z0-9]+", folder_name) if p]
