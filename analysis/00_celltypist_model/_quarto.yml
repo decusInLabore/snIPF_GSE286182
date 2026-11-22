@@ -1,0 +1,17 @@
+# _quarto.yml - project 632, book 00_celltypist_model (reference model trained on the project 578 geosketch)
+project:
+  type: website
+  output-dir: ../../../../html_local/analysis/00_celltypist_model
+  render:
+    - 00_celltypist_model_IPF578.ipynb
+website:
+  sidebar:
+    contents:
+      - file: 00_celltypist_model_IPF578.ipynb
+metadata-files:
+  - ../report_authors.yml
+format:
+  html:
+    embed-resources: true
+    code-fold: true
+    code-summary: "Show code"
