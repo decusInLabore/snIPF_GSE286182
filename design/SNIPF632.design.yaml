@@ -1,0 +1,125 @@
+# SNIPF632.design.yaml - single-nuclei analysis design, project 632 (skills sc-rnaseq-base-skill / snipf632-project-conventions)
+# Samples: SNIPF632.samples.csv (one row per lung core; include = false rows are not analysed).
+# Every analysis section records the parameters it actually used in its report chapter.
+
+project:
+  project_id: SNIPF632
+  project_name: snRNA-seq of microCT-graded IPF and control lung cores (GSE286182), scanpy analysis
+  lab: Literature                     # public data re-analysis (Kaminski lab data; BABS analysis for the Yunemvam lab)
+  lims_id: ASK
+  experiment_type: sn_rna_seq
+  chemistry: 10x Chromium 3' v3.1 (nuclei)
+  species: homo_sapiens
+  ensembl_release: as provided by the GEO submitters (gene symbols)
+  gse_ids: [GSE286182]
+  references:
+    dataset: "Adams TS, Schupp JC et al. Alveolar epithelial cell plasticity and injury memory in human pulmonary fibrosis. bioRxiv 2025.06.10.658504"
+    progression: "Zheng Y, Schupp JC et al. A deep generative model for deciphering cellular dynamics and in silico drug discovery in complex diseases. Nat Biomed Eng 9, 2155-2180 (2025). doi:10.1038/s41551-025-01423-7"
+    celltypist_reference: "project 578 geosketch (IPF578_geosketch.h5ad, clusterName); model stored in analysis/models/"
+  analyst: Stefan Boeing
+  github: decusInLabore/snIPF_GSE286182
+
+documentation:
+  title: Single-nuclei RNA-seq of differentially fibrotic IPF lung cores (GSE286182)
+  subtitle: scanpy analysis with cell-cycle / integration / UMAP sweeps, manuscript and CellTypist annotations, fibrosis-progression ordering
+  abstract: >-
+    Re-analysis of 514,988 nuclei from 54 lung cores (30 control cores from 10 donors, 24 IPF cores from 9 patients)
+    with microCT surface density as a local fibrosis measure. Counts are extracted from the GEO Seurat object and
+    analysed in python/scanpy: QC, DecontX, scDblFinder, geosketch-first sweeps of cell-cycle regression,
+    integration method and UMAP parameters, manuscript cell types (clusterName) plus CellTypist transfer of the
+    project 578 IPF labels, and a separate module ordering nuclei from healthy to fibrotic within each cell type.
+
+objects:
+  dir: data/anndata
+  full: SNIPF632_full.h5ad
+  geosketch: SNIPF632_geosketch.h5ad
+  use_geosketch: true
+  geosketch_n: 50000
+  geosketch_basis: X_pca
+  geosketch_seed: 42
+
+inputs:
+  geo_rds: data/GSE286182_SeuratObject.AllNucleiInVivo.rds
+  verify_against: data/GSE286182.h5ad               # earlier conversion; cell-by-cell check only
+  celltypist_csv_previous: data/celltypist.annotation.csv   # earlier GSE135893 CellTypist run -> cta_celltypist_GSE135893
+
+conventions:
+  sample: sampleName                  # = detailedSampleName of the GEO object (one lung core)
+  sample_color: sampleColor
+  sample_group: sample_group          # Control / IPF
+  cluster: clusterName                # manuscript cell types (GEO renamedFinal)
+  cluster_color: clusterColor         # manuscript colours where recoverable
+  annotation_prefix: cta_
+  annotation_color_suffix: _color     # every cta_<name> has cta_<name>_color (analyst rule 2026-11-22)
+  default_reduction_slot: X_umap
+  colour_sheet: design/sample.name.and.group.colors.csv
+  group_colors: {Control: "#3264B9", IPF: "#C669FF"}
+  patient_metadata: [meta_Diagnosis, meta_Subject, meta_Sex, meta_Age, meta_SurfaceDensity, meta_PercentTissue, meta_Libraries]
+
+decisions:
+  - {date: 2026-11-22, item: input, value: "counts re-extracted from GEO GSE286182_SeuratObject.AllNucleiInVivo.rds, verified against data/GSE286182.h5ad"}
+  - {date: 2026-11-22, item: integration batch key, value: sampleName (core / library); Diagnosis never used as batch}
+  - {date: 2026-11-22, item: default annotation, value: "clusterName = manuscript renamedFinal (47 types), colours from the manuscript"}
+  - {date: 2026-11-22, item: CellTypist, value: "model trained on 578 geosketch clusterName -> cta_celltypist_IPF578 (+ _color from 578 clusterColor)"}
+  - {date: 2026-11-22, item: progression module, value: "GMM fibrosis grades on Surface.Density + per-cell-type disease axis (separate book)"}
+  - {date: 2026-11-22, item: HPC, value: "Slurm via login007, account u_babs, partition ncpu"}
+  - {date: 2026-11-22, item: python venv, value: "envs/snipf632_venv_310, cloned from the 578 venv.lock"}
+  - {date: 2026-11-22, item: repo, value: "self-contained; no run-time lookup in project 578"}
+
+analysis:
+  qc:                                 # nuclei: authors already filtered; cells are flagged first, removal reported
+    min_genes: 200
+    max_genes: 10000
+    max_pct_mt: 5                     # nuclei: cap of the per-sample threshold
+    mt_nmad: 3
+    min_cells_per_gene: 3
+    report_mad_outliers: 5
+  ambient:
+    method: celda::decontX
+    per: sampleName
+    background_for_raw_droplets: false   # GEO object holds called nuclei only
+  doublets:
+    method: scDblFinder
+    per: sampleName
+  normalisation: shifted_log (target_sum = median), layer decontX_counts
+  n_top_genes: 2000
+  n_integration_features: 3000
+  hvg_flavor: seurat_v3
+  n_pcs: 30
+  cell_cycle_variants: {none: [], partial: [CC_difference], full: [S_score, G2M_score]}
+  vars_to_regress: ASK_AFTER_SWEEP
+  integration_methods: [unintegrated, harmony, bbknn, scVI, scANVI]
+  integration_batch_key: sampleName
+  integration_bio_label: renamedFinal
+  integration_method: ASK_AFTER_SWEEP
+  umap_sweep: {n_neighbors: [15, 30, 50, 100], min_dist: [0.1, 0.3, 0.5], metric: knn_preservation}
+  cluster_resolution: 0.2
+  leiden_sweep: [0.1, 0.2, 0.4, 0.6, 0.8, 1.0]
+  primary_reduction: umap
+  markers: {method: wilcoxon, groupby: clusterName}
+
+annotation:
+  clusterName: {source: renamedFinal, colours: manuscript}
+  cta_author_lineage: {source: cellTypeCat}
+  cta_celltypist_IPF578: {model: analysis/models/IPF578_geosketch_clusterName.pkl, majority_voting: true, colours: analysis/models/IPF578_clusterName_colors.csv}
+  cta_celltypist_HLCA: {model: Human_Lung_Atlas.pkl, majority_voting: true}
+  cta_celltypist_GSE135893: {source: data/celltypist.annotation.csv}
+
+fibrosis_progression:
+  surface_density_col: meta_SurfaceDensity
+  method: gaussian_mixture on IPF cores (BIC over k = 1..5), controls = grade 0
+  expected: {Control: 30, Mild: 7, Intermediate: 7, Advanced: 10}   # cores, Nat Biomed Eng 2025
+  grade_colors: ASK
+  min_nuclei_per_celltype: 200
+  disease_axis: [grade_classifier_expected_grade, diffusion_pseudotime_from_controls]
+  trend_test: pseudobulk per core x cell type vs Surface.Density / grade (glmGamPoi)
+
+reference_gene_sets:                  # MSigDB via msigdbr (R) -> GMT files (chapter 02)
+  - {label: Hallmark Signatures, msigdb: H}
+  - {label: Pathways, msigdb: "C2:CP"}
+  - {label: GO-BP, msigdb: "C5:GO:BP"}
+  - {label: GO-MF, msigdb: "C5:GO:MF"}
+  - {label: Immunologic Signatures, msigdb: "C7:IMMUNESIGDB"}
+  - {label: Cell Type Signatures, msigdb: C8}
+
+samples_sheet: SNIPF632.samples.csv

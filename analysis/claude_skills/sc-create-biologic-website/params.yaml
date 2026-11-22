@@ -1,0 +1,42 @@
+# sc-create-biologic-website - parameters (copy into the project design file or keep as a separate yaml)
+website:
+  project_id: ASK            # ASK: confirm. None given -> suggest from the project folder name (<= 10 characters)
+  project_folder: ASK        # project root (html_local/, presentations/, data/ ...)
+  title: ASK
+  subtitle: ""
+  description: ASK           # one paragraph; also experiments.description
+  main_question: ""
+  lab_name: ASK              # e.g. Rouhani; lab category table "<lab>_lab_categories" (or sc_lab_categories)
+  lab_categories_table: ASK
+  lead_scientist: ""
+  operational_project_id: ASK   # operational.projects.id the experiment belongs to (only for a NEW experiment)
+  copy_permissions_from: null   # experiment_code whose permissions are copied to a NEW experiment
+  species: homo_sapiens      # homo_sapiens | mus_musculus
+  release: release-89
+  gene_id_column: hgnc_symbol   # mgi_symbol for mouse
+  data_db: ASK               # MySQL schema for the data tables (lab / project schema)
+  ref_cat_db: reference_categories_db_new
+  reference_tables:          # CategoryView gene-set tables (reference_categories_db_new)
+    Hallmark Signatures: mysigdb_h_hallmarks
+    Pathways: mysigdb_c2_1329_canonical_pathways
+    GO-BP: mysigdb_c5_BP
+    GO-MF: mysigdb_c5_MF
+    Cell Type Signatures: mysigdb_sc_sig
+    TF Motifs: TRANSFAC_and_JASPAR_PWMs
+    Protein Complexes: networkcategories
+  dge_dir: ASK               # folder with contrasts.csv (contrast, group_a, group_b as "<celltype>|<condition>"),
+                             # dge_contrast_info.csv (contrast, status) and dge_results_long*.csv (gene, logFC, padj, contrast)
+  default_contrast: null     # default 2D scatterplot = volcano of this contrast (null = first contrast)
+  max_colname: 63            # MySQL column names <= 64 characters
+  report_dirs: ASK           # rendered report folders (html_local/...); each folder's main .html becomes a tab
+  extra_pages: [html_local/FeatureView.html]   # single pages published at top level (gateway of the shiny viewer)
+  tabs_expected: null        # optional list of expected top-level .html names (check)
+  slides: ASK                # ASK only if <project_folder>/presentations/ contains .pptx/.ppt/.pdf
+  # Crick BABS defaults
+  site_url: https://biologic.crick.ac.uk
+  web_data_dir: /nemo/stp/babs/www/boeings/bioLOGIC_external/data   # default web folder = <web_data_dir>/<project_id>
+  db_host: clvd1-db-u-p-31.thecrick.org
+  db_port: 6008
+  db_user: babs
+  db_password_file: /nemo/stp/babs/working/boeings/Projects/reference_data/pwd_folder/babs.txt   # never print
+  backup_stamp: null         # null = today; old entries kept as *_bak<stamp> / html_bak_<stamp>

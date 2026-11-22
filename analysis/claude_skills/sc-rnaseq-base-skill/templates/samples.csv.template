@@ -1,0 +1,2 @@
+sampleName,sample_group,limsID,meta_Dataset,meta_Diagnosis,meta_Patient,type,path,gene.column,max_pct_mt,min_genes,max_genes
+VUHD65_Control,Control,VUHD65_Control,GSE135893,Control,VUHD65,TenX,data/GSE135893/VUHD65,2,5,500,10000

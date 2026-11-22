@@ -1,0 +1,26 @@
+# sc-mofacell-multicellular-factors - parameter template (section "mofa")
+mofa:
+  sample: sampleName                  # MOFA unit
+  celltype: clusterName               # one view per cell type
+  counts_layer: counts                # raw integer counts
+  min_cells: 25                       # pseudobulk profile needs >= 25 cells (article)
+  min_counts: 1000
+  min_sample_frac: 0.75               # cell type -> view if a profile exists in >= 75% of samples
+  geosketch_overrides: {min_cells: 10, min_sample_frac: 0.5}   # applied only on a sketch (few cells per sample)
+  filter_by_expr: {min_count: 10, min_total_count: 15, large_n: 10, min_prop: 0.25}
+  marker_fdr: 0.01                    # background markers (edgeR QL, cell type vs mean of the rest)
+  marker_lfc: 1.0
+  marker_method: voom                 # voom (limma, fast) | edgeR (QL, as in the template; slow for many profiles)
+  identity_top: 50                    # top markers -> cell-type identity score
+  identity_z: -4                      # mask profiles with robust z < -4
+  n_factors: 6                        # article scale; ARD prunes unused factors
+  n_seeds: 5                          # stability refits
+  seed: 1337
+  n_iterations: 5000
+  min_factor_r2: 1.0                  # active factor: R2 summed over views >= 1 %
+  progeny_top: 500
+  condition: meta_Diagnosis           # key covariates for the score plots
+  study: meta_Dataset
+  categorical_covariates: [meta_Diagnosis, meta_Dataset, meta_Sex]
+  numeric_covariates: [meta_Age, cells_postQC, median_total_counts, median_genes, median_pct_mt]
+  qc_columns: {total_counts: total_counts, n_genes: n_genes_by_counts, pct_mt: pct_counts_mt, contamination: decontX_contamination}

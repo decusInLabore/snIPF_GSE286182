@@ -1,0 +1,51 @@
+---
+title: "Process map"
+execute:
+  freeze: false          # always rebuilt (pass 2 of render_book.sh)
+---
+
+<!-- Skill general-nf-metro-dokumentation-skill. Listed FIRST in book: chapters (right after index.qmd) but rendered LAST:
+     render the book with render_book.sh (pass 1 = whole book, pass 2 = this chapter again), so the map shows the
+     state after every other chapter has run. Quarto books always render chapters in display order.
+     Needs: nf-metro 0.7.2 + cairosvg in the python used by Quarto; process_map/ folder next to this file with
+     process_map_spec.py and scripts/ (copied from the skill). Outputs go to _process_map/ (not committed). -->
+
+```{python}
+#| label: build-process-map
+#| echo: false
+#| output: false
+import subprocess, sys, csv
+from pathlib import Path
+OUT = Path("_process_map")
+r = subprocess.run([sys.executable, "process_map/scripts/build_process_map.py",
+                    "process_map/process_map_spec.py", str(OUT), "process_map"], capture_output=True, text=True)
+print(r.stdout, r.stderr)
+assert r.returncode == 0, "process map check failed - see build output"
+```
+
+The diagram shows the analysis as a tube map, read **from top to bottom**. Each box is one stage of the analysis.
+The **solid line** is the path that was selected and carried forward. A **dotted branch** to the right marks an option
+that was tested but not used: it ends on the same level as the selected option and does not continue.
+
+![Process map of the analysis. The solid line is the selected path; dotted branches are options that were tested but
+not used. A pdf of this figure can be downloaded <a href="_process_map/process_map.pdf" target="_blank">here</a>.](_process_map/process_map.png){#fig-process-map}
+
+## Decisions
+
+```{python}
+#| label: decisions-table
+#| echo: false
+import pandas as pd
+from IPython.display import Markdown
+d = OUT / "process_map_decisions.csv"
+Markdown(pd.read_csv(d).to_markdown(index=False) if d.exists() else "_No decision points recorded._")
+```
+
+## Abbreviated station labels
+
+```{python}
+#| label: label-key
+#| echo: false
+lab = pd.read_csv(OUT / "process_map_labels.csv")
+Markdown(lab.to_markdown(index=False) if len(lab) else "_No labels were abbreviated._")
+```

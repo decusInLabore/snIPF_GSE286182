@@ -1,0 +1,26 @@
+%%metro title: From single nuclei to an annotated spatial map
+%%metro line: sn | Single-nuclei RNA-seq (10x Flex, FFPE) | #007D32
+%%metro line: sp | Xenium spatial data | #DC241F
+%%metro legend: bl
+%%metro files: sn_in | 10x Flex | FFPE nuclei
+%%metro files: sp_in | Xenium | spatial cells
+%%metro file: out | h5ad | annotated Xenium
+
+graph LR
+    subgraph map [ ]
+        sn_in[ ]
+        snrna[snRNA-seq preprocessing]
+        cty[CellTypist]
+        sp_in[ ]
+        xen[Xenium preprocessing]
+        scanvi[scANVI]
+        anno[Spatial annot.]
+        out[ ]
+        sn_in -->|sn| snrna
+        snrna -->|sn| cty
+        cty -->|sn| scanvi
+        sp_in -->|sp| xen
+        xen -->|sp| scanvi
+        scanvi -->|sp| anno
+        anno -->|sp| out
+    end

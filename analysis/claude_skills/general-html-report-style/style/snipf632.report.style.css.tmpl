@@ -1,0 +1,179 @@
+/* ==========================================================================
+   snipf632.report.style.css - house style for all HTML reports of project 632
+   (scRNA-seq IPF integration). Built from snipf632.report.style.css.tmpl by
+   build_css.py: images are embedded as data URIs; nothing loads at view time.
+   Skill: general-html-report-style.
+
+   Brand hierarchy
+     1. The Francis Crick Institute (main brand): Crick logo at the top of the
+        docked sidebar (website: sidebar: logo: crick_logo.png) and the
+        partner strip, colour version, centred in the page footer.
+     2. bioLOGIC (project brand): horizontal lockup directly UNDER the Crick
+        logo; logo.ico as favicon. Never recolour or distort the lockup.
+
+   Colours: Crick PowerPoint template, theme "Francis Crick Institute Theme"
+     black #000000 (dk1)      Crick blue #3264B9 (dk2)   light blue #7DD2FF (lt2)
+     GREEN #B9E66E (accent1)  = prominent bioLOGIC colour (closest to the
+                                historic light green of the project)
+     yellow #FAE618 (accent2) purple #C669FF (accent3)
+     tints: #99B2DC (accent4) #BEE8FF (accent5) #DDF2B6 (accent6, green tint)
+   Green is never used for text (contrast); text on green is black.
+   Links: Crick blue. Fonts: Aptos Display / Aptos with system fallbacks.
+   ========================================================================== */
+
+:root {
+  --crick-black: #000000;
+  --crick-blue: #3264B9;
+  --crick-lightblue: #7DD2FF;
+  --crick-green: #B9E66E;
+  --crick-yellow: #FAE618;
+  --crick-purple: #C669FF;
+  --crick-bluetint: #99B2DC;
+  --crick-skytint: #BEE8FF;
+  --crick-greentint: #DDF2B6;
+  --crick-greenpale: #F4FAEA;
+  --crick-grey: #5F6062;
+  --report-accent: var(--crick-green);
+  --report-link: var(--crick-blue);
+  --crick-font: "Aptos", "Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --crick-font-display: "Aptos Display", "Aptos", "Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --bs-link-color: #3264B9;
+  --bs-link-color-rgb: 50, 100, 185;
+  --bs-link-hover-color: #000000;
+  --bs-primary: #3264B9;
+  --bs-primary-rgb: 50, 100, 185;
+}
+
+/* ---------- typography ---------------------------------------------------- */
+body { font-family: var(--crick-font); color: #111111; line-height: 1.55; }
+h1, h2, h3, h4, h5, h6, .title, .quarto-title .title, .sidebar-title {
+  font-family: var(--crick-font-display); color: var(--crick-black); font-weight: 600;
+}
+h1.title, .quarto-title h1.title {
+  font-size: 2.1rem; padding-bottom: 0.35em;
+  border-bottom: 6px solid var(--crick-black);
+  box-shadow: 0 6px 0 0 var(--report-accent);          /* black + green double rule */
+  margin-bottom: 1.4em;
+}
+h2 { margin-top: 2.2rem; padding-left: 0.55rem; border-left: 8px solid var(--report-accent); border-bottom: none; }
+h3 { color: var(--crick-blue); margin-top: 1.6rem; }
+h4, h5, h6 { color: var(--crick-grey); }
+.subtitle, .quarto-title .subtitle { color: var(--crick-blue); font-weight: 400; }
+.quarto-title-meta-heading { color: var(--crick-grey); text-transform: uppercase; letter-spacing: 0.05em; font-size: 0.75rem; }
+.quarto-title-meta { border-left: 6px solid var(--report-accent); padding-left: 0.7rem; }
+
+a, .nav-link { color: var(--report-link); }
+a:hover, a:focus { color: var(--crick-black); text-decoration: underline; }
+
+/* ---------- sidebar (docked) ---------------------------------------------- */
+#quarto-sidebar, .sidebar.sidebar-navigation { background-color: #FFFFFF; border-right: 4px solid var(--report-accent); }
+#quarto-sidebar .sidebar-header { padding-top: 0.8rem; padding-bottom: 0.6rem; border-bottom: 3px solid var(--crick-black); }
+#quarto-sidebar .sidebar-logo { max-width: 150px; max-height: 150px; margin: 0 auto 0 auto; display: block; }
+#quarto-sidebar .sidebar-logo-link { display: block; text-align: center; }
+#quarto-sidebar .sidebar-logo-link::after {          /* bioLOGIC lockup directly under the Crick logo */
+  content: ""; display: block;
+  width: 180px; height: 60px;                        /* horizontal lockup; minimum 120 px wide */
+  margin: 0.5rem auto 0.4rem auto;
+  background-image: url("@@PROJECT_MARK@@");
+  background-size: contain; background-repeat: no-repeat; background-position: center;
+}
+.sidebar-title { font-size: 1.05rem; line-height: 1.25; text-align: center; }
+.sidebar-title a { color: var(--crick-black); }
+li.sidebar-item-section > .sidebar-item-container > a.sidebar-item-text,
+li.sidebar-item-section > .sidebar-item-container > a.sidebar-item-text .menu-text {
+  font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; font-size: 0.78rem;
+  color: var(--crick-grey) !important; background-color: transparent !important;
+  white-space: normal; overflow-wrap: anywhere;
+}
+ul.sidebar-section li.sidebar-item:not(.sidebar-item-section) a.sidebar-link,
+ul.sidebar-section li.sidebar-item:not(.sidebar-item-section) a.sidebar-link .menu-text {
+  text-transform: none; letter-spacing: normal; font-size: 0.93rem; font-weight: 400;
+}
+.sidebar-navigation .sidebar-link { color: var(--crick-black); border-radius: 0; padding: 0.2rem 0.5rem; }
+.sidebar-navigation .sidebar-link:hover { background-color: var(--crick-greentint); color: var(--crick-black); text-decoration: none; }
+ul.sidebar-section a.sidebar-link.active,
+ul.sidebar-section a.sidebar-link.active .menu-text,
+.sidebar-navigation a.sidebar-link.active, .sidebar-navigation a.sidebar-link.active .menu-text {
+  background-color: var(--report-accent); color: var(--crick-black) !important; font-weight: 700 !important;
+}
+
+/* table of contents */
+#TOC, nav#TOC, #quarto-margin-sidebar { font-size: 0.9rem; }
+#TOC .nav-link.active, #TOC a.active { color: var(--crick-black); border-left: 4px solid var(--report-accent) !important; font-weight: 700; }
+
+/* ---------- figures, legends, tables -------------------------------------- */
+figure, .figure, .quarto-figure { margin: 1.4rem 0 2rem 0; }
+figcaption, .figure-caption, .caption, caption, .table-caption, .report-legend, .report-note {
+  color: #222222; font-size: 0.92rem; text-align: left;
+  border-left: 5px solid var(--report-accent);
+  padding: 0.4rem 0.6rem 0.4rem 0.7rem; background-color: var(--crick-greenpale);
+  margin-top: 0.4rem;
+}
+.report-legend b:first-child, .report-legend strong:first-child { color: var(--crick-black); }
+/* download links ("This figure can be downloaded here."): standard blue web link */
+.report-legend a, figcaption a, .figure-caption a, caption a, .table-caption a {
+  color: var(--report-link) !important; text-decoration: underline; font-weight: 600;
+}
+.report-legend a:hover, figcaption a:hover { color: var(--crick-black) !important; }
+img.report-figure { max-width: 100%; height: auto; display: block; margin: 0.6rem 0 0 0; }
+
+table { font-size: 0.9rem; }
+table thead th, table.dataTable thead th, .table thead th {
+  background-color: var(--report-accent) !important; color: var(--crick-black) !important;
+  border-bottom: 3px solid var(--crick-black) !important; font-weight: 700;
+}
+table.dataTable tbody tr:nth-child(odd), .table-striped > tbody > tr:nth-of-type(odd) > * { background-color: var(--crick-greenpale); }
+table.dataTable tbody tr:hover { background-color: var(--crick-greentint) !important; }
+.dataTables_wrapper .dataTables_paginate .paginate_button.current,
+.dataTables_wrapper .dataTables_paginate .paginate_button.current:hover {
+  background: var(--crick-black) !important; color: #FFFFFF !important; border-color: var(--crick-black) !important;
+}
+.dataTables_wrapper .dataTables_filter input, .dataTables_wrapper .dataTables_length select { border: 1px solid var(--crick-bluetint); border-radius: 0; min-width: 0; }
+
+/* ---------- drop-down menus for groups of figures / tables ------------------
+   NO JavaScript: radio inputs + <details> list; the selected panel is shown by
+   CSS :checked rules (generated for up to @@DD_MAX@@ items by build_css.py).
+   Structure written by rn_dropdown_figures() / rn_dropdown_tables():
+   div.report-dropdown > input.rd-in* , details.rd-menu > (summary > b + span.rd-cur*) + div.rd-list > label* ,
+   div.rd-panels > div.rd-panel*                                                     */
+.report-dropdown { margin: 1.4rem 0 2rem 0; padding-top: 0.6rem; border-top: 3px solid var(--report-accent); position: relative; }
+.report-dropdown > input.rd-in { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+.report-dropdown details.rd-menu { display: inline-block; min-width: 20rem; max-width: 100%; margin-bottom: 0.6rem; }
+.report-dropdown details.rd-menu > summary {
+  list-style: none; cursor: pointer; border: 2px solid var(--crick-black); padding: 0.3rem 2.2rem 0.3rem 0.6rem;
+  background-color: #FFFFFF; position: relative;
+}
+.report-dropdown details.rd-menu > summary::-webkit-details-marker { display: none; }
+.report-dropdown details.rd-menu > summary::after { content: "\25BE"; position: absolute; right: 0.6rem; top: 0.25rem; }
+.report-dropdown details.rd-menu[open] > summary::after { content: "\25B4"; }
+.report-dropdown details.rd-menu > summary > b { margin-right: 0.4rem; }
+.report-dropdown .rd-cur { display: none; }
+.report-dropdown .rd-list {
+  border: 2px solid var(--crick-black); border-top: none; background: #FFFFFF; max-height: 22rem; overflow-y: auto;
+}
+.report-dropdown .rd-list > label { display: block; margin: 0; padding: 0.25rem 0.6rem; cursor: pointer; }
+.report-dropdown .rd-list > label:hover { background-color: var(--crick-greentint); }
+.report-dropdown .rd-panels > .rd-panel { display: none; }
+@@DROPDOWN_RULES@@
+
+/* ---------- callouts -------------------------------------------------------- */
+.callout { border-radius: 0; border-left-width: 6px !important; }
+.callout-note      { border-left-color: var(--crick-blue) !important;   background-color: #EEF7FF; }
+.callout-tip       { border-left-color: var(--crick-green) !important;  background-color: var(--crick-greenpale); }
+.callout-warning   { border-left-color: var(--crick-yellow) !important; background-color: #FFFBE0; }
+.callout-important { border-left-color: var(--crick-purple) !important; background-color: #F8EEFF; }
+.callout-caution   { border-left-color: var(--crick-black) !important;  background-color: #F4F4F4; }
+
+/* ---------- code ---------------------------------------------------------- */
+pre, code { font-size: 0.85rem; }
+div.sourceCode, pre.sourceCode { background-color: #F7F8FA; border-left: 4px solid var(--crick-greentint); border-radius: 0; }
+details.code-fold > summary, .code-fold summary { color: var(--crick-blue); font-weight: 600; }
+
+/* ---------- footer: authors, repository, Crick partner strip --------------- */
+.nav-footer { border-top: 4px solid var(--report-accent); padding-top: 0.8rem; flex-wrap: wrap; font-size: 0.85rem; color: var(--crick-grey); }
+.nav-footer a { color: var(--report-link); }
+.nav-footer::after {
+  content: ""; flex-basis: 100%; order: 10; height: 52px; margin: 0.9rem 0 0.3rem 0;
+  background-image: url("@@PARTNERS@@");
+  background-size: contain; background-repeat: no-repeat; background-position: center;
+}

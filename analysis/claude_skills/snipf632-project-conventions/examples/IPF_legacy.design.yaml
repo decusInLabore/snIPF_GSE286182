@@ -1,0 +1,68 @@
+# Single-cell design file - converted 2026-11-20 from sc.design.file.csv
+# (skill sc-rnaseq-base-skill). Human readable; edit freely. Samples: see samples_sheet.
+
+project:
+  legacy_folder: /nemo/stp/babs/working/boeings/projects/yunemvam/brintha.selvarajah/632_snRNAseq_IPF_GSE286182/
+  lab.categories.table: sc_lab_categories
+  project_id: IPF
+  lab: Literature
+  sra_ids: null
+  gse_ids: null
+  lims_id: IPF
+  experiment_type: sc_rna_seq
+  species: homo_sapiens
+  ensembl_release: release-89
+  timecourse.units: null
+  count.table.headline: lg10 Expr for all Samples
+  count.table.sidelabel: lg10 Expr
+  heamap.headline.text: "Heatmap: Row-averaged Expr"
+  project_name: IPF
+
+analysis:
+  cluster_resolution: 0.2
+  n_top_genes: 2000
+  n_integration_features: 3000
+  primary_reduction: umap
+  vars_to_regress: [S_Score, G2M_Score]
+  n_pcs: 30
+  debugReduce: null
+  addDmaps: false
+  catRefFile: /nemo/stp/babs/working/boeings/projects/yunemvam/brintha.selvarajah/632_snRNAseq_IPF_GSE286182/data/gene.categories.txt
+  integration_assay: RNA
+
+database:
+  primDataDB: sc_data
+  ref.cat.db: reference_categories_db_new
+  db.user: babs
+  host: clvd1-db-u-p-31.thecrick.org
+
+documentation:
+  title: IPF single-cell data renalysis
+  subtitle: GSE135893
+  abstract: IPF single-cell data renalysis
+
+app_display:
+  defaultSplit: None
+
+reference_gene_sets:
+  - {label: Hallmark Signatures, table: mysigdb_h_hallmarks}
+  - {label: Pathways, table: mysigdb_c2_1329_canonical_pathways}
+  - {label: GO-BP, table: mysigdb_c5_BP}
+  - {label: GO-MF, table: mysigdb_c5_MF}
+  - {label: TF Motifs, table: TRANSFAC_and_JASPAR_PWMs}
+  - {label: Protein Complexes, table: networkcategories}
+  - {label: GO-BP, table: GO_Biological_Process_2017}
+  - {label: Immunologic Signatures, table: mysigdb_c7_immunologic_signatures}
+  - {label: LINCS Down, table: LINCS_L1000_Chem_Pert_down}
+  - {label: LINCS Up, table: LINCS_L1000_Chem_Pert_up}
+  - {label: Cell Type Signatures, table: mysigdb_sc_sig}
+  - {label: Cell Type Signatures, table: cibersort_L22}
+
+cell_signatures:
+  - {label: Cell Type Signatures, table: mysigdb_sc_sig}
+  - {label: Cell Type Signatures, table: cibersort_L22}
+  - {label: GO-MF, table: mysigdb_c5_MF}
+  - {label: Pathways, table: mysigdb_c2_1329_canonical_pathways}
+  - {label: Hallmarks, table: mysigdb_h_hallmarks}
+
+samples_sheet: IPF_legacy.samples.csv   # one row per sample

@@ -1,0 +1,28 @@
+# Quarto book: draft report of one analysis module (R + python), rendered inside the apptainer.
+# Copy this folder to <project>/scripts/<repo>/<analyses>/<module>/report/ and edit.
+# Render (inside the container, env file sourced):  quarto render   (from this folder)
+project:
+  type: book
+  output-dir: ../../../../../html_local/@@MODULE@@     # adjust depth: must end in <project>/html_local/<module>
+
+book:
+  title: "@@TITLE@@"
+  author: "@@AUTHOR@@"
+  date: today
+  chapters:
+    - index.qmd
+    - 01_environment.qmd
+    - 02_analysis.qmd
+
+format:
+  html:
+    toc: true
+    code-fold: true
+    embed-resources: false     # set true for single-file pages if needed
+
+execute:
+  freeze: auto                 # re-render without re-running unchanged chapters
+  warning: false
+  message: false
+
+engine: knitr                   # R chunks natively, python chunks through reticulate (project venv)

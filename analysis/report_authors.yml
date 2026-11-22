@@ -1,0 +1,8 @@
+# report_authors.yml - Computational Biology authors shown on every report page.
+# Location: scripts/snIPF_GSE286182/analysis/report_authors.yml (read by every book via metadata-files).
+# Written on first use of the skill after asking the user; defaults below.
+author:
+  - name: Stefan Boeing
+    email: stefan.boeing@crick.ac.uk
+    affiliations:
+      - name: Bioinformatics and Biostatistics, The Francis Crick Institute

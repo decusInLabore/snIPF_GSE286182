@@ -1,0 +1,6 @@
+{"container_choice": "default", "image": "/nemo/stp/babs/working/boeings/projects/yunemvam/brintha.selvarajah/632_snRNAseq_IPF_GSE286182/envs/r450.python310.ubuntu.22.04.v3.sif",
+ "image_crick": "/flask/apps/containers/all-singularity-images/r450.python310.ubuntu.22.04.v3.sif",
+ "def": "https://github.com/decusInLabore/singularityInstance/blob/main/definition_files/r450.python310.ubuntu.22.04.def",
+ "docker": "docker://boeings/r450.python310.ubuntu.22.04", "venv_name": "snipf632_venv_310",
+ "venv_path": "/nemo/stp/babs/working/boeings/projects/yunemvam/brintha.selvarajah/632_snRNAseq_IPF_GSE286182/envs/snipf632_venv_310", "venv_source": "pinned from project 578 venv.lock (copy: scripts/snIPF_GSE286182/analysis/envs_record/venv.578.lock)",
+ "date": "2026-11-22", "user": "boeings"}

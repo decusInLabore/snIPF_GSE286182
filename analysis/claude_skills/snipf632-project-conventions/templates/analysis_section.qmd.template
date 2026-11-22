@@ -1,0 +1,51 @@
+---
+title: "<nn> <Analysis section title>"
+format:
+  html:
+    output-ext: htm
+---
+
+<!-- Analysis section template (skill sc-rnaseq-base-skill). Starts on the GEOSKETCH object (50k cells).
+     After the analyst has reviewed the result: set USE_GEOSKETCH = False and re-render -> full object. -->
+
+```{python}
+#| label: setup
+#| output: false
+# ── switch: geosketch (review rounds) <-> full (final run) ───────────────────────────────────────────────
+USE_GEOSKETCH = True              # default; set to False only after the analyst approved this section
+SECTION = "<nn>_<section_name>"   # used for output names and the object history
+
+import scanpy as sc, pandas as pd, numpy as np
+from pathlib import Path
+# paste sc_base.py here (or: import sys; sys.path.insert(0, "<skill>/scripts"); from sc_base import *)
+ROOT = project_root()             # from the folder-structure skill
+design, samples = load_design(ROOT / "scripts/snIPF_GSE286182/design/SNIPF632.design.yaml")
+adata, on_sketch = load_input(design, ROOT, use_geosketch=USE_GEOSKETCH)
+MODE = "geosketch" if on_sketch else "full"
+```
+
+**Input:** `{python} f"{MODE} object, {adata.n_obs:,} cells"`.
+While this section is under review the geosketch (50,000 cells) is analysed; the final version runs on the full object.
+
+## Analysis
+
+```{python}
+#| label: analysis
+# scanpy first; R methods: anndata_to_seurat_rds() -> R chunk -> export_seurat_results() -> import_r_results()
+```
+
+## Save the latest object
+
+```{python}
+#| label: save
+check_conventions(adata)                         # sampleName/sampleColor, clusterName/clusterColor, X_umap
+adata.uns.setdefault("sections_run", {})[SECTION] = MODE
+if on_sketch:
+    save_latest(adata, design, ROOT, "geosketch", notebook=SECTION)     # review round: only the sketch is updated
+else:
+    save_latest(adata, design, ROOT, "full", notebook=SECTION)          # final: full object ...
+    _, sk_path = object_paths(design, ROOT)
+    import anndata as ad
+    sk_cells = ad.read_h5ad(sk_path, backed="r").obs_names
+    save_latest(sketch_from_full(adata, sk_cells), design, ROOT, "geosketch", notebook=SECTION)  # ... and its sketch
+```

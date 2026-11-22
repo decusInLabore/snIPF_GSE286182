@@ -1,0 +1,12 @@
+# Overview {.unnumbered}
+
+```{r}
+#| include: false
+source("_common.R")
+```
+
+Draft report for analysis module **@@MODULE@@** of project **@@PROJECT@@**.
+
+- Data: ...
+- Question: ...
+- Notebook(s) documented here: `../<nn>_<name>.ipynb`

@@ -1,0 +1,17 @@
+# sc-milo-differential-abundance - parameter template (section "milo")
+milo:
+  embedding: X_scANVI                 # obsm key of the batch-corrected embedding used for the kNN graph
+  umap: X_umap                        # obsm key for plotting neighbourhoods
+  k: 50
+  d: null                             # embedding dimensions used (null = all)
+  prop: 0.05                          # fraction of cells sampled as neighbourhood index candidates (refined)
+  sample: sampleName
+  celltype: clusterName               # neighbourhood annotation
+  factor: meta_Diagnosis
+  numerator: IPF                      # positive logFC = more abundant in numerator
+  denominator: Control
+  covariates: [meta_Dataset]          # dropped automatically if the design becomes rank-deficient
+  spatial_fdr: 0.1                    # DA threshold (Dann et al. 2022)
+  mixed_frac: 0.7                     # majority cell-type fraction below -> 'Mixed'
+  max_lfc_delta: 2                    # groupNhoods
+  n_cpu: 16

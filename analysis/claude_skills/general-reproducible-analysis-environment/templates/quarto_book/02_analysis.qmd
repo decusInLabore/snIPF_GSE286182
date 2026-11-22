@@ -1,0 +1,22 @@
+# Analysis
+
+```{r}
+#| include: false
+source("_common.R")
+```
+
+Python and R chunks share objects through reticulate (`r.<obj>` in python, `py$<obj>` in R).
+
+```{python}
+#| label: py-example
+import pandas as pd
+df = pd.DataFrame({"x": range(5), "y": [v ** 2 for v in range(5)]})
+df
+```
+
+```{r}
+#| label: r-example
+#| fig-cap: "Example figure made in R from a python data frame."
+d <- py$df
+plot(d$x, d$y, type = "b")
+```

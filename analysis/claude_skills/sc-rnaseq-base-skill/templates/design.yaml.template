@@ -1,0 +1,58 @@
+# <project_id>.design.yaml - single-cell analysis design (skill sc-rnaseq-base-skill)
+# Human readable, version-controlled in scripts/<repo>/design/. Samples are listed in the sample sheet (one row each).
+# Fill in what is known; ask the analyst for anything missing (marked "ASK").
+
+project:
+  project_id: SNIPF632                 # used in object names: <project_id>_full.h5ad / <project_id>_geosketch.h5ad
+  project_name: scRNA-seq IPF integration
+  lab: ASK
+  lims_id: ASK
+  experiment_type: sc_rna_seq        # sc_rna_seq | sn_rna_seq | multiome | ...
+  species: homo_sapiens
+  ensembl_release: ASK
+  gse_ids: [GSE136831, GSE128033]
+  analyst: ASK                       # Computational Biology author(s)
+
+documentation:
+  title: ASK
+  subtitle: ASK
+  abstract: ASK
+
+objects:                             # the latest, most advanced objects ALWAYS under these names
+  dir: data/anndata                  # relative to the project folder
+  full: SNIPF632_full.h5ad
+  geosketch: SNIPF632_geosketch.h5ad
+  use_geosketch: true                # default for every new analysis section; set false after review
+  geosketch_n: 50000
+  geosketch_basis: X_pca             # embedding the sketch is computed on
+  geosketch_seed: 42
+
+conventions:                         # obs columns every object carries
+  sample: sampleName
+  sample_color: sampleColor
+  sample_group: sample_group
+  cluster: clusterName
+  cluster_color: clusterColor
+  annotation_prefix: cta_            # further annotations: cta_<source>_<level>, e.g. cta_celltypist_L2
+  default_reduction_slot: X_umap     # copy of the selected best embedding
+  colour_sheet: scripts/snIPF_GSE286182/design/sample.name.and.group.colors.csv
+
+analysis:                            # defaults; each analysis module may override and records what it used
+  qc:
+    min_genes: 500                   # legacy SeuratNrnaMinFeatures
+    max_genes: 10000                 # legacy SeuratNrnaMaxFeatures
+    max_pct_mt: 5                    # legacy singleCellSeuratMtCutoff
+  n_top_genes: 2000
+  n_integration_features: 3000
+  n_pcs: 30
+  vars_to_regress: [S_score, G2M_score]
+  integration_method: ASK            # chosen after the benchmark (see process map)
+  integration_batch_key: ASK         # e.g. meta_Dataset or sampleName
+  cluster_resolution: 0.2
+  primary_reduction: umap
+
+reference_gene_sets: []              # - {label: Hallmark Signatures, table: mysigdb_h_hallmarks}
+cell_signatures: []
+
+samples_sheet: SNIPF632.samples.csv    # columns: sampleName, sample_group, limsID, meta_*, type, path, gene.column,
+                                     # optional per-sample QC overrides (max_pct_mt, min_genes, max_genes)

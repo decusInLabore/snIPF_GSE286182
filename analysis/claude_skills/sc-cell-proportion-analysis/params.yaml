@@ -1,0 +1,15 @@
+# sc-cell-proportion-analysis - parameter template (section "da_proportions")
+da_proportions:
+  sample: sampleName
+  celltype: clusterName
+  factor: meta_Diagnosis
+  numerator: IPF                      # positive effect = higher proportion in numerator
+  denominator: Control
+  covariates: [meta_Dataset]          # study / batch (constant within sample); [] = none. Used by all three methods.
+  methods: [sccomp, propeller, scCODA]
+  fdr: 0.05
+  sccomp_test_logit_fc: 0.1           # sccomp_test(test_composition_above_logit_fold_change)
+  sccoda_samples: 20000               # NUTS draws (smoke test: 2000)
+  sccoda_warmup: 5000                 # (smoke test: 500)
+  sccoda_fdr: 0.05
+  seed: 42

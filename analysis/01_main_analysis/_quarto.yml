@@ -1,0 +1,116 @@
+# _quarto.yml - project 632 IPF integration, analysis V2, book 01_main_analysis (skill general-html-report-style)
+# Chapters are the Jupyter notebooks of this folder (executed on Slurm with nbconvert, rendered from stored outputs).
+project:
+  type: website
+  output-dir: ../../../../html_local/analysis/01_main_analysis
+  render:
+    - Main_Analysis.qmd
+    - 00_process_map.qmd
+    - 01_setup_design.ipynb
+    - 02_reference_gene_sets.ipynb
+    - 03_load_qc.ipynb
+    - 04_ambient_doublets.ipynb
+    - 05_normalise_pca_sketch.ipynb
+    - 06a_qc_cell_cycle_scan.ipynb
+    - 06b_qc_integration_scan.ipynb
+    - 06_integration.ipynb
+    - 07_clustering_annotation.ipynb
+    - 08_dimred_plots.ipynb
+    - 09_cell_cycle.ipynb
+    - 10_cell_numbers.ipynb
+    - 11_average_expression.ipynb
+    - 12_cluster_markers.ipynb
+    - 13_heatmaps_dotplots_violins.ipynb
+  resources:
+    - "_process_map/*"
+
+metadata-files:
+  - ../report_authors.yml
+
+format:
+  html:
+    theme: [default, snipf632.theme.scss]
+    css: snipf632.report.style.css
+    embed-resources: true
+    code-fold: true
+    code-summary: "Show code"
+    code-tools: false
+    highlight-style: arrow
+    code-line-numbers: true
+    code-copy: true
+    df-print: kable
+    toc: true
+    toc-depth: 5
+    toc-title: Contents
+    toc-location: left
+    number-sections: false
+    output-ext: html
+    include-before-body: _mode_banner.html   # analysis mode (geosketch / full), tools/make_mode_banner.py
+
+execute:
+  echo: true
+  freeze: auto
+
+website:
+  title: "IPF single-cell re-analysis V2 (scanpy)"
+  favicon: logo.ico
+  search: false
+  page-footer:
+    left: "Computational Biology analysis: Stefan Boeing ([stefan.boeing@crick.ac.uk](mailto:stefan.boeing@crick.ac.uk)) · Code: [decusInLabore/snIPF_GSE286182](https://github.com/decusInLabore/snIPF_GSE286182){target=\"_blank\"}"
+    right: "The Francis Crick Institute · Project 632 IPF integration · bioLOGIC"
+  sidebar:
+    style: docked
+    collapse-level: 99
+    logo: crick_logo.png
+    search: false
+    contents:
+      - section: "Overview"
+        contents:
+          - file: Main_Analysis.qmd
+            text: "Analysis overview"
+          - file: 00_process_map.qmd
+            text: "Process map"
+      - section: "Setup"
+        contents:
+          - file: 01_setup_design.ipynb
+            text: "Design, samples and patient metadata"
+          - file: 02_reference_gene_sets.ipynb
+            text: "Reference gene sets"
+      - section: "Quality control"
+        contents:
+          - file: 03_load_qc.ipynb
+            text: "Data loading and QC"
+          - file: 04_ambient_doublets.ipynb
+            text: "Ambient RNA and doublets"
+          - file: 05_normalise_pca_sketch.ipynb
+            text: "Normalisation, variable genes, PCA, geosketch"
+      - section: "QC: scouting runs (geosketch)"
+        contents:
+          - file: 06a_qc_cell_cycle_scan.ipynb
+            text: "QC: cell-cycle regression scan"
+          - file: 06b_qc_integration_scan.ipynb
+            text: "QC: integration method scan"
+      - section: "Integration and annotation"
+        contents:
+          - file: 06_integration.ipynb
+            text: "Integration (all cells)"
+          - file: 07_clustering_annotation.ipynb
+            text: "Clustering and cell-type annotation"
+      - section: "Dimensionality reduction"
+        contents:
+          - file: 08_dimred_plots.ipynb
+            text: "UMAP, PCA and tSNE plots"
+          - file: 09_cell_cycle.ipynb
+            text: "Cell-cycle phase"
+      - section: "Cell numbers and expression"
+        contents:
+          - file: 10_cell_numbers.ipynb
+            text: "Cell numbers per cluster and sample"
+          - file: 11_average_expression.ipynb
+            text: "Average expression per cluster"
+      - section: "Cluster markers"
+        contents:
+          - file: 12_cluster_markers.ipynb
+            text: "Cluster marker genes"
+          - file: 13_heatmaps_dotplots_violins.ipynb
+            text: "Heatmaps, dotplots and violin plots"

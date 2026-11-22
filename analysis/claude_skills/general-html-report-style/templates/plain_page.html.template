@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>@@TITLE@@</title>
+<link rel="icon" href="@@FAVICON@@">
+<style>
+@@CSS@@
+</style>
+</head>
+<body class="snipf632-plain">
+<div class="pp-wrap">
+  <aside class="pp-side">
+    <img class="pp-crick" src="@@CRICK_LOGO@@" alt="The Francis Crick Institute">
+    <img class="pp-biologic" src="@@BIOLOGIC@@" alt="bioLOGIC">
+    <div class="pp-rule"></div>
+    <nav>@@NAV@@</nav>
+  </aside>
+  <main class="pp-main">
+    <h1>@@TITLE@@</h1>
+    <div class="pp-meta">@@META@@</div>
+@@BODY@@
+  </main>
+</div>
+<footer class="pp-footer">
+  <span>Computational Biology analysis: @@AUTHORS@@ · Code: <a href="https://github.com/decusInLabore/snIPF_GSE286182" target="_blank">decusInLabore/snIPF_GSE286182</a></span>
+  <span>The Francis Crick Institute · Project 632 IPF integration · bioLOGIC</span>
+  <img class="pp-partners" src="@@PARTNERS@@" alt="The Francis Crick Institute is a unique partnership between MRC, UCL, Imperial, King's College London, Wellcome and Cancer Research UK">
+</footer>
+</body>
+</html>

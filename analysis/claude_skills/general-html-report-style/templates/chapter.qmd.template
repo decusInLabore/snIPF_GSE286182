@@ -1,0 +1,35 @@
+---
+title: "Example chapter"
+format:
+  html:
+    output-ext: htm
+---
+
+```{r setup, results="hide", message=FALSE}
+# All code is shown (folded). Paste the full content of report_helpers.R here (or into the book's
+# first chapter) instead of source()-ing it, so the helper code appears in the report.
+rn_init(chapter = "01_example_chapter.qmd")
+```
+
+## Single figure
+
+```{r fig1, results="asis"}
+# write png + pdf into html_local/<book>/report_figures first (rn_save_plot), then:
+cat(rn_figure("umap_by_sample", "UMAP of all cells coloured by sample."))
+```
+
+## Several figures of the same type: drop-down menu
+
+```{r figs, results="asis"}
+items <- list(
+  list(label = "Sample A", base = "qc_sampleA", text = "QC metrics for sample A."),
+  list(label = "Sample B", base = "qc_sampleB", text = "QC metrics for sample B.")
+)
+cat(rn_dropdown_figures("qc_per_sample", items))
+```
+
+## Table
+
+```{r tab1}
+rn_table(results_df, "dge_results", "Differential expression results.")
+```

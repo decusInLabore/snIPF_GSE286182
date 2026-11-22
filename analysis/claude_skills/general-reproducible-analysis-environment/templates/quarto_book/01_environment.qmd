@@ -1,0 +1,28 @@
+# Analysis environment
+
+```{r}
+#| include: false
+source("_common.R")
+```
+
+The analysis runs in the apptainer image **r450.python310.ubuntu.22.04** (R 4.5.0, Python 3.10, Ubuntu 22.04);
+definition file and package records are kept in the project folder `envs/`.
+
+```{r}
+#| label: r-env
+cat(R.version.string, "\n")
+cat("renv cache:", Sys.getenv("RENV_PATHS_CACHE", "<not set>"), "\n")
+cat("container :", Sys.getenv("APPTAINER_CONTAINER", Sys.getenv("SINGULARITY_CONTAINER", "<not in a container>")), "\n")
+if (file.exists("../renv.lock")) cat("renv.lock :", length(jsonlite::fromJSON("../renv.lock")$Packages), "packages\n")
+```
+
+```{python}
+#| label: py-env
+import sys, platform
+print("python", platform.python_version(), "at", sys.executable)
+```
+
+```{r}
+#| label: session-info
+sessionInfo()
+```

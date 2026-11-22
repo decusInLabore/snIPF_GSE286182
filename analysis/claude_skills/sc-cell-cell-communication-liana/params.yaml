@@ -1,0 +1,25 @@
+# sc-cell-cell-communication-liana - parameter template (section "ccc")
+ccc:
+  groupby: clusterName                # cell-type column (senders / receivers)
+  sample_key: sampleName              # replicate column (Tensor-cell2cell contexts)
+  condition: meta_Diagnosis
+  conditions: [Control, IPF]          # [reference, test]
+  layer: lognorm                      # log-normalised expression layer (use_raw = False); null = X
+  resource: consensus                 # LIANA resource name (li.rs.show_resources()); 'mouseconsensus' for mouse
+  expr_prop: 0.1                      # min fraction of expressing cells in sender and receiver
+  min_cells: 5                        # min cells per cell type (per condition / per sample)
+  n_perms: 1000                       # rank_aggregate permutations (smoke test: 100)
+  n_jobs: 8
+  magnitude_rank_cutoff: 0.01         # 'present' interaction for the descriptive comparison
+  focus_celltypes: []                 # cell types for dot plots ([] = all)
+  # DE-based differential CCC: needs a per-cell-type DE table (e.g. module sc-pseudobulk-dge-glmgampoi)
+  de_table: null                      # CSV with gene, logFC, padj, f_statistic, <groupby>
+  de_padj: 0.05
+  # Tensor-cell2cell
+  tensor_score: magnitude_rank
+  tensor_how: outer_cells
+  tensor_upper_rank: 10               # elbow search 1..10 (cost grows with every rank)
+  tensor_runs: 3                      # factorisation runs at the chosen rank (best kept)
+  tensor_min_sample_frac: 0.5         # tensor cell types: >= min_cells cells in >= 50% of samples
+  tensor_by_sample_cache: null        # CSV(.gz) path: reuse per-sample scores if newer than the input (null = recompute)
+  tensor_covariate: meta_Dataset      # factor test: loading ~ condition + covariate (null = none)

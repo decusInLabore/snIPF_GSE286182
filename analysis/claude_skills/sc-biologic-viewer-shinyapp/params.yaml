@@ -1,0 +1,29 @@
+# sc-biologic-viewer-shinyapp - parameters (copy into the project design file or pass as a separate yaml)
+viewer:
+  project_id: ASK            # BioLOGIC project id (ask / confirm; <= 10 characters, letters/digits/_). App folder <project_id>_app
+  input_h5ad: ASK            # latest full object OR geosketch object of the project
+  use_geosketch: true        # ASK: full dataset or geosketch (DEFAULT geosketch, 50,000 cells)
+  geosketch_n: 50000
+  geosketch_basis: X_pca     # embedding the sketch is drawn on (batch-corrected latent space if available)
+  geosketch_seed: 42
+  counts_layer: counts       # integer / ambient-corrected counts; the app log-normalises (NormalizeData, 1e4)
+  default_split: ASK         # ASK: default panel split column of the app (e.g. condition / diagnosis column)
+  split_levels: ASK          # ASK: panel order left -> right (e.g. [Control, IPF])
+  gene_default: null         # default gene; null = most widely expressed gene
+  umaps: {UMAP: X_umap}      # metadata name -> obsm key; UMAP -> UMAP_1/UMAP_2 is the app's start view
+  tsne: null                 # obsm key or null
+  pca: X_pca
+  n_pcs: 30                  # PCA kept as the (required) reduction of the app
+  drop_obs: []               # metadata columns not to show
+  max_split_levels: 42       # columns with more levels are not offered as split options
+  # Crick BABS defaults (change for another server)
+  shiny_base_path: /nemo/stp/babs/www/shiny/external/users/boeings/
+  shiny_url: https://bioinformatics.crick.ac.uk/shiny/users/boeings/
+  app_domains: ["bioinformatics.crick.ac.uk", "10.%"]
+  db_host: clvd1-db-u-p-31.thecrick.org
+  db_port: 6008
+  db_user: babs
+  data_db: ASK               # MySQL schema of the lab / project (e.g. sc_data, rouhani_data)
+  db_password_file: /nemo/stp/babs/working/boeings/Projects/reference_data/pwd_folder/babs.txt   # never print
+  backup_stamp: null         # null = today (YYYYMMDD); an existing app is kept as <project_id>_app_bak_<stamp>
+  gateway_html: html_local/FeatureView.html

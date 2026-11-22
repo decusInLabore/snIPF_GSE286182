@@ -1,0 +1,57 @@
+# _quarto.yml template - project 632 IPF integration (skill general-html-report-style)
+# Book folder: scripts/snIPF_GSE286182/analysis/<book>/   -> 4 levels below the project root.
+# The main page (<Book_Name>.qmd) renders to .html; every chapter sets output-ext: htm in its own header.
+project:
+  type: website
+  output-dir: ../../../../html_local/@@BOOK@@
+  render:
+    - @@BOOK_MAIN@@.qmd
+    - 01_example_chapter.qmd
+
+metadata-files:
+  - ../report_authors.yml          # authors + emails, written on first use of the skill
+
+format:
+  html:
+    theme: [default, snipf632.theme.scss]
+    css: snipf632.report.style.css
+    embed-resources: true          # self-contained pages; no site_libs / CDN at view time
+    code-fold: true               # ALL code is included, folded by default
+    code-summary: "Show code"
+    code-tools: false
+    highlight-style: arrow
+    code-line-numbers: true
+    code-copy: true
+    df-print: kable              # static data frame printing; interactive tables via the helpers only
+    toc: true
+    toc-depth: 5
+    toc-title: Contents
+    toc-location: left
+    number-sections: false
+    output-ext: html
+
+execute:
+  echo: true                       # never hide code (no echo: false / include: false)
+  freeze: auto
+
+website:
+  title: "@@BOOK_TITLE@@"
+  favicon: logo.ico
+  search: false
+  page-footer:
+    left: "Computational Biology analysis: @@AUTHOR_FOOTER@@ · Code: [decusInLabore/snIPF_GSE286182](https://github.com/decusInLabore/snIPF_GSE286182){target=\"_blank\"}"
+    right: "The Francis Crick Institute · Project 632 IPF integration · bioLOGIC"
+  sidebar:
+    style: docked
+    collapse-level: 99           # all sections expanded: works without JavaScript
+    logo: crick_logo.png
+    search: false
+    contents:
+      - section: "Overview"
+        contents:
+          - file: @@BOOK_MAIN@@.qmd
+            text: "Analysis overview"
+      - section: "Example section"
+        contents:
+          - file: 01_example_chapter.qmd
+            text: "Example chapter"

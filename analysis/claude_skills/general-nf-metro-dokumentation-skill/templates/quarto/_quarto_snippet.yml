@@ -1,0 +1,20 @@
+# Process-map chapter in a Quarto BOOK: shown first, rendered last.
+# - book: chapters = display order -> 00_process_map.qmd directly after index.qmd (Quarto requires index.qmd first)
+# - Quarto renders book chapters in display order, so render with render_book.sh:
+#     pass 1  quarto render                      (whole book)
+#     pass 2  quarto render 00_process_map.qmd   (process map again, LAST; the chapter has freeze: false)
+# - resources: copy the map files into the output folder so the pdf link works
+project:
+  type: book
+  resources:
+    - _process_map/*
+
+book:
+  chapters:
+    - index.qmd
+    - 00_process_map.qmd          # FIRST chapter
+    - 01_qc.qmd
+    - 02_integration.qmd
+
+execute:
+  freeze: auto                    # analysis chapters; the process-map chapter overrides with freeze: false

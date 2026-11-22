@@ -1,0 +1,22 @@
+# sc-pseudobulk-dge-glmgampoi - parameter template. Copy into your design / config file (section "dge") and adapt.
+dge:
+  mode: null                          # REQUIRED - ask the analyst (SKILL.md step 0): pseudobulk | pseudoreplicate
+  n_pseudoreplicates: 3               # pseudoreplicate mode only: random cell subsets per sample x group
+  pseudoreplicate_seed: 42            # pseudoreplicate mode only: reproducible cell assignment
+  sample_col: sampleName              # replicate unit (one pseudobulk per sample x group)
+  condition_col: meta_Diagnosis       # condition compared
+  numerator: IPF                      # positive logFC = higher in numerator
+  denominator: Control
+  celltype_col: clusterName           # one contrast per cell type: <ct>|numerator vs <ct>|denominator
+  covariate_col: meta_Dataset         # study / batch covariate (null = none); dropped if rank-deficient or constant
+  counts_layer: counts                # RAW integer UMI counts
+  min_cells_per_pseudobulk: 10
+  min_samples_per_group: 3
+  min_gene_count: 5                   # gene kept if >= min_gene_count counts in >= min_samples_per_group pseudobulks
+  padj: 0.05
+  lfc_rule: 2SD                       # |logFC| > 2 x SD of the contrast's logFCs (alternative: a fixed number, e.g. 1)
+  extra_contrasts: []                 # list of dicts: {name, celltype_col, group_a: "<ct>|<cond>", group_b: "<ct>|<cond>", paired: bool}
+  workers: 8                          # BiocParallel workers for the contrasts
+  ora: {min_size: 10, max_size: 500, min_hits: 5}
+  fgsea: {min_size: 15, max_size: 500, rank_by: logFC}
+  gene_set_files: {}                  # label -> GMT path (e.g. MSigDB Hallmark / C2:CP / GO:BP exported with msigdbr)
