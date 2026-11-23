@@ -112,6 +112,53 @@ there, commit, republish). It is identical in content to `sc-rnaseq-base-skill` 
   `analysis/models/`; reference gene lists and colour sheets live in `design/`. The 578 path is kept only as a
   provenance note in `00_celltypist_model_IPF578`. Check with `grep -rn 578_scRNAseq` before every commit.
 
+
+### BioLOGIC website and shiny viewer for GSE286182 (added 2026-11-23)
+
+The BioLOGIC project id is **`GSE286182`** (analyst decision 2026-11-23). It is separate from the analysis project id
+`SNIPF632`, which names the h5ad objects. Follow the repo copies of `sc-biologic-viewer-shinyapp` (viewer) and
+`sc-create-biologic-website` (website, database, web transfer). Their "Project 632 worked example" sections hold the
+concrete values. The code lives in book folder `analysis/04_biologic/` (sources `analysis/notebook_sources/04_biologic/`).
+Run the notebooks in this order on Slurm (`slurm/run_notebooks.sh`, `BOOK=04_biologic`), one at a time:
+
+| step | notebook | does |
+|---|---|---|
+| 1 | `01_biologic_viewer` | AnnData -> Seurat (one way), shiny app `GSE286182_app`, `sc_data.GSE286182_geneID_tb` / `_gene_expr_tb` / `_PCA`, gateway `FeatureView.html` |
+| 2 | `02_biologic_website_tables` | backup, DGE wide table + MA columns, gene table `sc_data.GSE286182_sc_rna_seq_table`, CategoryView `GSE286182_cat_reference_db_table`, cell table (`GSE286182_PCA`, backed up first), settings JSON, Obio `data/biologic_active_object/GSE286182.bioLOGIC.Robj` |
+| 3 | `03_biologic_web_deploy` | flat copy of the books to `/nemo/stp/babs/www/boeings/bioLOGIC_external/data/GSE286182/html` (chmod 2775), verify 0 sub-folder html / 0 broken links |
+| 4 | `04_biologic_operational_db` | `operational` rows in one transaction + read-back; writes `analysis/04_biologic/operational_db_changes.md` (ids, backups, undo SQL) |
+
+Fixed values:
+- **Data basis**: currently the geosketch pilot (50,000 of 488,392 nuclei); the counts layer is `decontX_counts`.
+  The report text says "geosketch pilot".
+- **Viewer**: `UMAP` = `obsm['X_umap']` (scANVI, n_neighbors 15, min_dist 0.1) plus all other `X_umap_*` and
+  `X_umap_author`. The default split is `fibrosis_grade` with panel order Control | Mild | Intermediate | Advanced
+  (`fibrosis_grade_color`). The default gene is SFTPC.
+  - App folder: `/nemo/stp/babs/www/shiny/external/users/boeings/GSE286182_app`
+  - App URL: `https://bioinformatics.crick.ac.uk/shiny/users/boeings/GSE286182_app/`
+- **Website**:
+  - Schema `sc_data`. Tabs `Main_Analysis`, `Fibrosis_Progression`, `DGE_Analysis`, `FeatureView`. No slides (no `presentations/` folder).
+  - The gene table carries the patient-level pseudobulk DGE contrasts (IPF vs Control per cell type) from book
+    `03_dge_analysis` (`workdir/03_dge_analysis/geosketch/`). It is uploaded with that book's
+    `biologic_dge_columns.csv`, so the volcano/MA links in the report legends match the uploaded columns.
+  - Default scatterplot: the ATII contrast.
+  - The cell table keeps `sample_group` = Control/IPF, because the app reads `GSE286182_PCA`. Do not overwrite it with the cell type.
+- **Operational rows** (created 2026-11-23):
+  - `experiments` id 412: project_id 94 "Idiopathic pulmonary fibrosis", lab `Literature`, lead scientist Brintha Selvarajah
+  - `settings` id 406, `reports` id 521
+  - `permissions` id 7574: user 338 Brintha Selvarajah, WRITE. This mirrors IPF experiment 349, as the analyst asked;
+    add no other permission rows without asking.
+  - `public_access` false
+- **Refresh after the approved full-data run**:
+  1. Run the books with `SNIPF632_USE_GEOSKETCH=0` and refresh the sketch from the full object.
+  2. Re-run `03_dge_analysis` (full object; the rare disease types become testable).
+  3. Re-run 04_biologic notebooks 01–03. Each backs up the existing tables (`*_bak<stamp>`), app (`GSE286182_app_bak_<stamp>`) and html (`html_bak_<stamp>`) before replacing them.
+  4. In notebook 04, UPDATE the existing rows (experiment 412, settings 406, report 521 — the old text goes to
+     `report_revisions`) instead of inserting new ones. Change "geosketch pilot" in the report text to "full data".
+- **Secrets**: never print or `grep` `GSE286182_app/data/connect/db.txt` or the house password file. Read credentials
+  only inside R or from the `BIOLOGIC_DASHBOARD` credential. On 2026-11-23 an unfiltered grep exposed the app DB
+  user's password in a transcript, and it must be rotated.
+
 ## Input Formats
 
 The obs column conventions and the design file are the input contracts of this module.

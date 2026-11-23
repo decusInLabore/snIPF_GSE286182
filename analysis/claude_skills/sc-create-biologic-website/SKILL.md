@@ -165,6 +165,22 @@ old report kept as a revision. Reference implementation: `scripts/snIPF_GSE28618
 (`02_biologic_website_tables.py`, `03_biologic_web_deploy.py`, `04_biologic_operational_db.py`) and the legend links in
 `notebook_sources/02_dge_analysis/03_dge_volcano_ma.py` of that project.
 
+
+### Project 632 worked example (GSE286182, new project, 2026-11-23)
+
+Project id `GSE286182` (new; nothing existed). Schema `sc_data`. 27 patient-level pseudobulk contrasts (glmGamPoi, IPF vs
+Control per cell type, geosketch pilot). Tabs: `Main_Analysis`, `Fibrosis_Progression`, `DGE_Analysis`, `FeatureView`.
+No slides. New `experiments` row 412 under project 94, settings 406, report 521, one permission row (user 338 WRITE),
+mirroring IPF experiment 349.
+- Implementation: `analysis/notebook_sources/04_biologic/02_biologic_website_tables.py`, `03_biologic_web_deploy.py`,
+  `04_biologic_operational_db.py`.
+- Change record with undo SQL: `analysis/04_biologic/operational_db_changes.md`.
+
+Lessons from this project:
+- If the viewer already built `<id>_PCA`, back it up and re-write it as a superset. Keep the app's `sample_group` column.
+- Live checks without a session return 301 -> /login. Check the content when logged in.
+- Never grep app folders unfiltered: `data/connect/db.txt` holds a plaintext password.
+
 ## Algorithm / Methodology
 
 ### 3. DGE column convention (website volcano / MA plots)

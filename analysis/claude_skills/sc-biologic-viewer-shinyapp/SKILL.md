@@ -142,6 +142,18 @@ project id `IPF` (from the original analysis), geosketch 50k of 279,738 cells, c
 `meta_Diagnosis` = `Control | IPF`, UMAP = scANVI, schema `sc_data`, gene `SFTPC`. Reference implementation:
 `scripts/snIPF_GSE286182/analysis/notebook_sources/03_biologic/01_biologic_viewer.py` of that project.
 
+
+### Project 632 worked example (GSE286182, 2026-11-23)
+
+Project id `GSE286182`. Geosketch 50,000 of 488,392 nuclei, counts `decontX_counts`.
+- **Embeddings**: UMAP = scANVI (n_neighbors 15, min_dist 0.1), plus 16 further UMAP variants and `X_umap_author`.
+- **Default split**: `fibrosis_grade`, panel order Control | Mild | Intermediate | Advanced
+  (colours #3264B9, #E8C8FF, #D898FF, #B04DEB). Default gene SFTPC.
+- **Database tables** (schema `sc_data`): `GSE286182_geneID_tb` (37,239 rows), `GSE286182_gene_expr_tb` (~37 M rows).
+- **App**: `https://bioinformatics.crick.ac.uk/shiny/users/boeings/GSE286182_app/` (HTTP 200).
+- **Implementation**: `analysis/notebook_sources/04_biologic/01_biologic_viewer.py`.
+- **Secrets**: never print `data/connect/db.txt`.
+
 ## Algorithm / Methodology
 
 The method is the numbered Workflow in the Workflow section: load (full / geosketch), convert to Seurat, clean labels, derive colour and split parameters with `viewer_params`, back up, build, write the gateway and check the app URL.

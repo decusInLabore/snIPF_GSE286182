@@ -159,6 +159,14 @@ biologic:                             # BioLOGIC viewer + website (book 04_biolo
   db_password_file: /nemo/stp/babs/working/boeings/Projects/reference_data/pwd_folder/babs.txt   # never printed
   species: homo_sapiens
   gene_id_column: hgnc_symbol
+  release: release-89                 # Ensembl annotation release of the biologicSeqTools2 gene table (as in the IPF project)
+  reference_tables:                   # CategoryView gene-set tables (reference_categories_db_new), as in the IPF project
+    Hallmark Signatures: mysigdb_h_hallmarks
+    Pathways: mysigdb_c2_1329_canonical_pathways
+    GO-BP: GO_Biological_Process_2017
+    GO-MF: mysigdb_c5_MF
+    TF Motifs: TRANSFAC_and_JASPAR_PWMs
+    Protein Complexes: networkcategories
   site_url: https://biologic.crick.ac.uk
   shiny_base_path: /nemo/stp/babs/www/shiny/external/users/boeings/
   shiny_url: https://bioinformatics.crick.ac.uk/shiny/users/boeings/
@@ -176,5 +184,20 @@ biologic:                             # BioLOGIC viewer + website (book 04_biolo
   website:
     featureview_html: FeatureView.html
     viewer_mode: geosketch            # object of the viewer (geosketch pilot)
+    dge_mode: geosketch               # DGE results + MA cells (workdir/03_dge_analysis/<mode>/)
+    default_contrast: DGE_ATII_IPF_vs_ATII_Control   # default volcano of the 2D scatterplot
+    max_colname: 63                   # MySQL column-name limit used by the DGE column names
+    condition_col: sample_group       # condition column of the contrast groups (Control / IPF)
+    report_books:                     # rendered books published as website tabs: book folder -> tab (flat file) name
+      01_main_analysis: Main_Analysis
+      02_fibrosis_progression: Fibrosis_Progression
+      03_dge_analysis: DGE_Analysis
+    slides: false                     # no presentations/ folder -> no slides
+  experiment:                         # operational.experiments row (new experiment under operational project 94)
+    project_id: 94                    # operational.projects id (Idiopathic pulmonary fibrosis)
+    name: "IPF snRNA-seq of microCT-graded lung cores (GSE286182)"
+    main_question: "How do cell types, their gene expression and their abundance change in IPF compared with control lungs, and along the microCT-defined fibrosis grades (Control, Mild, Intermediate, Advanced)?"
+    lead_scientist: Brintha Selvarajah
+    permission_user_id: 338           # Brintha Selvarajah, WRITE (mirrors experiment 349, IPF)
 
 samples_sheet: SNIPF632.samples.csv
