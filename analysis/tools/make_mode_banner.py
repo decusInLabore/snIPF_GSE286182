@@ -25,6 +25,6 @@ else:
 def banner(title, text, col):
     return (f'<div class="report-mode-banner" style="border-left:6px solid {col};background:#FFFDE6;padding:0.6em 1em;'
             f'margin:0 0 1em 0;font-size:0.92em;"><b>{title}.</b> {text}</div>\n')
-for b in ("01_main_analysis", "02_fibrosis_progression"):
+for b in ("01_main_analysis", "02_fibrosis_progression", "03_dge_analysis"):
     if (V2 / b).exists(): (V2 / b / "_mode_banner.html").write_text(banner(title, text, col))
 print(title, n_sk, n_full)

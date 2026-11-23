@@ -1,0 +1,71 @@
+# _quarto.yml - project 632 snRNA-seq IPF (GSE286182), book 03_dge_analysis, sketch pilot (skill general-html-report-style)
+# Chapters are the Jupyter notebooks of this folder (executed on Slurm with nbconvert, rendered from stored outputs).
+project:
+  type: website
+  output-dir: ../../../../html_local/analysis/03_dge_analysis
+  render:
+    - DGE_Analysis.qmd
+    - 01_dge_pseudobulk.ipynb
+    - 02_dge_tables.ipynb
+    - 03_dge_volcano_ma.ipynb
+    - 04_dge_ora.ipynb
+    - 05_dge_fgsea.ipynb
+
+metadata-files:
+  - ../report_authors.yml
+
+format:
+  html:
+    theme: [default, snipf632.theme.scss]
+    css: snipf632.report.style.css
+    embed-resources: true
+    code-fold: true
+    code-summary: "Show code"
+    code-tools: false
+    highlight-style: arrow
+    code-line-numbers: true
+    code-copy: true
+    df-print: kable
+    toc: true
+    toc-depth: 5
+    toc-title: Contents
+    toc-location: left
+    number-sections: false
+    output-ext: html
+    include-before-body: _mode_banner.html   # analysis mode (geosketch / full), tools/make_mode_banner.py
+
+execute:
+  echo: true
+  freeze: auto
+
+website:
+  title: "snRNA-seq of IPF lung cores (GSE286182): pseudobulk differential expression, sketch pilot"
+  favicon: logo.ico
+  search: false
+  page-footer:
+    left: "Computational Biology analysis: Stefan Boeing ([stefan.boeing@crick.ac.uk](mailto:stefan.boeing@crick.ac.uk)) · Code: [decusInLabore/snIPF_GSE286182](https://github.com/decusInLabore/snIPF_GSE286182){target=\"_blank\"}"
+    right: "The Francis Crick Institute · Project 632 snRNA-seq IPF (GSE286182)"
+  sidebar:
+    style: docked
+    collapse-level: 99
+    logo: crick_logo.png
+    search: false
+    contents:
+      - section: "Overview"
+        contents:
+          - file: DGE_Analysis.qmd
+            text: "Main page"
+      - section: "Differential expression"
+        contents:
+          - file: 01_dge_pseudobulk.ipynb
+            text: "Pseudobulk glmGamPoi"
+          - file: 02_dge_tables.ipynb
+            text: "DGE tables and sensitivity"
+          - file: 03_dge_volcano_ma.ipynb
+            text: "Volcano and MA plots"
+      - section: "Enrichment"
+        contents:
+          - file: 04_dge_ora.ipynb
+            text: "Over-representation (ORA)"
+          - file: 05_dge_fgsea.ipynb
+            text: "Gene set enrichment (fgsea)"

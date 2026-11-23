@@ -1,0 +1,20 @@
+---
+title: "Pseudobulk differential expression in IPF lung cores: IPF vs Control per cell type (GSE286182)"
+subtitle: "Patient-level glmGamPoi pseudobulk, core-level sensitivity, volcano / MA plots, ORA and fgsea"
+date: today
+---
+
+## Overview
+
+Companion book of the main analysis (`01_main_analysis`) and of the fibrosis-progression book (`02_fibrosis_progression`). IPF and Control nuclei are compared **per cell type** (`clusterName`, manuscript cell types) with pseudobulk differential expression.
+
+1. **Pseudobulk glmGamPoi**: the 54 lung cores are nested in 19 patients (10 control, 9 IPF) and diagnosis is a between-patient factor, so the **primary test is patient-level**: raw counts (layer `counts`) are summed per patient (`meta_Subject`) and cell type (at least 10 nuclei per pseudobulk, at least 3 patients per group), design `~ sample_group`, quasi-likelihood F test of glmGamPoi. A **core-level** analysis (54 cores, same thresholds) is run as a sensitivity analysis and reported alongside; it is not uploaded to the website.
+2. **Tables**: per-contrast result tables, the combined wide table and the patient-level vs core-level comparison.
+3. **Volcano and MA plots** for every tested contrast; each legend links to the interactive plot of the BioLOGIC website (project GSE286182).
+4. **ORA** (hypergeometric test) and 5. **fgsea** (preranked on logFC) on MSigDB Hallmark, canonical pathways and GO biological process.
+
+**Significance**: padj < 0.05 and |logFC| above two standard deviations of the contrast's log fold changes (legacy rule); the tables also give the counts for padj < 0.05 alone. Positive logFC = higher in IPF.
+**Sex** is not estimable: the only female subject is a single control, so sex cannot be separated from that patient and is not modelled (all IPF patients are male).
+
+**Object**: `data/anndata/SNIPF632_geosketch.h5ad` (50,000-nucleus geometric sketch; `USE_GEOSKETCH = True` in every chapter; legends say "geosketch, 50,000 nuclei").
+**Status**: pilot on the geosketch. The sketch over-samples rare states and leaves few nuclei per patient and cell type, so many cell types fail the 3-patients-per-group rule and all statistics are indicative; the full-data run follows after analyst review.
