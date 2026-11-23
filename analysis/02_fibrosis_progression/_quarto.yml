@@ -1,0 +1,68 @@
+# _quarto.yml - project 632 snRNA-seq IPF (GSE286182), book 02_fibrosis_progression, sketch pilot (skill general-html-report-style)
+# Chapters are the Jupyter notebooks of this folder (executed on Slurm with nbconvert, rendered from stored outputs).
+project:
+  type: website
+  output-dir: ../../../../html_local/analysis/02_fibrosis_progression
+  render:
+    - Main_Progression.qmd
+    - 01_fibrosis_grades.ipynb
+    - 02_composition_by_grade.ipynb
+    - 03_disease_axis_per_celltype.ipynb
+    - 04_grade_trending_genes.ipynb
+
+metadata-files:
+  - ../report_authors.yml
+
+format:
+  html:
+    theme: [default, snipf632.theme.scss]
+    css: snipf632.report.style.css
+    embed-resources: true
+    code-fold: true
+    code-summary: "Show code"
+    code-tools: false
+    highlight-style: arrow
+    code-line-numbers: true
+    code-copy: true
+    df-print: kable
+    toc: true
+    toc-depth: 5
+    toc-title: Contents
+    toc-location: left
+    number-sections: false
+    output-ext: html
+    include-before-body: _mode_banner.html   # analysis mode (geosketch / full), tools/make_mode_banner.py
+
+execute:
+  echo: true
+  freeze: auto
+
+website:
+  title: "snRNA-seq of IPF lung cores (GSE286182): fibrosis progression, sketch pilot"
+  favicon: logo.ico
+  search: false
+  page-footer:
+    left: "Computational Biology analysis: Stefan Boeing ([stefan.boeing@crick.ac.uk](mailto:stefan.boeing@crick.ac.uk)) · Code: [decusInLabore/snIPF_GSE286182](https://github.com/decusInLabore/snIPF_GSE286182){target=\"_blank\"}"
+    right: "The Francis Crick Institute · Project 632 snRNA-seq IPF (GSE286182)"
+  sidebar:
+    style: docked
+    collapse-level: 99
+    logo: crick_logo.png
+    search: false
+    contents:
+      - section: "Overview"
+        contents:
+          - file: Main_Progression.qmd
+            text: "Main page"
+      - section: "Fibrosis grades and composition"
+        contents:
+          - file: 01_fibrosis_grades.ipynb
+            text: "Fibrosis grades from surface density"
+          - file: 02_composition_by_grade.ipynb
+            text: "Cell-type composition along fibrosis"
+      - section: "Healthy-to-disease ordering"
+        contents:
+          - file: 03_disease_axis_per_celltype.ipynb
+            text: "Disease axis per cell type"
+          - file: 04_grade_trending_genes.ipynb
+            text: "Grade-trending genes"

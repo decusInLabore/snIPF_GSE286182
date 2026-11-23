@@ -110,12 +110,31 @@ annotation:
 
 fibrosis_progression:
   surface_density_col: meta_SurfaceDensity
-  method: gaussian_mixture on IPF cores (BIC over k = 1..5), controls = grade 0
+  method: gaussian_mixture on IPF cores (BIC over k = 1..5; k = 3 forced for the three IPF grades), controls = grade 0
   expected: {Control: 30, Mild: 7, Intermediate: 7, Advanced: 10}   # cores, Nat Biomed Eng 2025
-  grade_colors: ASK
+  grade_scheme: paper_count_matched    # paper_count_matched (10 / 7 / 7 split of the sorted IPF surface densities, cut-offs at the gap midpoints) | gmm_k3 (GMM on IPF cores; gives 16 / 6 / 2); pilot choice, pending analyst confirmation
+  grade_levels: [Control, Mild, Intermediate, Advanced]
+  grade_colors: {Control: "#3264B9", Mild: "#E8C8FF", Intermediate: "#D898FF", Advanced: "#B04DEB"}   # Control = Control group colour; sequential purple towards / beyond #C669FF (pilot choice, pending analyst confirmation)
+  gmm_result: "24 IPF cores, BIC-selected k = 1 (BIC k1: 126.0, k2: 134.3, k3: 135.3, k4: 135.9, k5: 137.9); GMM k = 3 cores per grade Control 30, Mild 16, Intermediate 6, Advanced 2; count-matched cut-offs Mild > 0.00975 >= Intermediate > 0.00738 >= Advanced give Control 30, Mild 7, Intermediate 7, Advanced 10; grade used: paper_count_matched; fitted 2026-11-23, status pending analyst confirmation"
   min_nuclei_per_celltype: 200
   disease_axis: [grade_classifier_expected_grade, diffusion_pseudotime_from_controls]
-  trend_test: pseudobulk per core x cell type vs Surface.Density / grade (glmGamPoi)
+  disease_axis_params:
+    expression: "lognorm of decontX_counts (uncorrected, per cell type)"
+    n_hvg: 2000
+    n_pcs: 20
+    classifier: "multinomial logistic regression (C = 0.1, class_weight balanced)"
+    cv: "StratifiedGroupKFold by meta_Subject (5 folds)"
+    dpt_root: "highest out-of-fold P(Control)"
+    combine_rule: "mean of rank-normalised clf and dpt when Spearman(clf, dpt) >= 0.2, else clf only"
+  trend_test:
+    unit: "pseudobulk per core x clusterName (counts layer, >= 10 nuclei)"
+    tool: "glmGamPoi (R; AnnData -> R -> CSV)"
+    primary: "~ fibrosis_z (z-scored -Surface.Density; positive = more fibrotic)"
+    ordinal: "~ grade 0..3"
+    sensitivity: "subject-level pseudobulk (cores summed per subject)"
+    sex: "only if >= 2 subjects of each sex per cell type"
+    min_cores_per_celltype: 8
+    status: "pending analyst confirmation"
 
 reference_gene_sets:                  # MSigDB via msigdbr (R) -> GMT files (chapter 02)
   - {label: Hallmark Signatures, msigdb: H}

@@ -1,0 +1,22 @@
+---
+title: "Fibrosis progression in IPF lung cores: from healthy to fibrotic within each cell type (GSE286182)"
+subtitle: "Gaussian-mixture fibrosis grades, composition trends, per-cell-type disease axis and grade-trending genes"
+date: today
+---
+
+## Overview
+
+Companion book of the main analysis (`01_main_analysis`). The 54 lung cores of GSE286182 (30 control cores from 10 donors, 24 IPF cores from 9 patients) carry a microCT
+measurement of alveolar **surface density**, a local measure of fibrosis (lower surface density = more fibrosis). This book uses it as a continuous and as a graded disease axis,
+following the grading of Zheng, Schupp et al. (Nat Biomed Eng 2025, UNAGI) and the surface-density regressions of Adams, Schupp et al. (bioRxiv 2025).
+
+1. **Fibrosis grades**: Gaussian mixture on the surface density of the IPF cores (BIC for k = 1..5; k = 3 for Mild / Intermediate / Advanced), controls = grade 0; comparison with the published core counts (30 / 7 / 7 / 10).
+2. **Composition along fibrosis**: per-core cell-type proportions, regression on surface density with FDR, Spearman correlations.
+3. **Disease axis per cell type**: a healthy-to-disease score for every nucleus, from a cross-validated grade classifier (grouped by patient) and from diffusion pseudotime rooted in control-like nuclei, on uncorrected per-cell-type expression (the integration used the core as batch, so the batch-corrected latent space cannot carry the fibrosis signal).
+4. **Grade-trending genes**: pseudobulk per core and cell type, glmGamPoi trend tests against surface density and grade (UNAGI dynamic-marker analogue).
+
+**Objects**: `data/anndata/SNIPF632_geosketch.h5ad` (50,000-nucleus geometric sketch; `USE_GEOSKETCH = True` in every chapter; legends say "geosketch, 50,000 nuclei"). New obs columns:
+`fibrosis_grade`, `fibrosis_grade_color`, `fibrosis_score`, `disease_axis_clf`, `disease_axis_dpt`, `disease_axis`, `disease_axis_rank_in_celltype`.
+
+**Status**: pilot on the geosketch. The geosketch over-samples rare states, so proportions and nucleus counts per core are not the true composition, and all statistics are indicative.
+The grading, thresholds and models are recommendations pending analyst confirmation; the full-data run follows after review.

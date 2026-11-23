@@ -1,0 +1,18 @@
+{
+  "01_fibrosis_grades.ipynb": {
+    "figures": 2,
+    "tables": 7
+  },
+  "02_composition_by_grade.ipynb": {
+    "figures": 15,
+    "tables": 8
+  },
+  "03_disease_axis_per_celltype.ipynb": {
+    "figures": 89,
+    "tables": 3
+  },
+  "04_grade_trending_genes.ipynb": {
+    "figures": 83,
+    "tables": 6
+  }
+}
