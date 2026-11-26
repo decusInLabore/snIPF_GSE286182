@@ -67,6 +67,12 @@ def build(book):
         tail = [dict(c, outputs=[], execution_count=None) for c in ENV_TAIL]
         if no_renv:   # record the R packages used in <book>/renv.lock (no renv library is activated), as in template 690/11
             tail[-1] = cell("code", RENV_SNAPSHOT)
+            pkf = V2 / "notebook_sources" / book / ".renv_packages"     # optional: this book's own R package list (one per line)
+            if pkf.exists():
+                pk = [l.strip() for l in pkf.read_text().splitlines() if l.strip() and not l.startswith("#")]
+                tail[-1] = cell("code", RENV_SNAPSHOT.replace(RENV_SNAPSHOT[RENV_SNAPSHOT.index("pk <- c("):RENV_SNAPSHOT.index("pk <- pk[")],
+                                                             "pk <- c(" + ", ".join(f"'{x}'" for x in pk) + ")\n")
+                                                .replace("prompt = FALSE)", "prompt = FALSE, force = TRUE)   # shared library: skip renv's Bioconductor-release validation"))
         cells = [cell("raw", fm), intro] + tip + [cell("markdown", "## Set-up")] + [dict(ENV_CHECK, outputs=[], execution_count=None),
                  dict(RPY2, outputs=[], execution_count=None), dict(RCHECK, outputs=[], execution_count=None)] + renv_cells + \
                 [dict(PATHS, outputs=[], execution_count=None), cell("code", LIB_IMPORT)] + body + \

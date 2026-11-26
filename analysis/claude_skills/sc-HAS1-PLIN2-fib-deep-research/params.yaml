@@ -1,0 +1,54 @@
+# sc-HAS1-PLIN2-fib-deep-research - parameter template (project 632 values; see SKILL.md, Algorithm / Methodology)
+reference:
+  geo: GSE135893
+  celltype_col: celltype
+  donor_col: Sample_Name
+  diagnosis_col: Diagnosis
+  compartment: Mesenchymal
+  states: [HAS1 High Fibroblasts, PLIN2+ Fibroblasts, Fibroblasts, Myofibroblasts]
+  min_cells_pseudobulk: 10
+  consensus: {fdr: 0.05, abs_log2fc: 1.0, min_pct_higher_group: 0.20}
+audit:
+  target_types: [Fibroblast_Alveolar, Fibroblast_Adventitial, Fibroblast_Airway, Fibroblast_Fibrotic]
+  outgroup_types: [Pericyte_Alveolar, SMC_Vascular, SMC_Airway]
+  ambient_sources: [Mac, MacAlveolar, MacProfibrotic, ATII]
+  detection_layer: decontX_counts
+  det_threshold: 0.5
+signatures:
+  min_pct_detected: 5.0
+  min_retained_fraction: 0.6
+  max_ambient_ratio: 1.5
+  n_genes: [15, 30]
+  fallback_pct_detected: 3.0          # not needed in project 632
+identification:
+  latent: X_scANVI_none
+  n_neighbors: 15
+  resolutions: [0.2, 0.3, 0.4, 0.5, 0.6, 0.8, 1.0, 1.2, 1.5]
+  select: {max_resolution: 1.0, min_nuclei: 30, min_subjects: 3, min_nuclei_per_subject: 5}
+  null: {n_sets: 1000, n_bins: 20, seed: 632, q_nucleus: 0.05, q_subcluster: 0.05}
+  positive_control_set: lit_Lipofibroblast_LIMCH1_pos
+  transfer: {method: celltypist, min_pct_detected_genes: 5.0, balance: true, p_min: 0.5, lodo_min_cells: 30, scanvi_crosscheck: true}
+gate:
+  discrete: {min_consensus_nuclei: 30, min_subjects: 3, min_marker_pct_detected: 1.0}
+  programme: {min_positive_control_pct_q05: 10.0, top_quantile: 0.9, min_subjects: 3, max_subject_share: 0.5}
+annotation:
+  column: cta_celltypes_including_HAS1_and_PLIN2_Fibs
+  levels:
+    HAS1prog_high_Fibroblast: {score: HAS1hi_sn_nullz, anchor: Fibroblast_Fibrotic, hue_window: 10}
+    PLIN2prog_high_Fibroblast: {score: PLIN2fib_sn_nullz, anchor: Fibroblast_Adventitial, hue_window: 20}
+  overlap_rule: higher within-compartment percentile rank; ties to the first level
+  colours: {min_de00_palette: 15, min_de00_pair: 25, L_range: [30, 78], C_min: 25, grid_step: 5}
+characterisation:
+  abundance: binomial GLMM cbind(k, n-k) ~ group + (1|subject) + (1|core); logit LMM; subject Wilcoxon
+  correlates_collinearity_cutoff: 0.75
+  pseudobulk: {min_nuclei: 10, method: edgeR_QL, padj: 0.05, abs_log2fc: 0.5, sensitivity_layer: decontX_counts}
+  decoupler: [progeny, collectri]
+ccc:
+  groupby: cta_celltypes_including_HAS1_and_PLIN2_Fibs
+  resource: consensus
+  custom_pairs: [HAS1-CD44, HAS1-HMMR, HAS3-CD44, HAS3-HMMR]
+  expr_prop: 0.1
+  min_cells: 5
+  n_perms: 1000
+  chain_hop_magnitude_rank: 0.05
+  ligand_source_min_fraction_of_max: 0.2

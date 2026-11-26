@@ -1,0 +1,22 @@
+{
+  "01_metaflux_inputs.ipynb": {
+    "figures": 1,
+    "tables": 3
+  },
+  "02_metaflux_community.ipynb": {
+    "figures": 20,
+    "tables": 2
+  },
+  "03_metaflux_compartments.ipynb": {
+    "figures": 15,
+    "tables": 3
+  },
+  "04_metaflux_fibrosis_trend.ipynb": {
+    "figures": 16,
+    "tables": 4
+  },
+  "00_process_map.qmd": {
+    "figures": 1,
+    "tables": 2
+  }
+}

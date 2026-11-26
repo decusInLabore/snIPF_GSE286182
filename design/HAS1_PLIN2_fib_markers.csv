@@ -1,0 +1,74 @@
+subtype,gene,direction,tier,source_doi,note
+HAS1_high_fibroblast,LUM,pos,tier1,10.1126/sciadv.aba1972,LUM described as pan-fibroblast marker (Habermann 2020)
+HAS1_high_fibroblast,PDGFRA,pos,tier1,user_marker_table,user table; no HAS1hi-specific statement retrieved
+HAS1_high_fibroblast,HAS1,pos,tier1,10.1126/sciadv.aba1972,"defining gene; RNA-ISH subpleural, IPF-only (Habermann 2020); increased in IPF fibroblast phenotype (Adams 2020)"
+HAS1_high_fibroblast,TWIST1,pos,tier1,10.1126/sciadv.aba1972,"Habermann 2020 names ""TWIST"" program (paralog not specified)"
+HAS1_high_fibroblast,TWIST2,pos,tier1,10.1126/sciadv.aba1972,"Habermann 2020 names ""TWIST"" program (paralog not specified)"
+HAS1_high_fibroblast,CD44,pos,tier1,10.1002/path.6451,"user table; CD44 reported as receptor in collagen signalling to aberrant basaloid cells (Niitsu 2025) and HA receptor for invasive fibroblasts (Li 2011, HAS2-driven, mouse/IPF fibroblasts)"
+HAS1_high_fibroblast,COL1A1,pos,tier1,10.1126/sciadv.aba1972,HAS1+ cells co-localise with COL1A1 (RNA-ISH)
+HAS1_high_fibroblast,CXCL14,pos,tier1,10.1126/sciadv.aba1983,increased with HAS1 in IPF fibroblast phenotype (Adams 2020)
+HAS1_high_fibroblast,VCAN,pos,tier1,user_marker_table,user table; no HAS1hi-specific statement retrieved
+HAS1_high_fibroblast,PLIN2,neg,tier1,user_marker_table,user table; note Korsunsky 2022 could not separate HAS1+ from PLIN2+ on re-analysis (10.1016/j.medj.2022.05.002)
+PLIN2_pos_fibroblast,LUM,pos,tier1,user_marker_table,user table; no PLIN2+-fibroblast-specific statement retrieved (adipocyte-type gene)
+PLIN2_pos_fibroblast,PDGFRA,pos,tier1,10.1007/s00018-026-06256-4,PLIN2+/PDGFRA+ lipofibroblast definition (Wojcik 2026)
+PLIN2_pos_fibroblast,PLIN2,pos,tier1,10.1126/sciadv.aba1972,defining gene (Habermann 2020); caveat: PLIN2 similar across all fibroblasts in SSc-ILD (Valenzi 2019)
+PLIN2_pos_fibroblast,PPARG,pos,tier1,10.1038/s41467-019-10839-0,"lipogenic marker, induced with PLIN2 by metformin/BMP2 (Kheirollahi 2019)"
+PLIN2_pos_fibroblast,LPL,pos,tier1,10.1038/s41467-020-15647-5,general lipofibroblast marker but broadly expressed in mouse alveolar fibroblasts (Tsukui 2020); not discriminating in SSc-ILD (Valenzi 2019)
+PLIN2_pos_fibroblast,FABP4,pos,tier1,user_marker_table,user table; no PLIN2+-fibroblast-specific statement retrieved (adipocyte-type gene)
+PLIN2_pos_fibroblast,ADIPOQ,pos,tier1,user_marker_table,user table; no PLIN2+-fibroblast-specific statement retrieved (adipocyte-type gene)
+PLIN2_pos_fibroblast,CIDEC,pos,tier1,user_marker_table,user table; no PLIN2+-fibroblast-specific statement retrieved (adipocyte-type gene)
+PLIN2_pos_fibroblast,CIDEA,pos,tier1,user_marker_table,user table; no PLIN2+-fibroblast-specific statement retrieved (adipocyte-type gene)
+PLIN2_pos_fibroblast,ACTA2,neg,tier1,user_marker_table,user table (low)
+PLIN2_pos_fibroblast,COL1A1,neg,tier1,10.1007/s00018-026-06256-4,user table (low); PLIN2+/PDGFRA+ cells show minimal ECM gene expression (Wojcik 2026)
+PLIN2_pos_fibroblast,TAGLN,neg,tier1,user_marker_table,user table (low)
+Myofibroblast,LUM,pos,tier1,user_marker_table,user table
+Myofibroblast,PDGFRA,pos,tier1,user_marker_table,user table
+Myofibroblast,MYLK,pos,tier1,user_marker_table,user table
+Myofibroblast,ACTA2,pos,tier1,10.1126/sciadv.aba1972,aSMA+/LUM+ myofibroblasts around airways (Habermann 2020)
+CTHRC1_pos_fibroblast,CTHRC1,pos,tier1,10.1038/s41467-020-15647-5,Tsukui 2020
+CTHRC1_pos_fibroblast,COL1A1,pos,tier1,10.1038/s41467-020-15647-5,Tsukui 2020
+CTHRC1_pos_fibroblast,ACTA2,pos,tier1,user_marker_table,user table; Tsukui 2020: CTHRC1+ cells not the highest ACTA2
+CTHRC1_pos_fibroblast,ASPN,pos,tier1,user_marker_table,user table
+CTHRC1_pos_fibroblast,POSTN,pos,tier1,10.1038/s41467-020-15647-5,Tsukui 2020
+CTHRC1_pos_fibroblast,ADAM12,pos,tier1,user_marker_table,user table
+CTHRC1_pos_fibroblast,TGFB1,pos,tier1,user_marker_table,user table
+Fibroblast,LUM,pos,tier1,user_marker_table,user table
+Fibroblast,PDGFRA,pos,tier1,user_marker_table,user table
+HAS1_high_fibroblast,HAS2,pos,tier2,10.1126/sciadv.aba1983,increased with HAS1 and CXCL14 in IPF fibroblast phenotype (Adams 2020)
+HAS1_high_fibroblast,FBN1,pos,tier2,10.1126/sciadv.aba1983,increased with HAS1 and CXCL14 in IPF fibroblast phenotype (Adams 2020)
+HAS1_high_fibroblast,SNAI1,pos,tier2,10.1126/sciadv.aba1972,EMT program up in HAS1hi (Habermann 2020)
+HAS1_high_fibroblast,WT1,pos,tier2,10.1126/sciadv.aeb5967,HAS1+WT1+ subpleural fibroblasts (PPFE atlas; Ruwisch 2026)
+HAS1_high_fibroblast,CXCL12,pos,tier2,10.1126/sciadv.aeb5967,IFN/TNF signature of HAS1+WT1+ subpleural fibroblasts (PPFE)
+HAS1_high_fibroblast,CXCL2,pos,tier2,10.1126/sciadv.aeb5967,IFN/TNF signature of HAS1+WT1+ subpleural fibroblasts (PPFE)
+HAS1_high_fibroblast,CCL2,pos,tier2,10.1126/sciadv.aeb5967,IFN/TNF signature of HAS1+WT1+ subpleural fibroblasts (PPFE)
+HAS1_high_fibroblast,CRABP2,pos,tier2,10.3390/ijms23105447,expressed in HAS1 high and PLIN2+ (not specific)
+HAS1_high_fibroblast,NRP1,pos,tier2,10.1038/s41467-021-24467-0,more HAS1 high fibroblasts express NRP1 in CLD vs control
+HAS1_high_fibroblast,COL1A2,pos,tier2,10.1002/path.6451,collagen ligand linked to HAS1 High fibroblasts in CellChat (Niitsu 2025)
+PLIN2_pos_fibroblast,FST,pos,tier2,10.1183/13993003.00482-2023,FST and PLIN2 highly enriched in PLIN2+ LIF (human Habermann+Adams integration); FST also human LipF gene (Travaglini 2020)
+PLIN2_pos_fibroblast,APOE,pos,tier2,10.1038/s41586-020-2922-4,human lipofibroblast smFISH marker (Travaglini 2020); in Lingampally 2025 APOE higher in LIMCH1+ LIF than PLIN2+ LIF
+PLIN2_pos_fibroblast,CRABP2,pos,tier2,10.3390/ijms23105447,expressed in HAS1 high and PLIN2+ (not specific)
+PLIN2_pos_fibroblast,LDHA,pos,tier2,10.1007/s00018-026-06256-4,"expressed by PLIN2+/PDGFRA+ cells in IPF (disease state), not donor"
+Lipofibroblast_LIMCH1_pos,LIMCH1,pos,tier2,10.1183/13993003.00482-2023,LIMCH1+ LIF cluster markers in human IPF+control integration; use to separate from PLIN2+ LIF
+Lipofibroblast_LIMCH1_pos,PIEZO2,pos,tier2,10.1183/13993003.00482-2023,LIMCH1+ LIF cluster markers in human IPF+control integration; use to separate from PLIN2+ LIF
+Lipofibroblast_LIMCH1_pos,APOE,pos,tier2,10.1183/13993003.00482-2023,LIMCH1+ LIF cluster markers in human IPF+control integration; use to separate from PLIN2+ LIF
+Lipofibroblast_LIMCH1_pos,ROBO2,pos,tier2,10.1183/13993003.00482-2023,LIMCH1+ LIF cluster markers in human IPF+control integration; use to separate from PLIN2+ LIF
+Lipofibroblast_LIMCH1_pos,CES1,pos,tier2,10.1183/13993003.00482-2023,LIMCH1+ LIF cluster markers in human IPF+control integration; use to separate from PLIN2+ LIF
+Lipofibroblast_LIMCH1_pos,G0S2,pos,tier2,10.1183/13993003.00482-2023,LIMCH1+ LIF cluster markers in human IPF+control integration; use to separate from PLIN2+ LIF
+Lipofibroblast_LIMCH1_pos,INMT,pos,tier2,10.1183/13993003.00482-2023,LIMCH1+ LIF cluster markers in human IPF+control integration; use to separate from PLIN2+ LIF
+Lipofibroblast_LIMCH1_pos,TCF21,pos,tier2,10.1183/13993003.00482-2023,LIMCH1+ LIF cluster markers in human IPF+control integration; use to separate from PLIN2+ LIF
+Subpleural_fibroblast,HAS1,pos,tier2,10.1126/sciadv.aeb5967,subpleural fibroblast markers (PPFE atlas)
+Subpleural_fibroblast,WT1,pos,tier2,10.1126/sciadv.aeb5967,subpleural fibroblast markers (PPFE atlas)
+Subpleural_fibroblast,APOC1,pos,tier2,10.1183/13993003.00143-2023,"subpleural fibroblast markers cited by Obacz 2024 (HLCA, Travaglini, Habermann)"
+Subpleural_fibroblast,MMP23B,pos,tier2,10.1183/13993003.00143-2023,"subpleural fibroblast markers cited by Obacz 2024 (HLCA, Travaglini, Habermann)"
+CTHRC1_pos_fibroblast,COL3A1,pos,tier2,10.1038/s41467-020-15647-5,co-expressed ECM genes in CTHRC1+ cells
+CTHRC1_pos_fibroblast,TNC,pos,tier2,10.1038/s41467-020-15647-5,co-expressed ECM genes in CTHRC1+ cells
+CTHRC1_pos_fibroblast,MMP19,pos,tier2,10.1038/s41591-023-02327-2,IPF-enriched alveolar fibroblast cluster markers in HLCA (CTHRC1-high cluster)
+CTHRC1_pos_fibroblast,CCL2,pos,tier2,10.1038/s41591-023-02327-2,IPF-enriched alveolar fibroblast cluster markers in HLCA (CTHRC1-high cluster)
+HAS1_high_fibroblast,NFKB1,pos,pathway,10.1172/jci.insight.154719,"NF-kB family genes up in cocultured fibroblasts; NF-kB/AP-1 module scores highest in HAS1 High FB and PLIN2+ FB (Sieber 2023); state signature, not cell-type marker"
+HAS1_high_fibroblast,NFKB2,pos,pathway,10.1172/jci.insight.154719,"NF-kB family genes up in cocultured fibroblasts; NF-kB/AP-1 module scores highest in HAS1 High FB and PLIN2+ FB (Sieber 2023); state signature, not cell-type marker"
+HAS1_high_fibroblast,REL,pos,pathway,10.1172/jci.insight.154719,"NF-kB family genes up in cocultured fibroblasts; NF-kB/AP-1 module scores highest in HAS1 High FB and PLIN2+ FB (Sieber 2023); state signature, not cell-type marker"
+HAS1_high_fibroblast,RELB,pos,pathway,10.1172/jci.insight.154719,"NF-kB family genes up in cocultured fibroblasts; NF-kB/AP-1 module scores highest in HAS1 High FB and PLIN2+ FB (Sieber 2023); state signature, not cell-type marker"
+PLIN2_pos_fibroblast,NFKB1,pos,pathway,10.1172/jci.insight.154719,"NF-kB family genes up in cocultured fibroblasts; NF-kB/AP-1 module scores highest in HAS1 High FB and PLIN2+ FB (Sieber 2023); state signature, not cell-type marker"
+PLIN2_pos_fibroblast,NFKB2,pos,pathway,10.1172/jci.insight.154719,"NF-kB family genes up in cocultured fibroblasts; NF-kB/AP-1 module scores highest in HAS1 High FB and PLIN2+ FB (Sieber 2023); state signature, not cell-type marker"
+PLIN2_pos_fibroblast,REL,pos,pathway,10.1172/jci.insight.154719,"NF-kB family genes up in cocultured fibroblasts; NF-kB/AP-1 module scores highest in HAS1 High FB and PLIN2+ FB (Sieber 2023); state signature, not cell-type marker"
+PLIN2_pos_fibroblast,RELB,pos,pathway,10.1172/jci.insight.154719,"NF-kB family genes up in cocultured fibroblasts; NF-kB/AP-1 module scores highest in HAS1 High FB and PLIN2+ FB (Sieber 2023); state signature, not cell-type marker"

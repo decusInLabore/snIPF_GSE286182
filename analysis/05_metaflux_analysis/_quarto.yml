@@ -1,0 +1,72 @@
+# _quarto.yml - project 632 snRNA-seq IPF (GSE286182), book 05_metaflux_analysis (skill general-html-report-style)
+# METAFlux community metabolic flux (skill sc-metaflux-community-flux). Chapters are Jupyter notebooks executed on
+# Slurm (slurm/run_notebooks.sh) and rendered from stored outputs; the process map is rendered last (render_book.sh).
+project:
+  type: website
+  output-dir: ../../../../html_local/analysis/05_metaflux_analysis
+  render:
+    - Main_Metaflux.qmd
+    - 00_process_map.qmd
+    - 01_metaflux_inputs.ipynb
+    - 02_metaflux_community.ipynb
+    - 03_metaflux_compartments.ipynb
+    - 04_metaflux_fibrosis_trend.ipynb
+  resources:
+    - "_process_map/*"
+
+metadata-files:
+  - ../report_authors.yml
+
+format:
+  html:
+    theme: [default, snipf632.theme.scss]
+    css: snipf632.report.style.css
+    embed-resources: true
+    code-fold: true
+    code-summary: "Show code"
+    code-tools: false
+    highlight-style: arrow
+    code-line-numbers: true
+    code-copy: true
+    df-print: kable
+    toc: true
+    toc-depth: 5
+    toc-title: Contents
+    toc-location: left
+    number-sections: false
+    output-ext: html
+    include-before-body: _mode_banner.html   # analysis mode (geosketch / full), tools/make_mode_banner.py
+
+execute:
+  echo: true
+  freeze: auto
+
+website:
+  title: "snRNA-seq of IPF lung cores (GSE286182): METAFlux community metabolic flux"
+  favicon: logo.ico
+  search: false
+  page-footer:
+    left: "Computational Biology analysis: Stefan Boeing ([stefan.boeing@crick.ac.uk](mailto:stefan.boeing@crick.ac.uk)) · Code: [decusInLabore/snIPF_GSE286182](https://github.com/decusInLabore/snIPF_GSE286182){target=\"_blank\"}"
+    right: "The Francis Crick Institute · Project 632 snRNA-seq IPF (GSE286182)"
+  sidebar:
+    style: docked
+    collapse-level: 99
+    logo: crick_logo.png
+    search: false
+    contents:
+      - section: "Overview"
+        contents:
+          - file: Main_Metaflux.qmd
+            text: "Main page"
+          - file: 00_process_map.qmd
+            text: "Process map"
+      - section: "METAFlux"
+        contents:
+          - file: 01_metaflux_inputs.ipynb
+            text: "Compartments and model inputs"
+          - file: 02_metaflux_community.ipynb
+            text: "Community nutrient exchange"
+          - file: 03_metaflux_compartments.ipynb
+            text: "Compartment fluxes and interaction modes"
+          - file: 04_metaflux_fibrosis_trend.ipynb
+            text: "Fluxes along the fibrosis grades"

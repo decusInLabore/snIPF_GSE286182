@@ -1,0 +1,9 @@
+# R packages of book 06_has1_plin2_fibroblasts recorded in renv.lock (shared house library R_LIBS; no renv library activated)
+edgeR
+limma
+lme4
+fgsea
+BiocParallel
+Matrix
+data.table
+jsonlite

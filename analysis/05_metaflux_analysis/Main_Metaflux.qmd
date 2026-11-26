@@ -1,0 +1,20 @@
+---
+title: "METAFlux community metabolic flux in IPF lung cores (GSE286182)"
+subtitle: "One community model per lung core; IPF vs Control at subject level; trends along the microCT fibrosis grades"
+date: today
+---
+
+## Overview
+
+Companion book of the main analysis (`01_main_analysis`), the fibrosis-progression book (`02_fibrosis_progression`) and the pseudobulk DGE book (`03_dge_analysis`). **METAFlux** (Huang et al. 2023, *Nat Commun* 14:4883; [KChen-lab/METAFlux](https://github.com/KChen-lab/METAFlux){target="_blank"}) predicts metabolic fluxes by flux balance analysis on the human genome-scale model Human1. In single-cell data it builds a **community model**: the metabolic networks of several cell groups share one nutrient reservoir and are weighted by the groups' fractions.
+
+1. **Compartments and model inputs**: the 46 manuscript cell types (`clusterName`) are grouped into five compartments (Epithelial, Endothelial, Myeloid, Lymphoid, Stromal; cycling `Assorted_CC` excluded). Per lung core the observed compartment fractions are the community weights; compartments with fewer than 10 nuclei are left out of that core's model, cores with fewer than 100 nuclei are not modelled.
+2. **Community nutrient exchange**: one community model per core (medium `human_blood`, 50 stratified bootstraps, cube-root flux scores; Slurm array on the Crick HPC). Uptake and release of the medium nutrients; IPF vs Control.
+3. **Compartment fluxes and interaction modes**: exchange flux and Human1 pathway activity per compartment, IPF vs Control; metabolic interaction modes (competition, cooperation, release) per condition.
+4. **Fluxes along the fibrosis grades**: trends over the microCT grades (Control, Mild, Intermediate, Advanced) and surface density, with the subject as random effect.
+
+**Statistics**: the 54 cores are nested in 19 subjects (10 Control, 9 IPF), and diagnosis is a between-subject factor. The **primary IPF vs Control test is subject-level** (core flux scores averaged per subject, OLS `flux ~ sample_group`, n = subjects); a **core-level** test (cores as replicates) is reported as sensitivity analysis. Grade trends use linear mixed models over cores (`flux ~ grade + (1 | subject)`). Benjamini-Hochberg FDR within each family. There is one dataset, so no batch term.
+
+**Interpretation**: flux scores are relative model predictions (unitless), not measured metabolite levels; report directions and contrasts. Negative exchange flux = uptake, positive = release.
+
+**Object**: `USE_GEOSKETCH` switch in every chapter. **Status**: geosketch technical pilot. The 50,000-nucleus geometric sketch over-samples rare states, so the compartment fractions that weight the community models deviate from the tissue composition; results test the pipeline. Fluxes for interpretation come from the full-object run after analyst review.

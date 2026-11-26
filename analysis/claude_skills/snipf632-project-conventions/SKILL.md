@@ -137,7 +137,7 @@ Fixed values:
   - App folder: `/nemo/stp/babs/www/shiny/external/users/boeings/GSE286182_app`
   - App URL: `https://bioinformatics.crick.ac.uk/shiny/users/boeings/GSE286182_app/`
 - **Website**:
-  - Schema `sc_data`. Tabs `Main_Analysis`, `Fibrosis_Progression`, `DGE_Analysis`, `FeatureView`. No slides (no `presentations/` folder).
+  - Schema `sc_data`. Tabs `Main_Analysis`, `Fibrosis_Progression`, `DGE_Analysis`, `FeatureView`, `GitHub_Repo` (redirect page `analysis/04_biologic/web_pages/GitHub_Repo.html` -> github.com/decusInLabore/snIPF_GSE286182, as on the hepcholpsc site; copy it into the web folder after every re-deploy). No slides (no `presentations/` folder).
   - The gene table carries the patient-level pseudobulk DGE contrasts (IPF vs Control per cell type) from book
     `03_dge_analysis` (`workdir/03_dge_analysis/geosketch/`). It is uploaded with that book's
     `biologic_dge_columns.csv`, so the volcano/MA links in the report legends match the uploaded columns.

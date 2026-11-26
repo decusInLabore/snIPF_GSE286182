@@ -1,0 +1,46 @@
+{
+  "00_process_map.qmd": {
+    "figures": 1,
+    "tables": 2
+  },
+  "09_ccc_chains.ipynb": {
+    "figures": 5,
+    "tables": 3
+  },
+  "00b_literature_and_markers.ipynb": {
+    "figures": 0,
+    "tables": 10
+  },
+  "01_reference_signatures.ipynb": {
+    "figures": 2,
+    "tables": 7
+  },
+  "02_detectability_audit.ipynb": {
+    "figures": 3,
+    "tables": 6
+  },
+  "03_fibroblast_subclustering.ipynb": {
+    "figures": 16,
+    "tables": 4
+  },
+  "04_scores_transfer_consensus.ipynb": {
+    "figures": 9,
+    "tables": 5
+  },
+  "05_annotation_columns.ipynb": {
+    "figures": 1,
+    "tables": 2
+  },
+  "06_abundance_correlates.ipynb": {
+    "figures": 13,
+    "tables": 4
+  },
+  "07_programme_states_ipf_vs_control.ipynb": {
+    "figures": 18,
+    "tables": 10
+  },
+  "08_ccc_liana.ipynb": {
+    "figures": 20,
+    "tables": 5
+  }
+}

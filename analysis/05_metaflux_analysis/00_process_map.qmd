@@ -1,0 +1,48 @@
+---
+title: "Process map"
+format:
+  html:
+    output-ext: htm
+execute:
+  freeze: false          # always rebuilt (pass 2 of render_book.sh: rendered after every other chapter)
+jupyter: snipf632_venv_310
+---
+
+The diagram shows the METAFlux analysis as a tube map, read **from top to bottom**. Each box is one stage. The **solid line**
+is the path that was selected; a **dotted branch** to the right marks an option that was considered but not used. The map is
+generated from `process_map/process_map_spec.py` (skill general-nf-metro-dokumentation-skill); decisions are those of the
+analyst on 2026-11-24 (design file section `metaflux`).
+
+```{python}
+#| label: build-process-map
+import subprocess, sys
+from pathlib import Path
+sys.path.insert(0, str(Path.cwd().parent / "lib"))
+from snipf632 import *
+rn_init("00_process_map.qmd")
+OUT = Path("_process_map")
+r = subprocess.run([sys.executable, "process_map/scripts/build_process_map.py", "process_map/process_map_spec.py", str(OUT), "process_map"],
+                   capture_output=True, text=True)
+print(r.stdout[-2000:], r.stderr[-2000:])
+assert r.returncode == 0, "process map check failed - see build output"
+import shutil
+for ext in ("png", "pdf"): shutil.copy(OUT / f"process_map.{ext}", __import__("snipf632")._S["fig_dir"] / f"process_map.{ext}")
+```
+
+```{python}
+#| label: show-process-map
+#| output: asis
+print(rn_figure("process_map", "Process map of the analysis (top to bottom). Solid line: selected path; dotted branches: options "
+                "tested or considered but not used."))
+```
+
+## Decisions and abbreviated labels
+
+```{python}
+#| label: decisions-table
+#| output: asis
+print(rn_tables_init())
+print(rn_table(pd.read_csv(OUT / "process_map_decisions.csv"), "process_map_decisions", "Decision points of the analysis: selected option, options tested and the basis of the decision."))
+lab = pd.read_csv(OUT / "process_map_labels.csv")
+print(rn_table(lab if len(lab) else pd.DataFrame({"note": ["no labels were abbreviated"]}), "process_map_labels", "Full names of the abbreviated station labels."))
+```

@@ -66,6 +66,7 @@ decisions:
   - {date: 2026-11-22, item: python venv, value: "envs/snipf632_venv_310, cloned from the 578 venv.lock"}
   - {date: 2026-11-22, item: repo, value: "self-contained; no run-time lookup in project 578"}
   - {date: 2026-11-22, item: sketch pilot recommendations, value: "counts source decontX_counts; no cell-cycle regression; scANVI (batch sampleName, label renamedFinal); UMAP n_neighbors 15 / min_dist 0.1 - all pending analyst confirmation"}
+  - {date: 2026-11-24, item: METAFlux module, value: "book 05_metaflux_analysis (skill sc-metaflux-community-flux); 5 compartments (Immune split into Myeloid / Lymphoid); one community model per core; tests subject-level primary (cores averaged per meta_Subject), core-level sensitivity; plus fibrosis-grade trend; geosketch technical pilot first, full object after approval"}
   - {date: 2026-11-25, item: Bähler orphan-gene scan, value: "book 07_bahler_gene_scan (skill sc-unknown-bahler-lab-gene-scan); human orthologs of 128 S. pombe priority-unstudied genes; donor-paired pseudobulk tests calibrated against 100 expression-matched control genes; 4 state axes (analyst choice); sex gated (fails: 1 female); geosketch pilot, full object after approval; published as website tab Bahler_Gene_Scan"}
 
 analysis:
@@ -203,6 +204,38 @@ biologic:                             # BioLOGIC viewer + website (book 04_biolo
     main_question: "How do cell types, their gene expression and their abundance change in IPF compared with control lungs, and along the microCT-defined fibrosis grades (Control, Mild, Intermediate, Advanced)?"
     lead_scientist: Brintha Selvarajah
     permission_user_id: 338           # Brintha Selvarajah, WRITE (mirrors experiment 349, IPF)
+
+metaflux:                             # METAFlux community flux (book 05_metaflux_analysis; skill sc-metaflux-community-flux)
+  group_col: clusterName              # manuscript cell types, mapped to compartments below
+  sample_col: sampleName              # one community model per core
+  condition_col: sample_group         # Control / IPF
+  reference: Control
+  batch_col: null                     # single dataset (GSE286182): no batch term
+  subject_col: meta_Subject           # 54 cores from 19 subjects -> primary tests on subject means
+  layer: lognorm                      # shifted log of decontX_counts (analysis.normalisation)
+  compartments:                       # 5 compartments (analyst decision 2026-11-24); Assorted_CC (cycling, mixed immune) excluded
+    Epithelial: [ATI, ATII, AberrantBasaloid, AlvIntermediate, Basal, CellCycle, Ciliated, Deuterosome, Mucosal, PNEC, Secretory, SecretorySFTPB, Serous]
+    Endothelial: [LymphEndo, VE_Arterial, VE_CapAero, VE_CapGen, VE_Venule, VE_Venule-pb]
+    Myeloid: [Mac, MacAlveolar, MacProfibrotic, cMonocyte, ncMonocyte, cDC1, cDC2, DCmature, pDC, Mast, Megakarocyte]
+    Lymphoid: [T, Treg, ILC, Bnaive, Bmemory, Bmemory_CC, Bplasma_IGHA, Bplasma_IGHG]
+    Stromal: [Fibroblast_Adventitial, Fibroblast_Airway, Fibroblast_Alveolar, Fibroblast_Fibrotic, PericyteB, Pericyte_Alveolar, SMC_Airway, SMC_Vascular]
+  medium: human_blood
+  n_bootstrap: 50
+  seed: 1
+  min_cells_group: 10
+  min_cells_sample: 100
+  normalise: cbrt
+  padj_cut: 0.05
+  eps_mode: 0.001
+  array_parallel: 20
+  tests:
+    primary: "subject level: cores averaged per meta_Subject, OLS flux ~ sample_group (n = subjects)"
+    sensitivity: "core level: OLS flux ~ sample_group (cores as replicates)"
+    trend: "core level: linear mixed model flux ~ grade (0 Control .. 3 Advanced, column fibrosis_grade) + (1 | meta_Subject); continuous variant ~ fibrosis_z (z-scored -meta_SurfaceDensity)"
+    grade_col: fibrosis_grade
+    grade_levels: [Control, Mild, Intermediate, Advanced]
+  run_dir: workdir/05_metaflux_analysis   # + /geosketch or /full
+  compute: {cluster: crick-nemo, partition: ncpu, account: u_babs, time: "3-00:00:00", mem: 48G, cpus: 2}
 
 bahler_gene_scan:                     # Bähler-lab orphan-gene scan (book 07_bahler_gene_scan; skill sc-unknown-bahler-lab-gene-scan)
   gene_list: analysis/claude_skills/sc-unknown-bahler-lab-gene-scan/data/jurg_bahler_gene_list_2026_24.tsv

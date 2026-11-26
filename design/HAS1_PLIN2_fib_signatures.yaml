@@ -1,0 +1,238 @@
+# HAS1-high and PLIN2+ fibroblast signatures for project 632 (nucleus-aware + table-only), see 06_has1_plin2_fibroblasts/02_detectability_audit
+name: HAS1_PLIN2_fib_signatures
+version: 0.1 (geosketch pilot)
+created: '2026-11-25'
+created_by: analysis/notebook_sources/06_has1_plin2_fibroblasts/02_detectability_audit.py
+reference:
+  dataset: GSE135893 (Habermann et al., Sci Adv 2020)
+  de_tables: workdir/06_has1_plin2_fibroblasts/reference_GSE135893/reference_DE_<HAS1|PLIN2>_consensus.csv
+  caveat_HAS1: 'all HAS1 High Fibroblasts of GSE135893 come from one IPF donor: HAS1hi signatures are single-donor and provisional'
+  caveat_PLIN2: PLIN2+ DE paired over the donors with >= 10 PLIN2+ cells (see chapter 01); the population is dominated by the same donor as HAS1hi
+rules:
+  consensus: edgeR QL pseudobulk FDR < 0.05 and |log2FC| > 1, Wilcoxon padj < 0.05 same direction, detected in >= 20 % of the higher group
+  support_tier: 'used only to fill a set to the minimum size: Wilcoxon padj < 0.05 and |log2FC| > 1 (detection rule as above), edgeR log2FC same sign beyond 0.5 but FDR >= 0.05'
+  project_detection_pct_min: 5.0
+  project_detection_pct_relaxed: 3.0
+  detection_definition: decontX_counts >= 0.5 in the four Fibroblast_* clusterName types pooled (geosketch, 50,000 nuclei)
+  decontX_retained_fraction_min: 0.6
+  ambient_ratio_max: 1.5
+  ambient_sources:
+  - Mac
+  - MacAlveolar
+  - MacProfibrotic
+  - ATII
+  size:
+  - 15
+  - 30
+  excluded: mitochondrial / ribosomal genes; positives shared by both signatures
+selection_log:
+- signature: HAS1hi_sn
+  set: positive
+  candidates_consensus: 49
+  candidates_support: 257
+  passing_consensus: 5
+  added_support: 10
+  detection_threshold_pct: 5.0
+  final_n: 15
+  removed_shared_positive: 0
+- signature: HAS1hi_sn
+  set: negative
+  candidates_consensus: 0
+  candidates_support: 69
+  passing_consensus: 0
+  added_support: 15
+  detection_threshold_pct: 5.0
+  final_n: 15
+  removed_shared_positive: 0
+- signature: PLIN2fib_sn
+  set: positive
+  candidates_consensus: 227
+  candidates_support: 359
+  passing_consensus: 25
+  added_support: 0
+  detection_threshold_pct: 5.0
+  final_n: 25
+  removed_shared_positive: 0
+- signature: PLIN2fib_sn
+  set: negative
+  candidates_consensus: 109
+  candidates_support: 123
+  passing_consensus: 58
+  added_support: 0
+  detection_threshold_pct: 5.0
+  final_n: 30
+  removed_shared_positive: 0
+signatures:
+  HAS1hi_sn:
+    positive:
+    - USP12
+    - RANBP2
+    - FAT1
+    - PLA2G4A
+    - ZBTB38
+    - EDIL3
+    - LMCD1
+    - RGCC
+    - IQCJ-SCHIP1
+    - MIR4435-2HG
+    - PDLIM3
+    - COL3A1
+    - COL1A1
+    - SPARC
+    - LINC01088
+    negative:
+    - ADH1B
+    - NEGR1
+    - C7
+    - ADAMTSL3
+    - ALDH1A1
+    - A2M
+    - LEPR
+    - GPX3
+    - ZBTB16
+    - SVEP1
+    - STEAP2
+    - MGP
+    - COL4A1
+    - SNED1
+    - KAZN
+    support_tier_genes:
+    - EDIL3
+    - LMCD1
+    - RGCC
+    - IQCJ-SCHIP1
+    - MIR4435-2HG
+    - PDLIM3
+    - COL3A1
+    - COL1A1
+    - SPARC
+    - LINC01088
+    - ADH1B
+    - NEGR1
+    - C7
+    - ADAMTSL3
+    - ALDH1A1
+    - A2M
+    - LEPR
+    - GPX3
+    - ZBTB16
+    - SVEP1
+    - STEAP2
+    - MGP
+    - COL4A1
+    - SNED1
+    - KAZN
+  PLIN2fib_sn:
+    positive:
+    - GFPT2
+    - SPSB1
+    - CCDC80
+    - C7
+    - MT2A
+    - ATP13A3
+    - WDR43
+    - SOD2
+    - DDX21
+    - SVEP1
+    - IGF1
+    - DCLK1
+    - ZNF800
+    - ABLIM1
+    - NAMPT
+    - EGFR
+    - EFEMP1
+    - ABCA9
+    - CHD1
+    - FGF7
+    - TXNRD1
+    - NOL10
+    - WTAP
+    - SFPQ
+    - GBE1
+    negative:
+    - BMP5
+    - GPM6B
+    - POSTN
+    - CHN1
+    - ROBO2
+    - ITGA8
+    - ITGBL1
+    - DKK3
+    - EDIL3
+    - ANGPT1
+    - TNC
+    - LTBP2
+    - LIMCH1
+    - COL8A1
+    - EDNRA
+    - TNFRSF19
+    - TBX2
+    - LBH
+    - MAOB
+    - FAP
+    - NEDD9
+    - PLEKHH2
+    - MOXD1
+    - C1QTNF7
+    - MAMDC2
+    - ITGA1
+    - TANC1
+    - FN1
+    - MYLK
+    - HMCN1
+    support_tier_genes: []
+  HAS1hi_table:
+    positive:
+    - LUM
+    - PDGFRA
+    - HAS1
+    - TWIST1
+    - TWIST2
+    - CD44
+    - COL1A1
+    - CXCL14
+    - VCAN
+    negative:
+    - PLIN2
+    note: user marker table as given (table-only version)
+  PLIN2fib_table:
+    positive:
+    - LUM
+    - PDGFRA
+    - PLIN2
+    - PPARG
+    - LPL
+    - FABP4
+    - ADIPOQ
+    - CIDEC
+    - CIDEA
+    negative:
+    - ACTA2
+    - COL1A1
+    - TAGLN
+    note: user marker table as given (table-only version)
+  Myofibroblast_table:
+    positive:
+    - LUM
+    - PDGFRA
+    - ACTA2
+    - MYLK
+    negative: []
+    note: user marker table as given (table-only version)
+  CTHRC1fib_table:
+    positive:
+    - CTHRC1
+    - COL1A1
+    - ACTA2
+    - ASPN
+    - POSTN
+    - ADAM12
+    - TGFB1
+    negative: []
+    note: user marker table as given (table-only version)
+  Fibroblast_table:
+    positive:
+    - LUM
+    - PDGFRA
+    negative: []
+    note: user marker table as given (table-only version)

@@ -1,0 +1,75 @@
+---
+title: "HAS1 / PLIN2 fibroblast programmes in IPF lung cores (GSE286182)"
+subtitle: "Can the HAS1-high and PLIN2+ fibroblasts of Habermann et al. (2020) be found in single nuclei? Geosketch pilot (50,000 of 488,392 nuclei)"
+date: today
+---
+
+## Overview
+
+Companion book of the main analysis (`01_main_analysis`), the fibrosis-progression book (`02_fibrosis_progression`), the pseudobulk DGE
+book (`03_dge_analysis`) and the METAFlux book (`05_metaflux_analysis`). Habermann et al. (Sci Adv 2020, GSE135893) described two
+fibroblast states in pulmonary-fibrosis lungs that the manuscript annotation of GSE286182 (Adams, Schupp et al.) does not resolve:
+**HAS1-high fibroblasts** (IPF-restricted, subpleural, ECM-producing) and **PLIN2+ lipofibroblast-like fibroblasts**. This module asks
+whether these states can be identified in the 6,443 fibroblast nuclei of the geosketch and, if so, how they differ between IPF and
+Control and with whom they communicate.
+
+::: {.callout-important title="Key framing"}
+**Discrete HAS1-high / PLIN2+ fibroblasts are not resolvable in these single-nucleus data.**
+
+- HAS1 is detected in **0.05 %** of fibroblast nuclei; PLIN2 is detected in 3.4 % and is **partly ambient** (macrophage / AT2 origin; ambient ratio 3.6).
+- No fibroblast nucleus passes all three evidence lines (subcluster enrichment, per-nucleus score above a detection-matched null, fibroblast-only reference transfer): **0 consensus nuclei** for either state.
+- The reference HAS1-high population of GSE135893 comes from **one donor** (179 cells, TILD001); it cannot be predicted on an unseen reference donor (leave-one-donor-out recall 0).
+
+The new annotation **`cta_celltypes_including_HAS1_and_PLIN2_Fibs`** (+ `_color`) therefore carries **reference-programme states**, not the
+published cell types (analyst decision 2026-11-25): **`HAS1prog_high_Fibroblast`** (<span style="display:inline-block;width:0.9em;height:0.9em;background:#D2B4E1;border:1px solid #000;vertical-align:middle"></span> `#D2B4E1`)
+and **`PLIN2prog_high_Fibroblast`** (<span style="display:inline-block;width:0.9em;height:0.9em;background:#0069E1;border:1px solid #000;vertical-align:middle"></span> `#0069E1`)
+= the top decile, within fibroblasts, of the nucleus-aware HAS1hi_sn / PLIN2fib_sn reference-programme scores. Every other nucleus keeps its `clusterName`.
+:::
+
+## Chapters
+
+1. **Process map**: the analysis as a tube map with the selected path and the options that were tested but not used.
+2. **Literature and marker table**: 78 cited claims with supporting excerpts (59 checked against the full text; 19 claims from 9 sources flagged as not verified), 35 references and the tiered marker table (73 rows).
+3. **Reference signatures (GSE135893)**: donor-level pseudobulk DE of the published HAS1-high and PLIN2+ states.
+4. **Detectability audit**: detection of 1,142 candidate genes in nuclei, ambient-RNA check of PLIN2, nucleus-aware signatures (`design/HAS1_PLIN2_fib_signatures.yaml`).
+5. **Fibroblast subclustering**: Leiden sweep on the fibroblast compartment, marker and programme panels, PROGENy / CollecTRI activities.
+6. **Scores, transfer and consensus**: per-nucleus scores against 1,000 detection-matched random sets, fibroblast-only CellTypist transfer with leave-one-donor-out, consensus calls.
+7. **Programme-state annotation**: the `cta_` column, its colours (CIEDE2000) and the save of the project object.
+8. **Abundance and correlates**: per-core abundance (binomial GLMM with subject and core effects) and correlates (microCT, cell-type composition, donor covariates).
+9. **Programme states: DGE and pathways**: patient-level pseudobulk DGE, fgsea / ORA, decoupler PROGENy / CollecTRI, links to books 02, 03 and 05.
+10. **LIANA cell-cell communication**: detectability of the literature ligand-receptor axes in nuclei, LIANA+ consensus per condition, patient-level DE-based CCC and Tensor-cell2cell over the 54 cores, with the programme states as senders and receivers.
+11. **Multi-hop signalling chains**: A -> X -> B chains through the programme states with receptor-linked pathway / TF activity in X and per-core consistency (hypotheses).
+
+## Key findings (geosketch pilot, provisional)
+
+| question | result |
+|---|---|
+| Are the defining markers detectable in nuclei? | HAS1 0.05 %, PLIN2 3.4 % (partly ambient), PPARG ambient (MacAlveolar), FABP4 0.7 %, ADIPOQ 0.05 %, CIDEC 0.03 % of fibroblast nuclei. 379 of 1,074 candidate genes reach ≥ 5 % detection. |
+| Is there a HAS1 / PLIN2 subcluster? | No, at any of 9 Leiden resolutions (0.2–1.5). Above r = 0.2 the alveolar fibroblasts form a continuum. |
+| Do nuclei score above a matched null? | No: 0 nuclei with BH q < 0.05 for HAS1hi_sn and PLIN2fib_sn (p ≤ 0.01 in 0.40 % and 0.71 %, at or below the 1 % chance rate); the positive-control LIMCH1 lipofibroblast set reaches 43 %. |
+| Does reference transfer find them? | No: the fibroblast-only CellTypist model calls 6,409 of 6,443 nuclei Myofibroblasts, 3 PLIN2+ and 0 HAS1 High; scANVI surgery calls 100 % Myofibroblasts. |
+| Consensus | **0** HAS1-high and **0** PLIN2+ nuclei; option B (programme states) chosen by the analyst. |
+| What are the programme states? | HAS1prog_high (≈ 10 % of fibroblasts): a TGF-β / ECM-activation programme (COL1A1, COL3A1, POSTN; Hallmark EMT NES 2.37; PROGENy TGFb 7.5), enriched in Fibrotic and Airway fibroblasts. PLIN2prog_high: an adventitial-like, NF-κB / complement programme (IGF1, CCDC80, C3, SOD2; PROGENy NFkB 5.0, TNFa 4.3), enriched in Adventitial fibroblasts; PLIN2 / PPARG / lipid genes are not part of it. |
+| IPF vs Control | HAS1prog: nominally more frequent in IPF (GLMM log-OR 0.65, p = 0.023, table-wide BH 0.15) and rising with the microCT fibrosis score (p = 0.003, BH 0.08). PLIN2prog: no IPF vs Control difference. |
+| Literature expectations | NF-κB / TNF holds for PLIN2prog (vs other fibroblasts), TGF-β / ECM for HAS1prog; the lipid / PPARG and IL-4 / IL-13 expectations are **not supported**. METAFlux shows no stromal lipid-flux change. |
+| Which literature signalling axes can be tested in nuclei? | Only ECM -> adhesion (collagens, FN1, LAMA2, POSTN -> CD44 / integrins / DDR2) and IGF1 -> IGF1R (PLIN2prog). HA-synthase -> CD44/HMMR (HAS1 ≤ 0.6 %, HAS2 ≤ 6.7 % of nuclei), TGFB, PDGF, WNT / RSPO, IL13 / IL4, CXCL12 / 14 and lipid (APOE, LPL) ligands or receptors fall below the 10 % detection threshold, so they are not testable here. This is not evidence that they are absent from the tissue. |
+| Do the programme states communicate differently in IPF? | DE-based CCC (patient-level): HAS1prog as sender 305 interactions up / 104 down in IPF, PLIN2prog 275 / 23. Of these, 187 (HAS1prog) and 157 (PLIN2prog) are up only for the programme state and not for the remaining alveolar fibroblasts with the same partner, e.g. HAS1prog COL1A1 / POSTN -> CD44 / ITGAV-ITGB5 and PLIN2prog FN1 -> ITGA2 / ITGAV-ITGB6. Both states gain ITGAV-ITGB6/B8 (latent-TGF-β activators) as receivers. |
+| Tensor-cell2cell (54 cores) | Factor 1 of 6 is the IPF communication programme (patient-level IPF vs Control padj 0.0023; Spearman ρ 0.71 with the microCT fibrosis score). Its ligands are mesenchymal ECM ligands acting on epithelial and fibroblast adhesion receptors. HAS1prog is the top sender and PLIN2prog the third, but the remaining alveolar fibroblasts load almost equally: the programme is fibroblast-wide, not specific to the states. |
+| Multi-hop chains (hypotheses) | 383,849 chains pass all criteria; none survives BH on the per-core test. The most consistent are HAS1prog relays (e.g. Fibroblast_Alveolar -COL4A1:CD44-> HAS1prog -FN1:ITGA2-> ATII): per-core score +0.5 to +0.6 higher in IPF, present in 54-67 % of IPF cores vs 0-10 % of Control cores. The literature chain AberrantBasaloid -TGFB/ITGB6-> HAS1prog -> MacProfibrotic is supported only in its second half (HAS1prog -COL1A2:CD44-> ... -> MacProfibrotic). The NF-κB / TNF footprint is not increased in the programme states in IPF vs Control (it is in the remaining alveolar fibroblasts). |
+
+All numbers come from the geometric sketch (50,000 of 488,392 nuclei; geosketch over-samples rare states, so proportions are provisional) and
+are taken from the executed chapters; the chapter legends hold the exact values. The full-object run was deferred by the analyst (2026-11-25).
+
+## How to read this book
+
+- Each chapter starts with its aim, the methods in a table and a **Best practice** box; all code is included and folded (**Show code**).
+- Figures and tables are numbered continuously through the book. Every legend has a download link (figures as pdf, tables as full Excel files; the
+  interactive tables show the first 200 rows). Groups of figures of the same type (score UMAPs, correlate scatter plots, volcano / MA plots per contrast)
+  are in drop-down menus that work without JavaScript.
+- **Statistics**: the 54 cores are nested in 19 subjects (10 Control, 9 IPF). Abundance tests use mixed models with subject (and core) random effects;
+  differential expression uses patient-level pseudobulks. Benjamini-Hochberg FDR within each family.
+- **Names**: `HAS1hi_sn` / `PLIN2fib_sn` are the nucleus-aware reference signatures; `HAS1prog` / `PLIN2prog` are the programme states derived from them.
+  Neither is the published HAS1-high or PLIN2+ cell type.
+- **Outputs**: `workdir/06_has1_plin2_fibroblasts/geosketch/` (tables), `design/HAS1_PLIN2_*` (markers, signatures, colours, literature),
+  obs columns in `data/anndata/SNIPF632_geosketch.h5ad` (`cta_celltypes_including_HAS1_and_PLIN2_Fibs`, `_color`, `HAS1prog_score_nullz`,
+  `PLIN2prog_score_nullz`, `HAS1prog_top_decile`, `PLIN2prog_top_decile`; md5 and manifest row).

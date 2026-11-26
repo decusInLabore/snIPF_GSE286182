@@ -1,0 +1,33 @@
+# sc-metaflux-community-flux - parameter template (design-file section "metaflux")
+# Replace the example values with the project's columns and cell-type labels.
+metaflux:
+  group_col: clusterName              # obs column with the cell types that are mapped to compartments
+  sample_col: sampleName              # one community model per sample
+  condition_col: sample_group         # two levels; effect = other level vs reference
+  reference: Control
+  batch_col: null                     # obs column adjusted in the tests (e.g. dataset); null = no batch term
+  subject_col: null                   # obs column of the donor/patient when there are several samples per subject;
+                                      # set it to average samples per subject before testing (avoids pseudo-replication)
+  layer: lognorm                      # log-normalised layer (CP10K / median-size-factor + log1p)
+  compartments:                       # 4-6 groups (article scale); unmapped cell types are excluded and listed
+    Epithelial: [ATI, ATII, Basal, Ciliated, Club]
+    Endothelial: [Capillary, Venous, Lymphatic]
+    Myeloid: [Macrophage, Monocyte, DC]
+    Lymphoid: [T, NK, B]
+    Stromal: [Fibroblast, Myofibroblast, Pericyte, SMC]
+  medium: human_blood                 # human tissue; cell_medium for cell lines
+  n_bootstrap: 50
+  seed: 1
+  min_cells_group: 10                 # compartment left out of a sample's model below this
+  min_cells_sample: 100               # sample not modelled below this
+  normalise: cbrt
+  padj_cut: 0.05
+  eps_mode: 0.001                     # interaction-mode threshold (cube-root scale)
+  array_parallel: 20
+compute:                              # default target: the local HPC cluster (Crick NEMO values shown)
+  cluster: crick-nemo
+  partition: ncpu
+  account: u_babs
+  time: "3-00:00:00"
+  mem: 48G
+  cpus: 2
