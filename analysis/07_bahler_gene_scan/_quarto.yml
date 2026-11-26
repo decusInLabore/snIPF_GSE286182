@@ -1,0 +1,85 @@
+# _quarto.yml - project 632 snRNA-seq IPF (GSE286182), book 07_bahler_gene_scan, sketch pilot (skill general-html-report-style)
+# Chapters are the Jupyter notebooks of this folder (executed on Slurm with nbconvert, rendered from stored outputs).
+# Module skill: claude_skills/sc-unknown-bahler-lab-gene-scan
+project:
+  type: website
+  output-dir: ../../../../html_local/analysis/07_bahler_gene_scan
+  render:
+    - Bahler_Gene_Scan.qmd
+    - 00_process_map.qmd
+    - 00a_literature_survey.qmd
+    - 01_gene_list_detection.ipynb
+    - 02_celltype_enrichment.ipynb
+    - 03_cell_states.ipynb
+    - 04_condition_effects.ipynb
+    - 05_sex_comparison.ipynb
+    - 06_gene_ranking.ipynb
+
+metadata-files:
+  - ../report_authors.yml
+
+format:
+  html:
+    theme: [default, snipf632.theme.scss]
+    css: snipf632.report.style.css
+    embed-resources: true
+    code-fold: true
+    code-summary: "Show code"
+    code-tools: false
+    highlight-style: arrow
+    code-line-numbers: true
+    code-copy: true
+    df-print: kable
+    toc: true
+    toc-depth: 5
+    toc-title: Contents
+    toc-location: left
+    number-sections: false
+    output-ext: html
+    include-before-body: _mode_banner.html   # analysis mode (geosketch / full), tools/make_mode_banner.py
+
+execute:
+  echo: true
+  freeze: auto
+
+website:
+  title: "snRNA-seq of IPF lung cores (GSE286182): scan of Bähler-lab orphan genes, sketch pilot"
+  favicon: logo.ico
+  search: false
+  page-footer:
+    left: "Computational Biology analysis: Stefan Boeing ([stefan.boeing@crick.ac.uk](mailto:stefan.boeing@crick.ac.uk)) · Code: [decusInLabore/snIPF_GSE286182](https://github.com/decusInLabore/snIPF_GSE286182){target=\"_blank\"}"
+    right: "The Francis Crick Institute · Project 632 snRNA-seq IPF (GSE286182)"
+  sidebar:
+    style: docked
+    collapse-level: 99
+    logo: crick_logo.png
+    search: false
+    contents:
+      - section: "Overview"
+        contents:
+          - file: Bahler_Gene_Scan.qmd
+            text: "Main page"
+          - file: 00_process_map.qmd
+            text: "Process map"
+          - file: 00a_literature_survey.qmd
+            text: "Literature: scanning unknown genes"
+      - section: "Gene list"
+        contents:
+          - file: 01_gene_list_detection.ipynb
+            text: "Mapping and detectability"
+      - section: "Over-representation"
+        contents:
+          - file: 02_celltype_enrichment.ipynb
+            text: "Cell types"
+          - file: 03_cell_states.ipynb
+            text: "Cell states"
+      - section: "Disease, fibrosis and sex"
+        contents:
+          - file: 04_condition_effects.ipynb
+            text: "IPF and fibrosis effects"
+          - file: 05_sex_comparison.ipynb
+            text: "Sex comparison (gated)"
+      - section: "Synthesis"
+        contents:
+          - file: 06_gene_ranking.ipynb
+            text: "Gene ranking and highlights"

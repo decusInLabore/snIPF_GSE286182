@@ -10,7 +10,7 @@
 # Rules of the BioLOGIC server (code: github.com/FrancisCrickInstitute/biologic, `src/core/Classes/Router.php`):
 #
 # * every **top-level `.html`** file of `mdata/<project_id>/html/` becomes a **navigation tab** (tab name = file name);
-#   chapters are `.htm` and get no tab. Tabs here: `Main_Analysis`, `Fibrosis_Progression`, `DGE_Analysis`, `FeatureView`
+#   chapters are `.htm` and get no tab. Tabs here: `Main_Analysis`, `Fibrosis_Progression`, `DGE_Analysis`, `METAFlux_Analysis`, `Bahler_Gene_Scan`, `FeatureView`
 #   (the main page of the fibrosis book, `Main_Progression.html`, is published as `Fibrosis_Progression.html`).
 # * all `.html` / `.htm` files are written to the **top level** of `html/`; a file name used in more than one book gets a
 #   short book prefix; figures, tables and other linked files stay in a per-book asset folder (`html/<book>/...`).
@@ -25,14 +25,14 @@
 import shutil, html as _html
 from urllib.parse import urlsplit, unquote
 design, samples = load_ipf_design()
-BIO = design["biologic"]; W = BIO["website"]; PROJECT_ID = BIO["project_id"]; STAMP = BIO["backup_stamp"]
+BIO = design["biologic"]; W = BIO["website"]; PROJECT_ID = BIO["project_id"]; STAMP = str(BIO.get("web_backup_stamp", BIO["backup_stamp"]))
 WEB_PROJECT = Path(BIO["web_data_dir"]) / PROJECT_ID
 WEB = WEB_PROJECT / "html"; WEB_BAK = WEB_PROJECT / f"html_bak_{STAMP}"
 WEB_URL = f"{BIO['site_url']}/mdata/{PROJECT_ID}/html/"
 BOOKS = {b: HTML / "analysis" / b for b in W["report_books"]}       # book key -> rendered book folder
 TABS = dict(W["report_books"])                                          # book -> tab (top-level .html) name
 EXTRA = [HTML / "analysis" / "04_biologic" / W["featureview_html"]]     # single top-level pages
-PREFIX = {"01_main_analysis": "MAIN", "02_fibrosis_progression": "FIB", "03_dge_analysis": "DGE"}   # used only for clashing file names
+PREFIX = {"01_main_analysis": "MAIN", "02_fibrosis_progression": "FIB", "03_dge_analysis": "DGE", "05_metaflux_analysis": "MF", "07_bahler_gene_scan": "BGS"}   # used only for clashing file names
 CHECK = V2WORK / "biologic" / "web_check"; CHECK.mkdir(parents=True, exist_ok=True)
 for b, p in BOOKS.items(): print(b, p.exists(), len(list(p.glob("*.htm*"))), "pages")
 print([str(p.relative_to(HTML)) for p in EXTRA if p.exists()])

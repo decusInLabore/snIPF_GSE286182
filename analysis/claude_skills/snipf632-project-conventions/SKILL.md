@@ -159,6 +159,14 @@ Fixed values:
   only inside R or from the `BIOLOGIC_DASHBOARD` credential. On 2026-11-23 an unfiltered grep exposed the app DB
   user's password in a transcript, and it must be rotated.
 
+### Analysis modules of project 632 (task-specific; load on demand, added 2026-11-25)
+
+Task-specific modules are loaded in addition to the house rules when their task comes up. Repo copies under `analysis/claude_skills/`.
+
+| module | book (`analysis/`) | task | status |
+|---|---|---|---|
+| `sc-unknown-bahler-lab-gene-scan` | `07_bahler_gene_scan` | scan of the Bähler-lab conserved but unstudied ("priority unstudied") genes, via their human orthologs: cell types, cell states, IPF / fibrosis effects, gated sex comparison, ranking; gene list bundled in the module's `data/` | geosketch pilot rendered and on the website (tab `Bahler_Gene_Scan`); full-object run pending analyst approval |
+
 ## Input Formats
 
 The obs column conventions and the design file are the input contracts of this module.

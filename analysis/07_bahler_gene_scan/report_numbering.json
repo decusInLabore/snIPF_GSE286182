@@ -1,0 +1,30 @@
+{
+  "01_gene_list_detection.ipynb": {
+    "figures": 3,
+    "tables": 4
+  },
+  "02_celltype_enrichment.ipynb": {
+    "figures": 15,
+    "tables": 3
+  },
+  "03_cell_states.ipynb": {
+    "figures": 1,
+    "tables": 3
+  },
+  "04_condition_effects.ipynb": {
+    "figures": 107,
+    "tables": 4
+  },
+  "05_sex_comparison.ipynb": {
+    "figures": 1,
+    "tables": 2
+  },
+  "06_gene_ranking.ipynb": {
+    "figures": 30,
+    "tables": 33
+  },
+  "00_process_map.qmd": {
+    "figures": 1,
+    "tables": 2
+  }
+}

@@ -66,6 +66,7 @@ decisions:
   - {date: 2026-11-22, item: python venv, value: "envs/snipf632_venv_310, cloned from the 578 venv.lock"}
   - {date: 2026-11-22, item: repo, value: "self-contained; no run-time lookup in project 578"}
   - {date: 2026-11-22, item: sketch pilot recommendations, value: "counts source decontX_counts; no cell-cycle regression; scANVI (batch sampleName, label renamedFinal); UMAP n_neighbors 15 / min_dist 0.1 - all pending analyst confirmation"}
+  - {date: 2026-11-25, item: Bähler orphan-gene scan, value: "book 07_bahler_gene_scan (skill sc-unknown-bahler-lab-gene-scan); human orthologs of 128 S. pombe priority-unstudied genes; donor-paired pseudobulk tests calibrated against 100 expression-matched control genes; 4 state axes (analyst choice); sex gated (fails: 1 female); geosketch pilot, full object after approval; published as website tab Bahler_Gene_Scan"}
 
 analysis:
   qc:                                 # nuclei: authors already filtered; cells are flagged first, removal reported
@@ -172,6 +173,7 @@ biologic:                             # BioLOGIC viewer + website (book 04_biolo
   shiny_url: https://bioinformatics.crick.ac.uk/shiny/users/boeings/
   web_data_dir: /nemo/stp/babs/www/boeings/bioLOGIC_external/data
   backup_stamp: "20261123"
+  web_backup_stamp: "20261125"      # web folder backup html_bak_<stamp> for the METAFlux deploy (html_bak_20261123 exists)
   viewer:                             # geosketch (50k) unless SNIPF632_USE_GEOSKETCH=0 (geosketch pilot, pending analyst confirmation)
     counts_layer: decontX_counts
     default_split: fibrosis_grade
@@ -192,6 +194,8 @@ biologic:                             # BioLOGIC viewer + website (book 04_biolo
       01_main_analysis: Main_Analysis
       02_fibrosis_progression: Fibrosis_Progression
       03_dge_analysis: DGE_Analysis
+      05_metaflux_analysis: METAFlux_Analysis   # METAFlux book (added 2026-11-25)
+      07_bahler_gene_scan: Bahler_Gene_Scan      # Bähler-lab orphan-gene scan (added 2026-11-25, skill sc-unknown-bahler-lab-gene-scan)
     slides: false                     # no presentations/ folder -> no slides
   experiment:                         # operational.experiments row (new experiment under operational project 94)
     project_id: 94                    # operational.projects id (Idiopathic pulmonary fibrosis)
@@ -199,5 +203,26 @@ biologic:                             # BioLOGIC viewer + website (book 04_biolo
     main_question: "How do cell types, their gene expression and their abundance change in IPF compared with control lungs, and along the microCT-defined fibrosis grades (Control, Mild, Intermediate, Advanced)?"
     lead_scientist: Brintha Selvarajah
     permission_user_id: 338           # Brintha Selvarajah, WRITE (mirrors experiment 349, IPF)
+
+bahler_gene_scan:                     # Bähler-lab orphan-gene scan (book 07_bahler_gene_scan; skill sc-unknown-bahler-lab-gene-scan)
+  gene_list: analysis/claude_skills/sc-unknown-bahler-lab-gene-scan/data/jurg_bahler_gene_list_2026_24.tsv
+  hgnc_table: workdir/07_bahler_gene_scan/reference/hgnc_complete_set.txt   # downloaded 2026-11-24; exact -> previous -> alias mapping
+  celltype_col: clusterName
+  donor_col: meta_Subject
+  core_col: sampleName
+  condition_col: sample_group
+  sex_col: meta_Sex
+  disease_axis_col: disease_axis
+  fine_label_col: cta_celltypist_HLCA
+  detection: {min_celltype_nuclei: 200, testable_pct_celltype: 5, testable_pct_all: 1, not_detected_counts: 10}
+  matched_controls: {n_controls: 100, bins: 20, min_nuclei: 20, exclude: [mt, ribo], seed: 632}
+  pseudobulk: {min_nuclei: 10, min_donors: 4, wilcoxon: asymptotic_zsplit}
+  call: {fdr: 0.05, empirical_p: 0.05, abs_log2fc: 1}
+  transitional_pairs: [[AberrantBasaloid, ATII], [AberrantBasaloid, Basal], [AlvIntermediate, ATII], [Fibroblast_Fibrotic, Fibroblast_Alveolar], [MacProfibrotic, MacAlveolar], [VE_Venule-pb, VE_Venule]]
+  state_gene_sets: analysis/claude_skills/sc-unknown-bahler-lab-gene-scan/data/genesets_senescence_quiescence.tsv   # SenMayo; Wiecek 2023 G0 arrest
+  conditions: {ipf_vs_control: "03_dge_analysis patient-level glmGamPoi, padj < 0.05 and |log2FC| >= 1", fibrosis_trend: "trend core_SD FDR < 0.05 and subject_SD p < 0.05 same sign"}
+  sex_gate: {min_subjects_per_sex: 2, per_condition: true}   # fails in GSE286182 -> descriptive fallback only
+  run_dir: workdir/07_bahler_gene_scan   # + /geosketch or /full
+  status: "geosketch pilot 2026-11-25; full-object run pending analyst approval"
 
 samples_sheet: SNIPF632.samples.csv
