@@ -1,0 +1,43 @@
+# discovery-abandoned-path-ledger - configuration. Ungated: no gate: block.
+ledger:
+  file: discovery/output/abandoned_paths.jsonl
+  flat_file: discovery/output/abandoned_paths.tsv
+  append_only: true
+  edits_allowed: false
+  delete_allowed: false
+  supersede_field: supersedes
+  max_chars: {what: 200, reason: 200}
+kinds:
+  integration_method: {source: "workdir/sweeps/integration_sweep.tsv", metrics: [kbet, ilisi, clisi, silhouette_batch, silhouette_label]}
+  clustering:         {source: "workdir/sweeps/leiden_sweep.tsv", metric: silhouette_label}
+  parameter_choice:   {source: "discovery/input/manifest.json"}
+  contrast_null:      {source: "discovery/input/contrasts.tsv", padj_cut: 0.05}
+  state_not_found:    {source: ["discovery/work/cellxgene/state_matches.tsv", manual]}
+  observation_dismissed: {source: "discovery/work/observation-harvest/unexplained_observations.tsv", verdict: dismiss}
+  module_declined:    {source: "discovery/run/cost_ledger.json"}
+  edge_removed:       {source: "discovery/work/mechanism/graph_manifest.json#changelog"}
+  validation_failed:  {source: "discovery/work/sandbox/validation.tsv", pass: false}
+required_fields: [entry_id, project_id, written_at, kind, what, decided_by, reason, data_pointer]
+on_missing_reason:
+  write_entry: true
+  flag: reason_missing
+  list_in_run_report: true
+  invent_reason: false              # never
+null_results:
+  compute_minimum_detectable_effect: true
+  power: 0.80
+  alpha: 0.05
+  unit: subject_id
+  record: [n_tested, n_subjects, mde_log2fc, dispersion_estimate]
+tiering:
+  decided_by_metric: measured
+  decided_by_person: proposed
+institute_index:
+  table: discovery_abandoned_paths
+  db_profile: biologic_ro_rw_ledger
+  register_requires_consent: true   # consent_cross_project in the study index
+  unpublished_answer: existence_and_contact_only
+  searchable_fields: [kind, gene_symbols, ontology_terms, tissue, lab, free_text]
+rendering:
+  book_chapter: "12_paths_not_taken"
+  nf_metro_dotted_spurs_from: this_file

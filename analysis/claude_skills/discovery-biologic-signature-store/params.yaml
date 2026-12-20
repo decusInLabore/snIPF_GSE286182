@@ -1,0 +1,47 @@
+# discovery-biologic-signature-store - configuration. Ungated: no gate: block.
+db:
+  profile: biologic_ro
+  host: biologic.crick.ac.uk
+  schema: biologic
+  read_only: true
+store:
+  table: discovery_signature_store
+  matrix: signatures.parquet
+  store_version: "0.1.0"
+  n_top: 250
+universe:
+  species_reference: human
+  ortholog_mapping: homologene_one_to_one   # one-to-many dropped, never duplicated
+  min_presence_fraction: 0.60
+shrinkage:
+  method: adaptive_shrinkage                # se from logFC / stat
+  min_samples_per_arm: 2
+  min_cells_per_arm_sc: 20
+scoring:
+  method: weighted_ks_connectivity
+  bidirectional: true                       # anti-correlation scores as strongly
+  symmetric_min: true                       # min(|tau| query-in-ref, ref-in-query)
+  rank_on: tau_resid
+nulls:
+  permuted_labels: 200
+  size_matched_random_sets: 1000
+  stratify_by: [tissue_uberon, platform, assay]
+  multiple_testing: BH
+  q_cut: 0.05
+generic_axes:
+  n_pc: 5
+  report_separately: true
+  project_out_before_ranking: true
+scope:
+  exclude_own_project: true
+  require_consent_cross_project: true
+  report_cells: [within_tissue, cross_tissue, within_lab, cross_lab]
+governance:
+  published_first: true
+  unpublished_requires_optin: true
+  unpublished_hits_shown_as: contact_lab_only
+hpc:
+  build_as_slurm_job: true
+  partition: ncpu
+  cpus: 16
+  time: "08:00:00"

@@ -1,0 +1,88 @@
+# discovery-mechanism-model - resources, fits, caps and the cost gate.
+graph:
+  version: "0.1.0"
+  parent_version: null
+  max_nodes: 150
+  max_edges: 600
+  changelog_required: true          # added, removed and re-signed edges are always listed
+resources:
+  cache_dir: <shared_reference_folder>/omnipath_cache
+  collectri: {via: decoupler, confidence: [A, B, C], min_regulon_size: 5}
+  progeny:   {top_genes: 500, pathways: all}
+  liana_lr:  {resource: consensus}
+  omnipath:  {interactions: true, require_references: true, record_resource_versions: true}
+  user_agent: "crick-babs-discovery-toolkit/0.1 (generic client)"
+  send_only: [gene_symbols, ontology_terms]
+families:
+  tf_target:
+    method: decoupler_run_ulm
+    stat_field: stat
+    q_cut: 0.05
+    label: footprint
+  pathway_gene:
+    method: decoupler_run_mlm
+    q_cut: 0.05
+    label: footprint                # responsive genes, not members
+  ligand_receptor:
+    method: contract_lr_proxy       # weaker than a full LIANA run on counts; labelled as such
+    expr_percentile: 0.5
+    require_move_q: 0.05
+  group_group:
+    transform: clr                  # fractions are compositional
+    method: partial_spearman
+    condition_on: design_factors
+    min_samples_for_composition: 10
+comparison:
+  data_support: [supported, absent, opposite_sign, untestable]
+  lit_support: [curated_same_sign, curated_opposite_sign, curated_unsigned, absent]
+  agreement: [agree, disagree, data_only, lit_only, untested]
+  headline: disagreements           # the output, not a defect
+  rank_disagreements_by: [data_strength, lit_strength]
+  max_disagreements_reported: 25
+  require_resolving_check_text: true
+dose_response:
+  columns: [f_dose, f_severity, f_time]
+  models: [intercept, linear, isotonic, spline_k4]
+  isotonic: {fit_both_directions: true}
+  selection: grouped_cv_mse
+  cv_folds: 5
+  group_folds_on: subject_id
+  also_report: aic
+  cv_margin: 0.05                   # spline must beat isotonic by this to be non_monotone
+  shapes: [linear, saturating, non_monotone]
+  never_force_linear_trend: true
+  min_levels: 3
+  report_column_collinearity: true
+tiering:
+  data_edges: inferred
+  literature_edges: inferred        # curation_only; published only with a verified quote
+  measured_allowed: false
+
+gate:
+  id: mechanism_model
+  cost: medium
+  estimate_tokens: 15000
+  what_it_does: "Writes down, as a versioned graph, the entities and interactions this analysis
+    is committed to - TF-target and pathway footprints, ligand-receptor pairs between cell
+    types, dependencies between groups, and the curated literature edges among the same nodes -
+    then compares the data and the literature edge by edge and lists where they disagree."
+  good_for: "Having one checkable statement of the mechanism instead of three prose versions,
+    and finding the edges where this dataset contradicts the published picture - which is where
+    the next experiment usually is."
+  cheaper_alternative: "--families tf,pathway, the footprint edges and their literature
+    comparison only, roughly half the cost."
+  worth_it_when:
+    - rule: n_sig_total >= 100
+      because: "Enough signal for footprint scores to be stable."
+    - rule: n_groups >= 2
+      because: "More than one group means ligand-receptor and group-to-group edges can be drawn."
+    - rule: has_ordered_design_column == true
+      because: "A dose, severity or time column means saturation and feedback can be tested
+        rather than assumed away."
+    - rule: perturbation_kind != 'none'
+      because: "A perturbed system has a mechanism worth stating explicitly."
+  skip_when:
+    - rule: n_sig_total < 50
+      because: "Too few genes for footprint inference; the graph would be noise."
+    - rule: n_subjects < 4
+      because: "No dose-response model can be cross-validated at the subject level."

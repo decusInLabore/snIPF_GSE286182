@@ -166,6 +166,7 @@ Task-specific modules are loaded in addition to the house rules when their task 
 | module | book (`analysis/`) | task | status |
 |---|---|---|---|
 | `sc-unknown-bahler-lab-gene-scan` | `07_bahler_gene_scan` | scan of the Bähler-lab conserved but unstudied ("priority unstudied") genes, via their human orthologs: cell types, cell states, IPF / fibrosis effects, gated sex comparison, ranking; gene list bundled in the module's `data/` | geosketch pilot rendered and on the website (tab `Bahler_Gene_Scan`); full-object run pending analyst approval |
+| `discovery-main-create-discovery-report` (+ the 20 `discovery-*` modules it orders) | `08_discovery` | discovery report: adaptor/contract, observation harvest, read-only bioLOGIC study index + category resonance (IPF project 94, all lab categories), cross-cohort check against the 578 IPF scRNA-seq DGE, hypothesis board with proposed tests, abandoned-path ledger; scripts in `08_discovery/py`, `08_discovery/R`, outputs in `workdir/08_discovery` | geosketch pilot rendered 2026-12-20 (reference-enriched profile; no external APIs, no mechanism model); separate book, not on the website |
 
 ## Input Formats
 

@@ -1,0 +1,38 @@
+# discovery-biologic-category-resonance - configuration. Ungated: no gate: block.
+db:
+  profile: biologic_ro
+  host: biologic.crick.ac.uk
+  schema: biologic
+  read_only: true
+site_base: https://biologic.crick.ac.uk
+query_lists:
+  padj_cut: 0.05
+  lfc_cut: 1.0
+  directions: [up, down, union]
+  min_list_size: 10
+  max_list_size: 2000
+categories:
+  min_size_in_universe: 10
+  max_size_in_universe: 500
+  max_cats_per_project: 2000
+  join_on: [ensembl_id, human_symbol]
+  min_join_rate_warn: 0.80
+statistics:
+  test: hypergeometric_sf
+  universe: tested_genes_in_contrast    # never the genome
+  multiple_testing: BH_over_whole_run
+  q_cut: 0.05
+background:
+  table: discovery_cat_background
+  reference_panel: all_indexed_contrasts
+  raw_p_for_background: 0.01
+  generic_if_bg_rate_above: 0.25
+  resonance_cut: 1.0                    # log2 fold over the archive base rate
+scope:
+  exclude_own_project: true
+  require_consent_cross_project: true
+  report_cells: [within_tissue, cross_tissue, within_lab, cross_lab]
+hpc:
+  background_as_slurm_job: true
+  partition: ncpu
+  time: "01:00:00"

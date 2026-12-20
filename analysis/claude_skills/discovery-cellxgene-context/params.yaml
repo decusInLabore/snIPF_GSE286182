@@ -1,0 +1,80 @@
+# discovery-cellxgene-context - configuration and the cost gate.
+census:
+  version: "2025-01-30"            # LTS tag. NEVER "latest" or "stable".
+  organism_human: "Homo sapiens"
+  organism_mouse: "Mus musculus"
+  x_layer: normalized
+  require_var_filter: true         # a read without var_value_filter is refused
+  obs_base_filter: "is_primary_data == True"
+  column_names:
+    obs: [cell_type_ontology_term_id, tissue_general, donor_id, dataset_id, disease, assay]
+cube:
+  path: <shared_reference_folder>/cellxgene_cube
+  tissues: [lung, liver, skin, blood, intestine, breast, brain, kidney, heart, bone marrow]
+  fields: [mean_expr, pct_expressing, n_cells]
+  partition_by: [tissue_general]
+  refresh_on_census_release: true
+  fail_on_version_mismatch: true
+cellguide:
+  base: https://cellguide.cellxgene.cziscience.com/api/v1
+  marker_sets: [canonical, computational]
+  cache_dir: cache/cellguide
+  user_agent: "crick-babs-discovery-toolkit/0.1 (generic client)"
+  send_only: [gene_symbols, cl_ids, uberon_ids]   # never project or sample metadata
+question_a_state_identity:
+  query_markers_top_n: 50
+  query_padj_cut: 0.05
+  test: fisher_exact_one_sided
+  rank_weighted_overlap_top_n: 10
+  multiple_testing: BH
+  q_cut: 0.05
+  max_matches_reported: 5
+question_b_programme:
+  n_programme: 200
+  z_score_within: gene_across_celltypes
+  null_sets: 1000
+  match_on: [mean_expr_decile]
+  pan_tissue_if_fraction_above: 0.25
+  null_percentile: 95
+question_c_abundance:
+  per_donor: true                  # never pool donors
+  disease_filter: "disease == 'normal'"
+  min_cells_per_donor: 200
+  min_donors: 5
+  report: [median_frac, iqr_lo, iqr_hi, p10, p90, n_donors, n_datasets]
+bulk_degradation:
+  questions: [b]                   # a and c need cell-level structure
+hpc:
+  cube_build_as_slurm_job: true
+  partition: ncpu
+  cpus: 8
+  mem: "64G"
+  time: "04:00:00"
+tiering:
+  all_outputs: inferred            # an atlas match is not a measurement of your cells
+
+gate:
+  id: cellxgene_context
+  cost: low_medium
+  estimate_tokens: 9000
+  what_it_does: "Asks the public single-cell atlases three questions about your data: whether
+    your cell state is already catalogued under another name, where else your gene programme is
+    expressed, and what this cell type's abundance looks like across healthy donors."
+  good_for: "Not renaming a known state as new, not writing up a pan-tissue stress programme as
+    specific, and knowing whether a proportion change is outside normal donor variation."
+  cheaper_alternative: "--questions a, the CellGuide marker comparison alone, which reads no
+    matrix and costs roughly a third."
+  worth_it_when:
+    - rule: n_groups >= 3
+      because: "Several annotated states, so at least one is likely to be mis-named."
+    - rule: composition_change_detected == true
+      because: "A proportion change is uninterpretable without the normal donor distribution."
+    - rule: tissue_terms >= 1 and tissue_in_cube == true
+      because: "The cube already covers this tissue, so the query is local and fast."
+  skip_when:
+    - rule: assay == 'bulk_rnaseq' and disease_terms == 0
+      because: "Only the programme question would run, and with no disease context it adds little."
+    - rule: species not in ['human', 'mouse']
+      because: "The Census carries human and mouse only."
+    - rule: n_sig_total < 50
+      because: "No programme worth locating."

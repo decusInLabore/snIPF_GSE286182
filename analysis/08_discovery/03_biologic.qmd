@@ -1,0 +1,69 @@
+---
+title: "bioLOGIC: study index and category resonance"
+format:
+  html:
+    output-ext: htm
+---
+
+```{python}
+import sys; sys.path.insert(0, "."); from _disc import *
+import json
+```
+
+All queries were **read-only** (analyst consent 2026-12-20). Scripts: `R/00_biologic_probe.R`,
+`R/02_biologic_category_dump.R`, `py/03_category_resonance.py`.
+
+## Study index: the IPF project (operational project 94)
+
+```{python}
+table(rd("study_index_ipf.tsv"), "Table 3.1",
+      "Experiments in the bioLOGIC IPF project and whether they hold data tables. Only IPF (project 578) and GSE286182 (this study) have gene tables; the other three are index records.", n=10)
+```
+
+## Category resonance
+
+`discovery-biologic-category-resonance` tests each list of IPF-changed genes per cell type and direction
+(padj < 0.05, |log2FC| >= 0.5, at least 10 genes) against the curated categories of every lab in bioLOGIC.
+These are all `*_lab_categories` tables, plus PanglaoDB and the MSigDB single-cell signatures: **6,509 categories**
+with 10 to 500 genes in the tested universe.
+
+Generic categories (cell cycle, stress, dissociation, ribosomal) light up in every project. To separate them out,
+the same test is run on a **background panel** of 2,062 query lists: 2,000 archive categories used as queries, plus the
+62 IPF lists of project 578. A category counts as a **link** when it clears q < 0.05 **and** resonance > 1, meaning
+it is hit at least about twice its archive-wide base rate. Categories with a base rate of 0.25 or more are labelled
+**generic** and set aside. Hits are **inferred**, because each category's definition is another project's.
+
+```{python}
+s = json.loads((RUN / "stage_6_summary.json").read_text())
+display(HTML(f"<p>Hits at q &lt; 0.05: <b>{s['hits_q05']}</b>; links: <b>{s['links']}</b>; set aside as generic: <b>{s['generic']}</b>.</p>"))
+h = rd("category_resonance_hits.tsv")
+links = h[h["class"] == "link"].sort_values("q")
+top = links.groupby("query").head(4)[["celltype", "direction", "cat_name", "source_table", "overlap", "query_size", "q", "bg_rate", "resonance", "scope_lab"]]
+table(top, "Table 3.2", "Top four links per query list, by q. scope_lab 'different' marks a category curated by another lab.", n=80)
+```
+
+**Reading.** Many of the strongest links are **foreign cell-type signatures**. The T-cell up-list resembles plasma-cell
+markers, the capillary lists resemble fibroblast markers, and several immune lists resemble the mitochondrially-encoded
+genes set. This is the same pattern as observation O2, now shown against curated sets from other projects. It is
+the main support for H01 on the [hypothesis board](05_hypothesis_board.htm). The ATII up-list resonates with a
+**polykeratin** cluster from another lab (H03).
+
+```{python}
+table(h[h["class"] == "generic"].sort_values("q")[["celltype", "direction", "cat_name", "source_table", "q", "bg_rate"]],
+      "Table 3.3", "Hits set aside as generic (archive-wide base rate >= 0.25); these are listed so they can be seen, not used.", n=15)
+```
+
+## UK Biobank sets in bioLOGIC (in-house GWAS proxy)
+
+The `discovery-gwas-catalog-lookup` module was not run. The UK Biobank trait gene sets that bioLOGIC holds were
+tested in the same way, without a resonance background.
+
+```{python}
+g = rd("ukbb_gwas_overlap.tsv").sort_values("p")
+table(g, "Table 3.4", "UK Biobank trait sets overlapping an IPF list (raw p < 0.01).", n=12)
+```
+
+**Reading.** The top traits are not lung traits ('surgery / amputation of toe or leg', 'not working, retired'). The
+overlapping genes are very long neuronal and adhesion genes (CNTN3, GRM7, KCNMA1, CHL1, NCAM1). Such genes are
+over-represented both in nuclear transcripts and in GWAS gene sets. This is recorded as a **long-gene bias**
+in the [abandoned-path ledger](06_not_run_and_ledger.htm), not as a link.

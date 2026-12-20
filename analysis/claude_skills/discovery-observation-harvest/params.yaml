@@ -1,0 +1,48 @@
+# discovery-observation-harvest - thresholds, sweep weights and the cost gate.
+sweeps:
+  A_latent_unexplained:
+    min_variance_explained: 0.05
+    max_factor_r2: 0.30
+    min_samples: 8
+    n_loading_genes: 30
+  B_orphan_effects:
+    min_abs_logfc: 1.5
+    max_padj: 0.05
+    min_contrasts: 2
+    min_set_coverage: 0.40
+  C_method_disagreement:
+    discordant_padj: 0.50
+    base_mean_quantile: 0.75
+  D_composition_vs_expression:
+    requires: composition.tsv
+    skip_gracefully_if_absent: true
+    paired_on: subject_id
+  E_subject_heterogeneity:
+    n_variable_genes: 500
+    requires_real_subjects: true
+weights: {A: 1.0, B: 0.8, C: 0.6, D: 1.0, E: 0.9}
+max_rows: 20          # hard cap; values above 20 are clamped and the clamp reported
+reading_max_words: 40
+
+gate:
+  id: observation_harvest
+  cost: medium_low
+  estimate_tokens: 12000
+  what_it_does: "Sweeps the whole result set for findings outside the question you asked -
+    unexplained variance components, reproducible fold changes in no pathway, method
+    disagreements, cell types whose abundance and transcriptome move opposite ways, and
+    subject-level heterogeneity bigger than the condition effect."
+  good_for: "Catching the result that changes the question, before the dataset is shelved."
+  worth_it_when:
+    - rule: unexplained_variance > 0.05
+      because: "Structure with real variance and no design factor behind it is the single
+        most productive kind of unexplained observation."
+    - rule: n_groups > 1
+      because: "More than one cell type means composition and expression can disagree."
+    - rule: n_subjects >= 6
+      because: "Enough subjects for within-condition heterogeneity to be measurable."
+  skip_when:
+    - rule: n_sig_total < 25
+      because: "Too little signal for any sweep to rank."
+    - rule: n_samples < 8 and n_groups == 1
+      because: "One group and a small design: nothing to harvest that the main report missed."

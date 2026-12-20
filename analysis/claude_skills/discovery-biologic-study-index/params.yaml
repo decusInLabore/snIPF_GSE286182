@@ -1,0 +1,28 @@
+# discovery-biologic-study-index - configuration. Ungated: no gate: block.
+db:
+  profile: biologic_ro          # ~/.my.cnf section; no credentials in this repo
+  host: biologic.crick.ac.uk
+  schema: biologic
+  read_only: true
+index:
+  tables:
+    study: discovery_study_index
+    contrast: discovery_contrast_index
+  write_db: false               # true only in the publication hook
+  index_version: "0.1.0"
+thresholds:
+  padj_cut: 0.05                # used when the project recorded none
+  lfc_cut: 1.0
+ontology:
+  ols_base: https://www.ebi.ac.uk/ols4/api/search
+  resolve: {tissue: uberon, disease: mondo, trait: efo}
+  exact_first: true
+  accept_fuzzy: false           # a wrong UBERON term is worse than none
+  cache: ols_cache.json
+scope:
+  include_unpublished: false    # needs the owning lab's recorded opt-in
+  since_year: 2015
+hpc:
+  backfill_as_slurm_job: true
+  partition: ncpu
+  time: "02:00:00"

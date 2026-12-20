@@ -1,0 +1,7 @@
+.quarto/
+_freeze/
+*_files/
+__pycache__/
+
+/.quarto/
+**/*.quarto_ipynb

@@ -1,0 +1,75 @@
+# discovery-perturbation-sandbox - propagation, the validation gate and the cost gate.
+propagation:
+  method: personalised_pagerank_signed
+  alpha: 0.6                        # fixed before validation; recorded in the manifest
+  max_path_length: 3
+  edge_weight_from: statistic
+  seed_values: {removal: -1, activation: 1}
+  symmetric_removal_activation: false
+ground_truth:
+  order: [design_arm, published_cached, heldout_split]
+  design_arm_from: "study.yaml: perturbation_kind, perturbed_node"
+  published_cache: <shared_reference_folder>/perturbation_truth/
+  heldout_split: leave_one_contrast_out
+  leave_one_out_rebuild: true       # the perturbation's own evidence is removed from the graph
+  min_truth_genes: 200
+scoring:
+  metrics: [auroc, spearman_rho, precision_at_100]
+  padj_cut: 0.05
+  baselines:
+    regulon_only: true
+    degree_matched_random_seed: 200
+    edge_shuffled_graph: 200
+validation_gate:                    # enforced in code; no override flag exists
+  require_auroc: 0.60
+  require_beat_regulon_baseline: true
+  require_null_p_below: 0.05
+  nulls: [degree_matched, shuffled]
+  on_fail:
+    write_predictions: false
+    write_validation: true
+    write_statement: "The mechanism graph could not predict a perturbation it has in hand."
+    exit_code: 0
+prediction:
+  nodes: analyst_named_or_top_degree
+  top_degree_n: 10
+  max_nodes: 20
+  genes_reported_per_node: 100
+  carry_validation_in_row: true
+  truth_transferable_flag: true     # cross-cell-type or cross-species truth is weak truth
+tiering:
+  all_outputs: inferred             # a validated in-silico prediction is still in silico
+  therapeutic_claims: forbidden
+hpc:
+  nulls_as_slurm_job: true
+  max_nodes_interactive: 100
+  partition: ncpu
+  time: "00:30:00"
+
+gate:
+  id: perturbation_sandbox
+  cost: low
+  estimate_tokens: 6000
+  what_it_does: "Scores your mechanism graph against a perturbation you already have - a
+    knockout or agonist arm, a published perturbation of the same system, or a held-out
+    contrast - and, only if it passes, predicts what removing or activating other nodes would
+    do, with the validation score beside every prediction."
+  good_for: "Finding out whether the graph is good enough to act on. A failing score is the
+    useful half of the result: it names the edges that need revising before anyone designs an
+    experiment around them."
+  cheaper_alternative: "validate_sandbox.py alone, which runs the scoring and writes no
+    predictions, at about a third of the cost."
+  worth_it_when:
+    - rule: perturbation_kind != 'none'
+      because: "There is an intervention in the design to validate against."
+    - rule: mechanism_graph_exists == true
+      because: "Without the graph there is nothing to propagate on."
+    - rule: n_contrasts >= 3
+      because: "Enough contrasts for a held-out split if no intervention arm exists."
+  skip_when:
+    - rule: mechanism_graph_exists == false
+      because: "Run discovery-mechanism-model first."
+    - rule: n_truth_sets == 0
+      because: "No ground truth of any kind, so no prediction could ever be reported."
+    - rule: n_sig_total < 100
+      because: "Too few responding genes for AUROC to be meaningful."

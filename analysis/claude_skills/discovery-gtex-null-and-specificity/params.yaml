@@ -1,0 +1,71 @@
+# discovery-gtex-null-and-specificity - configuration. Ungated: no gate: block.
+release:
+  version: v10
+  reference_dir: <shared_reference_folder>/gtex
+  files:
+    median_tpm: GTEx_Analysis_v10_RNASeQCv2.4.2_gene_median_tpm.gct.gz
+    gene_reads: GTEx_Analysis_v10_RNASeQCv2.4.2_gene_reads.gct.gz
+    sample_attributes: GTEx_Analysis_v10_Annotations_SampleAttributesDS.txt
+    subject_phenotypes: GTEx_Analysis_v10_Annotations_SubjectPhenotypesDS.txt
+  open_access_only: true           # no protected-access genotype data, ever
+api:
+  base: https://gtexportal.org/api/v2
+  median_expression: /expression/medianGeneExpression
+  page_size: 250
+  rate_limit_per_s: 5
+  retries: 4
+  user_agent: "crick-babs-discovery-toolkit/0.1 (generic client)"
+  send_only: [gencode_ids, gene_symbols, tissue_site_detail_ids]
+tissue_mapping:
+  table: resources/uberon_to_gtex.tsv
+  on_unmapped: skip_tests_b_c_and_note      # never guess a tissue
+signature:
+  symbol_field: human_symbol
+  padj_cut: 0.05
+  lfc_cut: 1.0
+  max_genes: 500
+test_a_specificity:
+  transform: log2_tpm_plus_1
+  index: tau
+  min_median_tpm_any_tissue: 1.0
+  null_sets: 1000
+  match_on: [mean_expr_decile, gene_length_decile]
+  verdict_if_frac_above_null_q: 0.99
+test_b_covariation:
+  min_reads: 6
+  min_donor_fraction: 0.20
+  normalisation: tmm_log2cpm
+  per_gene_transform: inverse_normal
+  remove_pcs: 15                   # GTEx eQTL convention
+  keep_unadjusted_rho: true
+  method: spearman
+  bootstrap: 1000
+  null_pairs: 1000
+  match_on: [expr_decile, mean_pairwise_r]
+  multiple_testing: BH
+  q_cut: 0.05
+  min_donors: 70
+  verdicts:
+    supported: "co-varies across healthy donors"
+    not_supported: "does not co-vary in healthy tissue; may still be condition-specific"
+    underpowered: "too few donors in this tissue to test"
+test_c_sex_age:
+  model: "score ~ SEX + AGE + DTHHRDY + SMTSISCH + SMRIN"
+  age_as: ordinal_decade_bracket
+  report: [beta_sd, ci_lo, ci_hi, p]
+  compare_to_condition_effect: true
+reporting:
+  limits_in_body: true             # never a footnote
+  forbidden_phrasings:             # check_report.py greps the chapter for these
+    - "disease-specific in GTEx"
+    - "GTEx confirms the disease"
+    - "validated in patients"
+tiering:
+  all_outputs: inferred
+hpc:
+  fetch_as_slurm_job: true
+  adjust_as_slurm_job: true
+  partition: ncpu
+  cpus: 8
+  mem: "64G"
+  time: "02:00:00"

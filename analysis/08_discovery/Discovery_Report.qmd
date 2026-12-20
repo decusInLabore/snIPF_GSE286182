@@ -1,0 +1,86 @@
+---
+title: "Discovery report: snRNA-seq of microCT-graded IPF lung cores (GSE286182)"
+subtitle: "Reference-enriched discovery run on the geosketch pilot: proposals for the scientist to judge, not results"
+date: today
+---
+
+::: {.callout-important title="How to read this book"}
+This book is built from the `discovery-*` skill modules, which the bracket skill `discovery-main-create-discovery-report` orders.
+It asks what the finished analysis books (01 to 03) show beyond the IPF vs Control questions they were written for.
+
+* Every statement carries a tier. **Measured** statements are counts and statistics read from the tables. **Proposed**
+  statements are explanations and tests. No proposed statement has been tested.
+* The data basis is the **geosketch pilot** (50,000 of 488,392 nuclei) with patient-level pseudobulk (9 IPF and 10 Control subjects).
+* Choosing which proposed tests are worth running is **the scientist's decision**. Nothing here is a recommendation to run an experiment.
+:::
+
+## Key observations (measured)
+
+1. **A shared "up in IPF" programme in unrelated cell types.** Fibroblast collagens (COL1A2, COL3A1), airway-secretory
+   genes (SCGB3A1, BPIFB1, MUC5B), plasma-cell immunoglobulins (IGHG1-4) and mitochondrial transcripts are significantly
+   up in 8 to 14 of the 16 cell types in the contract each, including T cells, macrophages and capillary endothelium. Category
+   resonance against the bioLOGIC archive points the same way: the T-cell list resembles plasma-cell markers, and the
+   capillary lists resemble fibroblast markers. The DGE book summed the raw `counts` layer, not `decontX_counts`.
+   [Chapter 2](02_observations.htm), [chapter 3](03_biologic.htm).
+2. **How much a cell type changes tracks how many nuclei it has.** The number of DE genes per cell type follows the
+   nuclei count (Spearman 0.80). Core-level tests give 2 to 9 times more DE genes than the patient-level primary test.
+   [Chapter 2](02_observations.htm).
+3. **ATII replicates best against the independent scRNA-seq cohort.** Against project 578 (GSE136831 and others), ATII
+   has the highest agreement (gene logFC rho 0.38, pathway NES rho 0.59, 108 replicated genes). Its up-list resonates
+   with polykeratin and transitional cluster markers from another lab. [Chapter 4](04_crosscohort.htm).
+4. **Shared losses.** HHIP (down in 11 cell types, 0 of 7 replicated in 578), NECAB1 and SLC39A8.
+   [Chapter 5](05_hypothesis_board.htm).
+
+The [hypothesis board](05_hypothesis_board.htm) gives rival explanations for each observation and one discriminating
+check per explanation. Most of these checks can be run on existing data, for example re-running the pseudobulk on
+`decontX_counts`.
+
+## Run record
+
+| stage | module | status | output |
+|---|---|---|---|
+| 0 | bracket, set-up | run | `analysis/08_discovery`, Slurm through `slurm/job_template.sh` |
+| 1 | `discovery-adaptor-scrnaseq` | run | contract folder `workdir/08_discovery/discovery/input` |
+| 2 | `discovery-contract` | run, **PASS** after two adaptor fixes | [chapter 1](01_contract.htm) |
+| 3 | `discovery-cost-gate` | answered by the analyst: reference-enriched profile | this table |
+| 4 | `discovery-scientist-memory` | not run | [chapter 6](06_not_run_and_ledger.htm) |
+| 5 | `discovery-observation-harvest` | run, cheap pass, no analyst keep/dismiss round yet | [chapter 2](02_observations.htm) |
+| 6 | `discovery-biologic-study-index`, `-category-resonance` | run (read-only bioLOGIC queries, IPF project 94 + all lab categories) | [chapter 3](03_biologic.htm) |
+| 6 | `discovery-biologic-signature-store` | not run (no store table exists; writing one is out of scope) | [chapter 6](06_not_run_and_ledger.htm) |
+| 7 | cross-cohort null (project 578) | run | [chapter 4](04_crosscohort.htm) |
+| 7 | `discovery-gtex-null-and-specificity`, `-cellxgene-context`, `-gwas-catalog-lookup` | not run (UK Biobank sets in bioLOGIC used as an in-house proxy) | [chapter 3](03_biologic.htm), [chapter 6](06_not_run_and_ledger.htm) |
+| 8 | `discovery-hypothesis-board` | run | [chapter 5](05_hypothesis_board.htm) |
+| 8 | `discovery-transformative-potential` | not run | [chapter 6](06_not_run_and_ledger.htm) |
+| 9 | `discovery-mechanism-model`, `-perturbation-sandbox` | not run | [chapter 6](06_not_run_and_ledger.htm) |
+| 10 | `discovery-discriminating-test-design` | proposals only, on the board | [chapter 5](05_hypothesis_board.htm) |
+| 11 | `discovery-abandoned-path-ledger` | run | [chapter 6](06_not_run_and_ledger.htm) |
+| 12 | `discovery-evidence-tier`, `discovery-report-book` | tiers written inline; this book | |
+
+## Process
+
+```{mermaid}
+flowchart LR
+  A[03_dge_analysis<br/>pseudobulk tables] --> B[adaptor + contract]
+  B --> C[observation harvest]
+  B --> D[bioLOGIC study index<br/>+ category resonance]
+  B --> E[cross-cohort check<br/>project 578]
+  C --> F[hypothesis board]
+  D --> F
+  E --> F
+  F --> G[proposed tests<br/>analyst decides]
+  F --> H[abandoned-path ledger]
+```
+
+## Adaptations to this project
+
+* The modules were copied from project 684, where they had already been changed from Claude Science compute to **Slurm on NEMO**.
+  Every computation here ran as a Slurm job through `slurm/job_template.sh`. Scripts are in `08_discovery/py/` and `08_discovery/R/`.
+* bioLOGIC was queried **read-only** (analyst consent 2026-12-20, all IPF entries). Nothing was written to the
+  database, and the book is not on the website.
+* This book is the first draft of a discovery report. It does not yet have a Jupyter notebook per chapter or an nf-metro process map; a Mermaid
+  diagram stands in for the process map. Tables are static HTML with TSV downloads.
+
+## Reference
+
+van der Schaar, M. *How I'm using AI to help biologists reinvent discovery.* Nature **660**, 643-645 (2026). This is the
+framing cited by the skill modules, and this book does not evaluate it.

@@ -1,0 +1,83 @@
+# _quarto.yml - project 632 (GSE286182), book 08_discovery, geosketch pilot.
+# Skills: discovery-main-create-discovery-report (bracket), discovery-report-book, general-html-report-style.
+# Reference-enriched run (analyst decision 2026-12-20): stages 1-2, 5, 6, cross-cohort part of 7, 8 (board), 10
+# (proposed tests), 11 (ledger). Not run: scientist memory, GTEx / CELLxGENE / GWAS Catalog, transformative
+# potential, mechanism model, perturbation sandbox. Separate book; not on the bioLOGIC website.
+project:
+  type: website
+  output-dir: ../../../../html_local/analysis/08_discovery
+  render:
+    - Discovery_Report.qmd
+    - 01_contract.qmd
+    - 02_observations.qmd
+    - 03_biologic.qmd
+    - 04_crosscohort.qmd
+    - 05_hypothesis_board.qmd
+    - 06_not_run_and_ledger.qmd
+
+metadata-files:
+  - ../report_authors.yml
+
+format:
+  html:
+    theme: [default, snipf632.theme.scss]
+    css: snipf632.report.style.css
+    embed-resources: true
+    code-fold: true
+    code-summary: "Show code"
+    code-tools: false
+    highlight-style: arrow
+    code-line-numbers: true
+    code-copy: true
+    toc: true
+    toc-depth: 5
+    toc-title: Contents
+    toc-location: left
+    number-sections: false
+    output-ext: html
+    include-before-body: _mode_banner.html
+
+jupyter: snipf632_venv_310
+
+execute:
+  echo: true
+  warning: false
+  freeze: auto
+
+website:
+  title: "snRNA-seq of IPF lung cores (GSE286182): discovery report, geosketch pilot"
+  favicon: logo.ico
+  search: false
+  page-footer:
+    left: "Computational Biology analysis: Stefan Boeing ([stefan.boeing@crick.ac.uk](mailto:stefan.boeing@crick.ac.uk)) · Code: [decusInLabore/snIPF_GSE286182](https://github.com/decusInLabore/snIPF_GSE286182){target=\"_blank\"}"
+    right: "The Francis Crick Institute · Project 632 snRNA-seq IPF (GSE286182) · discovery report"
+  sidebar:
+    style: docked
+    collapse-level: 99
+    logo: crick_logo.png
+    search: false
+    contents:
+      - section: "Overview"
+        contents:
+          - file: Discovery_Report.qmd
+            text: "Main page and run record"
+      - section: "Inputs"
+        contents:
+          - file: 01_contract.qmd
+            text: "Adaptor and contract"
+      - section: "Looking inward and sideways"
+        contents:
+          - file: 02_observations.qmd
+            text: "Observation harvest"
+          - file: 03_biologic.qmd
+            text: "bioLOGIC: study index and category resonance"
+          - file: 04_crosscohort.qmd
+            text: "Cross-cohort check (project 578)"
+      - section: "Explaining"
+        contents:
+          - file: 05_hypothesis_board.qmd
+            text: "Hypothesis board and proposed tests"
+      - section: "Gaps"
+        contents:
+          - file: 06_not_run_and_ledger.qmd
+            text: "Modules not run and abandoned paths"

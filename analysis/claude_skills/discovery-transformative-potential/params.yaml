@@ -1,0 +1,53 @@
+# discovery-transformative-potential - caps, evidence rules and the cost gate.
+selection:
+  max_hypotheses: 2          # hard cap
+  requires_explicit_request: true
+  source: hypothesis_board.yaml
+consequence_classes:
+  reinterpret:
+    max_candidates: 6
+    requires: "quote states the finding itself, and the shared system is named"
+  other_systems:
+    max_candidates: 6
+    requires: "quote shows the same molecular players; a shared pathway name is not enough"
+  contradicts:
+    max_candidates: 6
+    requires: "quote states the assumption as established, in a review-grade source"
+retrieval:
+  sources: [europepmc, pubmed]
+  max_records_total: 40
+  cache_dir: workdir/litcache
+  send_only: [gene_symbols, ontology_terms, public_accession]   # never project identifiers
+verification:
+  mode: verbatim_string_match
+  normalise: whitespace_only
+  on_mismatch: drop                 # never correct, never paraphrase into a quote
+  forbid_read: [not_accessed]
+output:
+  max_words_per_hypothesis: 250
+  score: none                       # by design: no novelty, impact or rank score
+
+gate:
+  id: transformative_potential
+  cost: very_high
+  estimate_tokens: 60000
+  what_it_does: "Traces, for each named hypothesis, what else in the field would have to be
+    revised if it were true - which published findings would read differently, which other
+    systems the mechanism predicts, which standard assumption it breaks - with the paper
+    behind every statement, quoted verbatim and verified."
+  good_for: "Deciding which of several explanations is worth a grant or a year of work -
+    which is a different question from which is most surprising."
+  cheaper_alternative: "--abstracts-only, roughly a quarter of the cost, recorded as a
+    weaker run."
+  worth_it_when:
+    - rule: hypotheses_with_unresolved_rivals >= 2
+      because: "There is a real choice to inform."
+    - rule: disease_terms >= 1
+      because: "A disease term means a literature large enough to trace consequences through."
+    - rule: n_sig_total >= 200
+      because: "Enough signal for the hypotheses to be mechanistic rather than descriptive."
+  skip_when:
+    - rule: n_sig_total < 50
+      because: "Too little signal to build a hypothesis on."
+    - rule: disease_terms == 0 and trait_terms == 0
+      because: "No disease or trait context to trace consequences through."

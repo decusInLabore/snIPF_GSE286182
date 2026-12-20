@@ -1,0 +1,73 @@
+---
+title: "Observation harvest"
+format:
+  html:
+    output-ext: htm
+---
+
+```{python}
+import sys; sys.path.insert(0, "."); from _disc import *
+import numpy as np
+from scipy import stats
+```
+
+`discovery-observation-harvest` looks for patterns that no contrast was written for. This is the cheap pass: it
+counts and ranks, but it does no scoring or clustering. The analyst's keep / explain / dismiss round is still to come. Every number
+here is **measured**. The explanations are on the [hypothesis board](05_hypothesis_board.htm).
+
+## O1. DE burden follows nuclei count
+
+```{python}
+o1 = rd("obs1_de_burden.tsv")
+rho, p = stats.spearmanr(o1.cells_total, o1.n_DE_padj05)
+fig, ax = plt.subplots(figsize=(5, 3.6))
+ax.scatter(o1.cells_total, o1.n_DE_padj05, color=CRICK["blue"], s=22)
+for _, r in o1.iterrows():
+    ax.annotate(r.celltype, (r.cells_total, r.n_DE_padj05), fontsize=6, xytext=(3, 2), textcoords="offset points")
+ax.set_xlabel("nuclei in the contrast (IPF + Control, geosketch)"); ax.set_ylabel("DE genes (padj < 0.05)")
+ax.set_title(f"Spearman rho = {rho:.2f}, p = {p:.1g}", fontsize=9)
+figure(fig, "Figure 2.1", "Number of DE genes per cell type against the number of nuclei tested; each point is a cell type")
+```
+
+## O2. Genes that move in many unrelated cell types
+
+```{python}
+o2 = rd("obs2_recurrent_genes.tsv")
+table(o2[o2.n_celltypes >= 5], "Table 2.1",
+      "Genes significant (padj < 0.05, |log2FC| >= 0.5) in at least 5 cell types, with direction counts. Cell types are listed in the last column.", n=30)
+```
+
+```{python}
+con = pd.read_csv(INP / "contrasts.tsv", sep="\t", usecols=["group", "symbol", "logFC", "padj"])
+top = o2[o2.n_celltypes >= 8].symbol.tolist()
+m = con[con.symbol.isin(top)].pivot_table(index="symbol", columns="group", values="logFC").reindex(top)
+s = con[con.symbol.isin(top)].pivot_table(index="symbol", columns="group", values="padj").reindex(top)
+fig, ax = plt.subplots(figsize=(7, 0.22 * len(top) + 1.5))
+im = ax.imshow(m.clip(-4, 4), cmap="RdBu_r", vmin=-4, vmax=4, aspect="auto")
+ax.set_xticks(range(m.shape[1]), m.columns, rotation=90, fontsize=7); ax.set_yticks(range(len(top)), top, fontsize=7)
+yy, xx = np.where(s.values < 0.05); ax.scatter(xx, yy, s=4, color="black")
+fig.colorbar(im, ax=ax, shrink=0.5, label="log2FC IPF vs Control (clipped at ±4)")
+figure(fig, "Figure 2.2", "log2 fold change of the genes significant in at least 8 cell types, per cell type; dot = padj < 0.05")
+```
+
+## O3. Large movers that are private to one cell type
+
+```{python}
+table(rd("obs3_private_movers.tsv"), "Table 2.2",
+      "Top 5 per cell type, by absolute log2FC, of the genes significant in exactly one cell type.", n=40)
+```
+
+## O4. Composition along the microCT fibrosis score
+
+```{python}
+o4 = rd("obs4_composition_trends.tsv")
+table(o4[["celltype", "lineage", "measure", "mean_pct", "spearman_vs_fibrosis_score", "FDR_cluster_robust", "direction_with_fibrosis"]],
+      "Table 2.3", "Cell types whose share changes with the per-core fibrosis score (FDR < 0.05, cluster-robust by subject), from book 02_fibrosis_progression.", n=25)
+```
+
+## O5. Pseudo-replication: core vs patient level
+
+```{python}
+table(rd("obs5_patient_vs_core.tsv"), "Table 2.4",
+      "DE genes at patient level (primary) and at core level (sensitivity), with logFC agreement. core_over_patient > 1 is the expected inflation from 2-3 cores per subject.", n=30)
+```

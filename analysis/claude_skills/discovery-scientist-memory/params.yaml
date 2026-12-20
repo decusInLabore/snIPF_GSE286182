@@ -1,0 +1,51 @@
+# discovery-scientist-memory - configuration. Ungated: no gate: block. Recurring cost, kept small.
+record:
+  path: memory/<scientist_id>/memory.yaml
+  log: memory/<scientist_id>/memory_log.jsonl      # append-only
+  consent: memory/<scientist_id>/consent.yaml      # written at init, before any entry
+  sections: [recurring_questions, discarded_explanations, unresolved_observations, preferences]
+  max_entries_per_section: 50
+  max_chars_per_entry: 200
+  annual_review: true
+  close_not_delete: true
+sections:
+  recurring_questions:
+    fields: [question, first_asked, projects, status]
+    status_values: [open, partly_answered, answered]
+  discarded_explanations:
+    fields: [explanation, discarded_on, their_reason, said_by, projects, would_revisit_if]
+    their_reason_required: true          # the scientist's own words, verbatim
+    paraphrase_allowed: false
+  unresolved_observations:
+    fields: [observation, project_id, dataset, contrast_id, group, figure, seen_on, still_open]
+  preferences:
+    fields: [trusted_readouts, distrusted_readouts, effect_size_worth_following, preferred_controls]
+    infer_from_behaviour: false          # recorded only from statements
+matching:
+  method: ontology_and_symbol_overlap    # no embeddings, no free-text similarity model
+  terms: [uberon, mondo, efo, cell_type, gene_symbol, perturbation_kind]
+  expand: children_one_level
+  expand_upward: false
+  rank_by: term_specificity
+  max_surfaced: 5
+  evidence_for_match: [same_genes_padj, same_group_signal, mechanism_edge_connects]
+  padj_cut: 0.05
+  output_as: question                    # never a conclusion
+writing:
+  add_requires_scientist_statement: true
+  attribution_required: [said_by, date]
+  end_of_project_review_diff: true       # the scientist sees the diff before it is written
+tiering:
+  surfaced_entries: proposed
+  match_claims: proposed
+governance:
+  default_visibility: [owner, babs_analyst]
+  cross_lab_requires_optin: per_entry
+  unpublished_sharing: forbidden_without_owning_lab_optin
+  credit_arrangement_in: consent.yaml
+  owner_can_export: true
+  owner_can_delete: true                 # record and log together
+  render_in_report: only_entries_agreed
+network:
+  access: none                           # nothing leaves the machine
+  include_in_external_queries: never

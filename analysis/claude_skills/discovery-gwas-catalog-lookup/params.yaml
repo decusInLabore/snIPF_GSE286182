@@ -1,0 +1,42 @@
+# discovery-gwas-catalog-lookup - configuration. Ungated: no gate: block.
+api:
+  base: https://www.ebi.ac.uk/gwas/rest/api
+  endpoints:
+    associations: /efoTraits/{efo_id}/associations
+    studies: /studies/search/findByEfoTrait?efoTrait={efo_id}
+    snps: /singleNucleotidePolymorphisms/{rsid}
+  page_size: 500
+  rate_limit_per_s: 5
+  retries: 4
+  backoff: exponential
+  user_agent: "crick-babs-discovery-toolkit/0.1 (generic client)"
+  send_only: [gene_symbols, efo_ids]     # never project, lab or sample metadata
+cache:
+  dir: cache
+  reuse: true
+  record_release_in: manifest.json
+traits:
+  source: study.yaml                     # EFO terms already resolved by the adaptor
+  expand: children_one_level             # never upward: a parent widens the question silently
+  max_assoc_per_trait: 20000
+query_set:
+  padj_cut: 0.05
+  lfc_cut: 1.0
+  symbol_field: human_symbol
+significance:
+  genome_wide: 5e-8
+  show_subthreshold_down_to: 1e-5        # shown, never counted as support
+enrichment:
+  test: fisher_exact
+  background: matched_null               # reported result
+  match_on: [base_mean_decile, gene_length_decile, gene_density_1mb_decile]
+  n_null_sets: 1000
+  also_report_genome_background: true    # labelled uncorrected, for contrast
+out_of_scope:
+  - heritability_partitioning
+  - ldsc
+  - fine_mapping
+  - colocalisation
+  - twas
+  - mendelian_randomisation
+  - polygenic_scores

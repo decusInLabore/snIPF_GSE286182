@@ -1,0 +1,151 @@
+# discovery-hypothesis-board, project 632 (SNIPF632), geosketch pilot, written 2026-12-20.
+# Every explanation is a PROPOSAL (tier: proposed) for the scientist to judge. Supports point to work/ tables.
+# Tests marked runnable_on: existing_data were NOT run: choosing which to run is the analyst's decision (stage 10).
+- hypothesis_id: H01
+  result:
+    text: >-
+      Fibroblast (COL1A2, COL3A1, COL1A1), airway-secretory (SCGB3A1, BPIFB1, MUC5B), plasma-cell (IGHG1-4, IGLC2) and
+      mitochondrial transcripts are 'up in IPF' in 8-14 unrelated cell types each, including T cells, macrophages and
+      capillary endothelium.
+    supports: [obs2_recurrent_genes.tsv, category_resonance_hits.tsv]
+  explanations:
+    - id: H01.a
+      status: favoured
+      tier: proposed
+      text: >-
+        Ambient / cross-nucleus RNA. IPF cores contain more fibroblasts, secretory cells and IGHG plasma cells
+        (composition trends, obs4), so the ambient pool shifts with disease and every cell type's pseudobulk inherits
+        it. The 03_dge_analysis pseudobulk sums the raw 'counts' layer, not 'decontX_counts'.
+      predicts:
+        check: >-
+          Re-run the patient-level pseudobulk on layer 'decontX_counts': the shared genes should lose most of their
+          signal in non-producer cell types (T, Mac, VE_*), while staying in their producer types.
+        runnable_on: existing_data
+        looked_at: false
+    - id: H01.b
+      status: alive
+      tier: proposed
+      text: >-
+        Doublets / heterotypic nuclei pairs that survived doublet removal and are more frequent in fibrotic tissue.
+      predicts:
+        check: >-
+          Per-nucleus score of the shared gene set vs scDblFinder score and nCount; a doublet explanation predicts a
+          bimodal, high-UMI subpopulation, ambient predicts a uniform low-level shift.
+        runnable_on: existing_data
+        looked_at: false
+    - id: H01.c
+      status: weakened
+      tier: proposed
+      text: >-
+        Genuine induction (e.g. collagen expression by endothelial / immune cells in fibrotic niches).
+      predicts:
+        check: >-
+          Spatial / in-situ: COL1A2 RNA in CD3+ or PECAM1+ cells of IPF sections. Weakened because plasma-cell
+          immunoglobulins in T cells and capillaries are biologically implausible as induction.
+        runnable_on: new_experiment
+        looked_at: false
+  cannot_settle:
+    - kind: platform
+      text: >-
+        The same genes are also up in the 578 scRNA-seq cohort (SCGB3A1 replicated in 7/12 pairs, COL3A1 7/9);
+        dissociation scRNA-seq has its own ambient soup, so cross-cohort agreement does not rule out H01.a.
+      tier: measured
+      source: {file: work/crosscohort_578_genes.tsv}
+
+- hypothesis_id: H02
+  result:
+    text: >-
+      The number of DE genes per cell type tracks the number of nuclei (Spearman 0.80, p = 2e-4), and core-level
+      tests give 2-9x more DE genes than patient-level tests while logFC agrees (rho > 0.92).
+    supports: [obs1_de_burden.tsv, obs5_patient_vs_core.tsv]
+  explanations:
+    - id: H02.a
+      status: favoured
+      tier: proposed
+      text: >-
+        Power, not biology, orders the cell types by 'how much they change'. The geosketch (50k of 488k nuclei)
+        limits the rarer types; the core-level excess is pseudo-replication (2-3 cores per subject).
+      predicts:
+        check: >-
+          Full-object run: DE counts of rare types (Pericyte, SMC, LymphEndo, Basal) should rise more than those of
+          ATII / Fibroblast_Alveolar; ranking by effect size (median |logFC| of a fixed gene set) should be stable.
+        runnable_on: existing_data
+        looked_at: false
+    - id: H02.b
+      status: alive
+      tier: proposed
+      text: >-
+        Alveolar fibroblasts, ATII and capillaries are genuinely the most transcriptionally remodelled compartments.
+      predicts:
+        check: >-
+          Down-sample every cell type to the same nuclei per patient and re-test; H02.b predicts the order survives.
+        runnable_on: existing_data
+        looked_at: false
+
+- hypothesis_id: H03
+  result:
+    text: >-
+      ATII 'up in IPF' genes resonate with polykeratin / transitional cluster markers from another lab
+      (ptl486 Polykeratin_2; resonance 2.7) and ATII replicates best across cohorts (rho 0.38, NES rho 0.59,
+      108 replicated genes).
+    supports: [category_resonance_hits.tsv, crosscohort_578_celltype.tsv, crosscohort_578_pathways.tsv]
+  explanations:
+    - id: H03.a
+      status: favoured
+      tier: proposed
+      text: >-
+        Part of the 'ATII' label carries a transitional (KRT8/KRT17-high, aberrant-basaloid-like) programme in IPF
+        cores; the shift is a state change within ATII.
+      predicts:
+        check: >-
+          Score ATII nuclei for the polykeratin set; H03.a predicts a continuous shift along fibrosis grade within
+          each IPF patient (02_fibrosis_progression ordering), not a separate cluster.
+        runnable_on: existing_data
+        looked_at: false
+    - id: H03.b
+      status: alive
+      tier: proposed
+      text: >-
+        Mis-assignment of AlvIntermediate / AberrantBasaloid nuclei (skipped as separate contrasts: no control
+        nuclei) into ATII in IPF cores.
+      predicts:
+        check: >-
+          Re-test ATII after removing nuclei with transitional score above the 75th percentile of control ATII; H03.b
+          predicts the polykeratin resonance disappears.
+        runnable_on: existing_data
+        looked_at: false
+
+- hypothesis_id: H04
+  result:
+    text: >-
+      HHIP is down in 11 cell types, NECAB1 in 8, SLC39A8 in 9; HHIP is not replicated in any of 7 578 pairs.
+    supports: [obs2_recurrent_genes.tsv, crosscohort_578_genes.tsv]
+  explanations:
+    - id: H04.a
+      status: favoured
+      tier: proposed
+      text: >-
+        The mirror image of H01.a: transcripts of a shrinking compartment (alveolar fibroblasts / alveolar niche,
+        obs4) leave the ambient pool.
+      predicts:
+        check: same decontX re-run as H01.a; shared 'down' genes should vanish outside their producer types.
+        runnable_on: existing_data
+        looked_at: false
+    - id: H04.b
+      status: alive
+      tier: proposed
+      text: >-
+        Nuclear-specific signal (long, intron-rich genes captured by snRNA-seq but not by scRNA-seq), which would
+        explain the lack of replication in 578.
+      predicts:
+        check: >-
+          Compare gene length of 632-only vs replicated genes (Ensembl annotation); H04.b predicts 632-only genes
+          are longer.
+        runnable_on: existing_data
+        looked_at: false
+  cannot_settle:
+    - kind: prior_knowledge
+      text: >-
+        HHIP is an established lung-function / COPD GWAS locus; whether its loss here is cell-intrinsic cannot be
+        settled from pseudobulk.
+      tier: proposed

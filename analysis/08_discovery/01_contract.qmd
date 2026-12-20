@@ -1,0 +1,44 @@
+---
+title: "Adaptor and contract"
+format:
+  html:
+    output-ext: htm
+---
+
+```{python}
+import json, yaml, sys; sys.path.insert(0, "."); from _disc import *
+```
+
+`discovery-adaptor-scrnaseq` turns the finished pseudobulk DGE of book `03_dge_analysis` into the discovery
+contract. `discovery-contract` checks it before any analysis module runs.
+
+## What the adaptor read and wrote
+
+* **Group column:** `clusterName`, the 47 manuscript cell types.
+* **Contrasts:** IPF vs Control per cell type, at patient level (glmGamPoi quasi-likelihood F test).
+* **Signed statistic:** sign(logFC) × √F.
+* **Subject:** `meta_Subject`, prefixed with S. There are 2 to 3 cores per subject.
+* **Ontology terms:** tissue UBERON:0002048 (lung); disease and trait MONDO:0008345 / EFO:0000768 (IPF). These were set by
+  hand, not through an OLS lookup.
+
+```{python}
+st = yaml.safe_load((INP / "study.yaml").read_text())
+man = json.loads((INP / "manifest.json").read_text())
+table(pd.DataFrame(st["contrasts"]), "Table 1.1",
+      "Contrasts in the contract: one IPF vs Control contrast per cell type that passed both upstream and adaptor filters.", n=20)
+display(HTML("<p><b>Manifest notes.</b></p><ul>" + "".join(f"<li>{html.escape(n)}</li>" for n in man["notes"]) + "</ul>"))
+```
+
+## Contract check
+
+The first two runs failed. In each case the fix went into the adaptor, as the contract skill requires:
+
+1. `study.yaml` lacked `title` and `gene_id_type`.
+2. `Fibroblast_Adventitial` (5 vs 5 subjects) had only 1,487 tested genes. The contract needs a full ranked list of at
+   least 5,000 genes. The adaptor now excludes contrasts below that threshold and records them in the manifest.
+   That removes **11 of the 27** upstream contrasts. Most are small immune and stromal types on the geosketch, so
+   **16 contrasts** go forward.
+
+```{python}
+print((RUN / "contract_check.txt").read_text())
+```

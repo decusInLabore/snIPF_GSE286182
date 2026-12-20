@@ -1,0 +1,47 @@
+# discovery-hypothesis-board - caps, rival families, limit checks and the cost gate.
+selection:
+  max_results: 5            # headline results only
+  headline_from: [study.yaml:headline_contrasts, top_n_sig, harvest_verdict_keep]
+  min_sig_per_result: 25
+explanations:
+  min_rivals: 2
+  max_rivals: 3             # hard cap
+  max_words: 35
+  families:                 # two rivals from the same family are collapsed
+    - mixture_or_composition
+    - technical_or_ambient_artefact
+    - confounded_covariate
+    - reversed_causation
+    - shared_upstream_cause
+  require_predicts_check: true
+limits:                     # computed in code, tier measured
+  power:       {alpha: 0.05, target_power: 0.80, unit: subject_id}
+  confounding: {component_factor_r2_threshold: 0.5}
+  ambient:     {applies_when: "assay == sn_rnaseq"}
+  pseudobulk_heterogeneity: {from: harvest_sweep_E}
+  causation:   {from: "study.yaml:design"}
+revision:
+  append_only: true
+  statuses: [favoured, alive, weakened]
+
+gate:
+  id: hypothesis_board
+  cost: high
+  estimate_tokens: 18000
+  what_it_does: "For each headline result, writes the favoured explanation plus at least two
+    rivals the same data would produce, what each rival predicts that nobody has looked at
+    yet, and - computed, not guessed - what this dataset cannot settle."
+  good_for: "Stopping the first explanation from becoming the only one, and knowing before
+    the next experiment which question the current data genuinely cannot answer."
+  worth_it_when:
+    - rule: n_sig_total >= 50
+      because: "Enough signal for rival explanations to make different predictions."
+    - rule: n_design_factors >= 2
+      because: "More than one factor means confounding is a live rival, not a formality."
+    - rule: observations_kept >= 1
+      because: "A kept unexplained observation needs explanations before it can be followed."
+  skip_when:
+    - rule: n_sig_total < 50
+      because: "Too little to explain; the limits-only run is enough."
+    - rule: n_subjects < 4
+      because: "Power is the only honest statement the board could make; run --limits-only."

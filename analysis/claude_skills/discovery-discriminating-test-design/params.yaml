@@ -1,0 +1,56 @@
+# discovery-discriminating-test-design - tier ladder, discrimination rule and the cost gate.
+pairs:
+  statuses_eligible: [favoured, alive]
+  skip_if_either: weakened
+  max_pairs: 6
+tiers:                        # walked in order; stop at the first tier that discriminates
+  1_existing_data:
+    forms: [unfitted_contrast, subset_retest, interaction_term, group_restricted_retest]
+    emit: slurm_ready_steps
+    execute: false
+    check_confounding_before_proposing: true
+  2_public_data:
+    sources: [GEO, ArrayExpress]
+    reuses: [bulkRNAseq-prep-GEO-download, bulkRNAseq-prep-create-design-file-from-GEO]
+    requires_analyst_confirmation: true
+    must_name_sample_characteristic_columns: true
+  3_other_crick_dataset:
+    source: discovery-biologic-signature-store
+    reads_other_project_data: false     # names study, contrast and a contact point only
+  4_new_experiment:
+    power:
+      dispersion_from: this_dataset     # never a textbook value
+      unit: subject_id                  # never cells
+      target_power: 0.80
+      alpha: 0.05
+    requires: [design, discriminating_comparison, materials, scale, changes_direction_if]
+discrimination:
+  axes: [sign_of_effect, presence_of_effect, which_group_carries_it, ordering_of_two_effects]
+  drop_when: predictions_agree_on_all_axes
+  dropped_to: dropped_tests.tsv
+ranking: [tier, cost_within_tier, n_pairs_resolved_desc]
+
+gate:
+  id: discriminating_test_design
+  cost: medium_high
+  estimate_tokens: 30000
+  what_it_does: "For every pair of explanations that still both fit, finds the cheapest
+    observation that cannot fit both - first something already in this dataset, then public
+    data, then another Crick dataset, and only then a new experiment with a power calculation
+    from your own dispersion."
+  good_for: "Spending the next experiment on the question that is actually open, and often
+    on finding that the answer is already in the data you have."
+  cheaper_alternative: "--tier1-only, which proposes only tests runnable on this dataset."
+  worth_it_when:
+    - rule: live_rival_pairs >= 1
+      because: "There is a disagreement a test could settle."
+    - rule: n_design_factors >= 2
+      because: "An interaction or a group-restricted re-test is likely to be available free."
+    - rule: n_subjects >= 6
+      because: "A tier-1 subset or re-test still has power after the subset."
+  skip_when:
+    - rule: live_rival_pairs == 0
+      because: "Nothing to discriminate; build or revise the hypothesis board first."
+    - rule: n_subjects < 4
+      because: "Every tier-1 test would be underpowered; only a tier-4 proposal is honest,
+        and that needs a board first."

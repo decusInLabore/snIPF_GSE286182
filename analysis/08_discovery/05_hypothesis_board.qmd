@@ -1,0 +1,41 @@
+---
+title: "Hypothesis board and proposed tests"
+format:
+  html:
+    output-ext: htm
+---
+
+```{python}
+import sys, yaml; sys.path.insert(0, "."); from _disc import *
+board = yaml.safe_load(open("hypothesis_board.yaml"))
+```
+
+`discovery-hypothesis-board` keeps several explanations alive for each observation. Each explanation comes with one check that
+would tell the rivals apart (`discovery-discriminating-test-design`). **All explanations are proposals.** None of the checks has been
+run (`looked_at: false`). Deciding which are worth pursuing is the scientist's decision. The board's source is
+`08_discovery/hypothesis_board.yaml`.
+
+```{python}
+#| output: asis
+for h in board:
+    print(f"\n## {h['hypothesis_id']}\n\n**Observation (measured).** {h['result']['text']}\n")
+    print(f"*Support:* {', '.join('`' + s + '`' for s in h['result']['supports'])}\n")
+    for e in h["explanations"]:
+        p = e["predicts"]
+        print(f"* **{e['id']}** ({e['status']}, {e['tier']}). {e['text'].strip()}  \n"
+              f"  *Check ({p['runnable_on'].replace('_', ' ')}):* {p['check'].strip()}\n")
+    for c in h.get("cannot_settle", []):
+        print(f"> **Cannot settle here ({c['kind']}, {c['tier']}).** {c['text'].strip()}\n")
+```
+
+## Proposed tests, grouped by cost
+
+| check | settles | needs |
+|---|---|---|
+| Re-run patient-level pseudobulk on `decontX_counts` | H01.a vs H01.c, H04.a | existing object, one Slurm job |
+| Shared-set score vs doublet score and nCount per nucleus | H01.a vs H01.b | existing object |
+| Polykeratin score within ATII along fibrosis grade | H03.a vs H03.b | existing object + 02_fibrosis_progression ordering |
+| Equal-nuclei down-sampling per patient | H02.a vs H02.b | existing object |
+| Gene length of 632-only vs replicated genes | H04.b | Ensembl annotation |
+| Full-object run (already planned) | H02.a | approved full run |
+| COL1A2 RNA in CD3+ / PECAM1+ cells in situ | H01.c | new experiment |

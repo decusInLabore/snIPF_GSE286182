@@ -1,0 +1,44 @@
+---
+title: "Cross-cohort check against project 578"
+format:
+  html:
+    output-ext: htm
+---
+
+```{python}
+import sys; sys.path.insert(0, "."); from _disc import *
+```
+
+Project 578 is the bioLOGIC experiment `IPF`: an integrated re-analysis of three dissociated **scRNA-seq** IPF
+cohorts (GSE136831, GSE135893, GSE128033), with the full object and patient-level pseudobulk. It is independent of
+GSE286182 in donors, platform (whole cell vs nucleus) and tissue handling. Here it acts as the
+null model for "does this replicate anywhere else?". The 578 tables were read from disk and were not modified.
+
+Cell types were matched by hand. The match is marked `exact` when both projects use the same type and
+`approx` when 578 has only a parent or neighbouring type, for example `VE_CapAero` to `VE_Capillary_A`. That aerocyte
+mapping is an assumption.
+
+```{python}
+cc = rd("crosscohort_578_celltype.tsv")
+table(cc, "Table 4.1", "Agreement per matched cell type: Spearman of logFC over all shared genes, and how many 632 significant genes (padj < 0.05, |log2FC| >= 0.5) point the same way and are significant in 578.", n=20)
+fig, ax = plt.subplots(figsize=(5.5, 3.8))
+c = cc.sort_values("spearman_logFC_all")
+ax.barh(c.celltype_632, c.spearman_logFC_all, color=[CRICK["blue"] if m == "exact" else CRICK["grey"] for m in c.mapping])
+ax.set_xlabel("Spearman rho, log2FC 632 vs 578"); ax.tick_params(axis="y", labelsize=7)
+figure(fig, "Figure 4.1", "Gene-level agreement of IPF vs Control effects between the two cohorts per cell type; blue = exact match, grey = approximate")
+```
+
+```{python}
+table(rd("crosscohort_578_pathways.tsv"), "Table 4.2", "Pathway-level agreement (fgsea NES over shared pathways) and the strongest pathways significant in both with the same sign.", n=20)
+```
+
+**Reading (measured).** Agreement at the gene level is modest (median rho 0.23) and higher at the pathway level
+(NES rho up to 0.59 in ATII). Of the significant 632 genes, 70 to 94 % point the same way in 578. **EMT /
+extracellular-matrix** terms are shared in nearly every cell type in both cohorts, including T cells. Because
+dissociated scRNA-seq also carries ambient RNA, this agreement does not separate biology from ambient signal (H01).
+
+```{python}
+d = rd("crosscohort_578_discordant.tsv")
+table(d[["celltype_632", "symbol", "logFC", "padj", "logFC_578", "padj_578"]], "Table 4.3",
+      "Genes significant in 632 whose 578 effect points the other way: candidates for nucleus-specific signal or cohort differences (H04).", n=25)
+```

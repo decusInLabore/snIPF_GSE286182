@@ -1,0 +1,31 @@
+---
+title: "Modules not run and abandoned paths"
+format:
+  html:
+    output-ext: htm
+---
+
+The bracket skill asks that a module that was declined leaves a visible gap in the book. This chapter is that gap.
+
+## Modules not run
+
+| module | what it would do here | why not run |
+|---|---|---|
+| `discovery-scientist-memory` | read Brintha Selvarajah's record across projects (578, 632 and others) for prior IPF claims these data bear on | needs a separate conversation with the analyst before it is pointed at a scientist's record |
+| `discovery-biologic-signature-store` | store and query signed signatures across bioLOGIC | no store table exists; creating one writes to the database, which is out of scope |
+| `discovery-gtex-null-and-specificity` | test whether the shared genes are lung-specific or generic in GTEx | analyst chose the reference-enriched profile (no external APIs) |
+| `discovery-cellxgene-context` | place the cell-type lists against CELLxGENE lung atlases (HLCA) | as above; the HLCA-trained CellTypist model of book 01 partly covers this |
+| `discovery-gwas-catalog-lookup` | IPF / lung-function loci (for example MUC5B, TERT, DSP, HHIP) against the DE lists | as above; the bioLOGIC UK Biobank sets were used as a proxy (chapter 3) |
+| `discovery-transformative-potential` | rank board entries by how much they would change the field if true | premature until H01 (ambient) is settled: most entries depend on it |
+| `discovery-mechanism-model`, `discovery-perturbation-sandbox` | build a mechanism model and predict perturbations | needs a settled board; the sandbox refuses predictions it cannot validate |
+
+## Abandoned-path ledger
+
+| path | why set aside | could be revived if |
+|---|---|---|
+| 11 small contrasts (Fibroblast_Adventitial, Mast, SMC_Vascular, LymphEndo, cMonocyte, ncMonocyte, ILC, B / plasma types, VE_Venule-pb) | 1,487 to 4,951 tested genes on the geosketch; they fail the contract's full-ranked-list rule | the full-object run gives at least 5,000 tested genes |
+| 20 cell types skipped upstream (no control or IPF nuclei above the minimum, for example AberrantBasaloid, AlvIntermediate, Fibroblast_Fibrotic) | no contrast possible | a grade-based (Mild vs Advanced within IPF) contrast is designed |
+| 8,728 generic category hits | archive-wide base rate >= 0.25 | never as links; kept in Table 3.3 |
+| UK Biobank trait overlaps | driven by long genes (CNTN3, GRM7, KCNMA1); non-lung traits | a length-matched background is added |
+| Taking the shared "up" genes as biology | H01 favours ambient RNA; one test on existing data settles it | the decontX re-run keeps them |
+| Ontology lookup through OLS | terms set by hand (UBERON:0002048, MONDO:0008345) | external modules are run |
