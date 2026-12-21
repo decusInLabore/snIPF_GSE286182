@@ -8,10 +8,11 @@ schema:
   organism_ontology_term_id: NCBITaxon:9606
 
 objects:
-  # Only the final analysis objects may be converted. use_geosketch selects which one (geosketch first, full after approval).
-  use_geosketch: true
-  final_full: data/anndata/SNIPF632_full.h5ad
-  final_geosketch: data/anndata/SNIPF632_geosketch.h5ad
+  # Only the final analysis objects may be converted (geosketch first; full approved by the analyst 2026-12-21).
+  inputs:
+    geosketch: data/anndata/SNIPF632_geosketch.h5ad
+    full: data/anndata/SNIPF632_full.h5ad
+  default: geosketch
   output_dir: data/anndata                 # output = <input stem>.CELLxGENE.synced.h5ad
   manifest: data/anndata/h5ad_md5_manifest.tsv
   report_dir: workdir/cellxgene
@@ -20,7 +21,7 @@ matrices:
   raw_layer: counts              # GEO RNA counts (integers) -> raw.X
   normalized: X                  # log-normalised decontX counts -> X
   keep_layers: [decontX_counts]  # extra author layers kept (same cells / genes)
-  drop_layers: [counts, lognorm] # counts is raw.X; lognorm duplicates X
+  # not carried over: counts (it is raw.X), lognorm (duplicates X)
 
 genes:
   symbol_source: var_names        # GEO gene symbols (Seurat make.unique, '_' -> '-')
@@ -49,12 +50,15 @@ obs:
     map: {Control: "PATO:0000461", IPF: "MONDO:0800504"}
   development_stage:
     column: Age                                  # years -> HsapDv "<n>-year-old stage"
+    age_unit: years
   cell_type:
     column: clusterName
-    mapping_csv: scripts/snIPF_GSE286182/design/SNIPF632_cellxgene_celltype_to_CL.csv
+    mapping_csv: scripts/snIPF_GSE286182/design/SNIPF632_cellxgene_celltype_to_CL.csv   # APPROVED 2026-12-21
+    require_approved: true
 
 uns:
-  title_geosketch: "Single-nucleus RNA-seq of microCT-graded IPF and control lung cores (GSE286182), geosketch 50,000 nuclei"
-  title_full: "Single-nucleus RNA-seq of microCT-graded IPF and control lung cores (GSE286182), all nuclei"
+  title:
+    geosketch: "Single-nucleus RNA-seq of microCT-graded IPF and control lung cores (GSE286182), geosketch 50,000 nuclei"
+    full: "Single-nucleus RNA-seq of microCT-graded IPF and control lung cores (GSE286182), all nuclei"
   default_embedding: X_umap
   batch_condition: [sampleName]

@@ -2,8 +2,9 @@
 """Convert the final project AnnData object to a CELLxGENE-schema (7.1.0) AnnData object.
 
 Usage:
-    python cellxgene_convert.py --project-dir <project> --params <params.yaml> [--which geosketch|full]
-                                [--download-only] [--skip-validate]
+    python cellxgene_convert.py --project-dir <project> --params <params.yaml> [--which <object name>]
+                                [--download-only] [--skip-validate] [--output-dir <dir>]
+    --which names one entry of objects.inputs in the parameter file (default: objects.default).
     (or set CXG_PARAMS / CXG_PROJECT_DIR / CXG_WHICH as environment variables, e.g. from a Slurm job)
 
 The input object is read only and never modified. The output is written next to it as
@@ -32,8 +33,17 @@ import pandas as pd
 import scipy.sparse as sp
 import yaml
 
-GENCODE_URL = ("https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_{v}/"
-               "gencode.v{v}.primary_assembly.annotation.gtf.gz")
+# Organisms with a GENCODE symbol -> id route. Other organisms in the schema work with genes.id_column (Ensembl ids
+# already in var) and genes.legacy_gencode_releases: [].
+ORGANISMS = {
+    "NCBITaxon:9606": {"genes": "genes_homo_sapiens.csv.gz", "dev": "HsapDv", "prefix": "",
+                       "gtf": "https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_{v}/"
+                              "gencode.v{v}.primary_assembly.annotation.gtf.gz"},
+    "NCBITaxon:10090": {"genes": "genes_mus_musculus.csv.gz", "dev": "MmusDv", "prefix": "M",
+                        "gtf": "https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_mouse/release_M{v}/"
+                               "gencode.vM{v}.primary_assembly.annotation.gtf.gz"},
+}
+AGE_LABEL = {"years": "{n}-year-old stage", "months": "{n}-month-old stage", "weeks": "{n}-week-old stage"}
 
 # obs columns CELLxGENE Discover writes itself, or deprecated names: must not be in a submitted file
 OBS_RESERVED = {"assay", "cell_type", "development_stage", "disease", "self_reported_ethnicity", "sex", "tissue",
@@ -53,21 +63,22 @@ def log(msg: str) -> None:
 
 
 # ----------------------------------------------------------------------------- genes
-def schema_gene_table() -> pd.DataFrame:
-    """Human gene list pinned by the installed cellxgene-schema (GENCODE v48 for schema 7.x)."""
+def schema_gene_table(org: dict) -> pd.DataFrame:
+    """Gene list pinned by the installed cellxgene-schema (human: GENCODE v48 for schema 7.x)."""
     import cellxgene_schema
-    f = Path(cellxgene_schema.__file__).parent / "gencode_files" / "genes_homo_sapiens.csv.gz"
+    f = Path(cellxgene_schema.__file__).parent / "gencode_files" / org["genes"]
     return pd.read_csv(f, header=None, names=["gene_id", "gene_name", "gene_version", "gene_length", "gene_type"])
 
 
-def gencode_table(v: int, cache: Path) -> pd.DataFrame:
+def gencode_table(v: int, cache: Path, org: dict) -> pd.DataFrame:
     """gene_id (unversioned), gene_name, gene_type of a GENCODE release; downloaded once into the cache."""
+    v = f"{org['prefix']}{v}"
     out = cache / f"gencode_v{v}_genes.csv"
     if not out.exists():
         cache.mkdir(parents=True, exist_ok=True)
         log(f"download GENCODE v{v}")
         tmp = cache / f"gencode_v{v}.gtf.gz.part"
-        url = GENCODE_URL.format(v=v)
+        url = org["gtf"].format(v=str(v).lstrip("M"))
         for attempt in range(8):  # the EBI FTP refuses or truncates transfers now and then: resume with curl
             if shutil.which("curl"):
                 r = subprocess.run(["curl", "-sSfL", "-C", "-", "--retry", "3", "-o", str(tmp), url])
@@ -118,21 +129,26 @@ def seurat_unique_names(names: pd.Series) -> pd.Series:
     return pd.Series(out, index=names.index).str.replace("_", "-", regex=False)
 
 
-def map_symbols(symbols: pd.Index, releases: list[int], cache: Path) -> pd.DataFrame:
-    """Map symbols to Ensembl ids of the schema gene list. Older releases first (in the given order),
-    then unique current gene names. Returns one row per input symbol."""
-    target = schema_gene_table()
+def map_symbols(symbols: pd.Index, releases: list[int], cache: Path, org: dict,
+                ids_in: pd.Series | None = None) -> pd.DataFrame:
+    """Map genes to Ensembl ids of the schema gene list: author Ensembl ids first (if given), then symbols through
+    older GENCODE releases (in the given order), then unique current gene names. One row per input gene."""
+    target = schema_gene_table(org)
     valid = set(target.gene_id)
     sym = pd.Series(symbols, index=range(len(symbols)))
     res = pd.Series(pd.NA, index=sym.index, dtype=object)
     src = pd.Series("", index=sym.index)
+    if ids_in is not None:
+        ids = pd.Series(np.asarray(ids_in).astype(str), index=sym.index).str.replace(r"\.\d+$", "", regex=True)
+        ok = ids.isin(valid)
+        res[ok], src[ok] = ids[ok], "author_gene_id"
     for v in releases:
-        g = gencode_table(v, cache)
+        g = gencode_table(v, cache, org)
         lut = pd.Series(g.gene_id.values, index=seurat_unique_names(g.gene_name.reset_index(drop=True)).values)
         lut = lut[~lut.index.duplicated()]
         ids = sym.map(lut)
         ok = res.isna() & ids.isin(valid)
-        res[ok], src[ok] = ids[ok], f"GENCODE_v{v}"
+        res[ok], src[ok] = ids[ok], f"GENCODE_v{org['prefix']}{v}"
     uniq = target[~target.gene_name.duplicated(keep=False)].set_index("gene_name").gene_id
     ids = sym.map(uniq)
     ok = res.isna() & ids.notna()
@@ -166,18 +182,43 @@ def ontology_check(terms: dict[str, set[str]]) -> list[str]:
     return problems
 
 
-def hsapdv_for_age(ages: pd.Series) -> dict[str, str]:
+def devstage_for_age(ages: pd.Series, ontology: str, unit: str) -> dict[str, str]:
+    """Age values -> "<n>-<unit>-old stage" terms of HsapDv / MmusDv; 'unknown' where no such term exists."""
     from cellxgene_ontology_guide.ontology_parser import OntologyParser
     op = OntologyParser()
-    lut = {v["label"]: k for k, v in op.cxg_schema.ontology("HsapDv").items() if not v.get("deprecated")}
+    lut = {v["label"]: k for k, v in op.cxg_schema.ontology(ontology).items() if not v.get("deprecated")}
     out = {}
     for a in pd.unique(ages.astype(str)):
         try:
             n = int(float(a))
-            out[a] = lut.get(f"{n}-year-old stage", "unknown")
+            out[a] = lut.get(AGE_LABEL[unit].format(n=n), "unknown")
         except ValueError:
             out[a] = "unknown"
     return out
+
+
+def obs_term(adata, spec: dict, key: str) -> pd.Series:
+    """One obs ontology column from a spec: {constant: term} or {column: c, map: {value: term}}."""
+    if "constant" in spec:
+        return pd.Series(str(spec["constant"]), index=adata.obs_names)
+    src = adata.obs[spec["column"]].astype(str)
+    mp = {str(k): str(v) for k, v in spec["map"].items()}
+    miss = sorted(set(src) - set(mp))
+    if miss:
+        raise SystemExit(f"{key}: no ontology term for {miss}")
+    return src.map(mp)
+
+
+def input_objects(P: dict) -> tuple[dict, str]:
+    """objects.inputs {name: path} + objects.default; the older final_full / final_geosketch keys still work."""
+    o = P["objects"]
+    inputs = dict(o.get("inputs") or {})
+    for name in ("full", "geosketch"):
+        if o.get(f"final_{name}"):
+            inputs.setdefault(name, o[f"final_{name}"])
+    default = o.get("default") or ("geosketch" if o.get("use_geosketch", True) and "geosketch" in inputs
+                                   else next(iter(inputs)))
+    return inputs, default
 
 
 def prune_uns(d):
@@ -213,7 +254,9 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--project-dir", default=os.environ.get("CXG_PROJECT_DIR"))
     ap.add_argument("--params", default=os.environ.get("CXG_PARAMS"))
-    ap.add_argument("--which", choices=["geosketch", "full"], default=os.environ.get("CXG_WHICH"))
+    ap.add_argument("--which", default=os.environ.get("CXG_WHICH"), help="name in objects.inputs")
+    ap.add_argument("--output-dir", default=os.environ.get("CXG_OUTPUT_DIR"),
+                    help="override objects.output_dir (test runs); no manifest row is written then")
     ap.add_argument("--download-only", action="store_true", help="only fill the GENCODE cache (needs internet)")
     ap.add_argument("--skip-validate", action="store_true")
     a = ap.parse_args()
@@ -221,17 +264,31 @@ def main() -> int:
     P = yaml.safe_load(open(a.params if os.path.isabs(a.params) else proj / a.params))
     rp = lambda x: Path(x) if os.path.isabs(x) else proj / x  # noqa: E731
 
+    org_id = P["schema"]["organism_ontology_term_id"]
+    org = ORGANISMS.get(org_id)
+    releases = [int(v) for v in P["genes"].get("legacy_gencode_releases") or []]
+    if org is None:
+        if releases or not P["genes"].get("id_column"):
+            raise SystemExit(f"{org_id}: no GENCODE route; set genes.id_column and legacy_gencode_releases: []")
+        org = {"genes": None, "dev": None, "prefix": ""}
     cache = rp(P["genes"]["gencode_cache"])
     if a.download_only:
-        for v in P["genes"]["legacy_gencode_releases"]:
-            gencode_table(int(v), cache)
+        for v in releases:
+            gencode_table(v, cache, org)
         log("GENCODE cache ready")
         return 0
 
-    which = a.which or ("geosketch" if P["objects"].get("use_geosketch", True) else "full")
-    inp = rp(P["objects"]["final_geosketch" if which == "geosketch" else "final_full"])
-    out = rp(P["objects"]["output_dir"]) / f"{inp.stem}.CELLxGENE.synced.h5ad"
-    rdir = rp(P["objects"]["report_dir"])
+    inputs, default = input_objects(P)
+    which = a.which or default
+    if which not in inputs:
+        raise SystemExit(f"--which {which}: not in objects.inputs {sorted(inputs)} (only the final objects are converted)")
+    inp = rp(inputs[which])
+    out_dir = rp(a.output_dir) if a.output_dir else rp(P["objects"]["output_dir"])
+    out_dir.mkdir(parents=True, exist_ok=True)
+    out = out_dir / f"{inp.stem}.CELLxGENE.synced.h5ad"
+    if out.resolve() == inp.resolve():
+        raise SystemExit("output would overwrite the input")
+    rdir = out_dir / "reports" if a.output_dir else rp(P["objects"]["report_dir"])  # test runs keep reports apart
     rdir.mkdir(parents=True, exist_ok=True)
     report: dict = {"input": str(inp), "output": str(out), "which": which, "schema": P["schema"],
                     "started": dt.datetime.now().isoformat(timespec="seconds")}
@@ -243,12 +300,25 @@ def main() -> int:
 
     # ---- genes ------------------------------------------------------------
     M = P["matrices"]
-    raw = to_csr32(adata.layers[M["raw_layer"]])
+    if M["raw_layer"] == "raw":  # counts in adata.raw: align to var_names
+        rv = pd.Index(adata.raw.var_names)
+        miss = adata.var_names.difference(rv)
+        if len(miss):
+            raise SystemExit(f"adata.raw lacks {len(miss)} genes of var_names, e.g. {list(miss[:5])}")
+        raw = to_csr32(adata.raw.X[:, rv.get_indexer(adata.var_names)])
+    elif M["raw_layer"] == "X":
+        raw = to_csr32(adata.X)
+    else:
+        raw = to_csr32(adata.layers[M["raw_layer"]])
     if not np.allclose(raw.data, np.round(raw.data)) or (raw.data < 0).any():
         raise SystemExit(f"layer {M['raw_layer']} is not raw integer counts")
     X = to_csr32(adata.X if M["normalized"] == "X" else adata.layers[M["normalized"]])
 
-    gm = map_symbols(adata.var_names, [int(v) for v in P["genes"]["legacy_gencode_releases"]], cache)
+    G = P["genes"]
+    sym = adata.var_names if G.get("symbol_source", "var_names") == "var_names" else adata.var[G["symbol_source"]]
+    idc = G.get("id_column")
+    gm = map_symbols(pd.Index(np.asarray(sym).astype(str)), releases, cache, org,
+                     adata.var[idc] if idc else None)
     gm["raw_total_counts"] = np.asarray(raw.sum(0)).ravel()
     mapped = gm[gm.gene_id.notna()].copy()
     mapped = mapped.sort_values("raw_total_counts", ascending=False)
@@ -297,19 +367,23 @@ def main() -> int:
         if k == "experimental_condition_ontology_term_id" and str(v) == "na":
             continue  # schema 7.1: the column MUST NOT be present when every value is "na"
         obs[k] =bool(v) if k == "is_primary_data" else pd.Categorical([str(v)] * obs.shape[0])
+    if org_id != "NCBITaxon:9606" and str(obs.get("self_reported_ethnicity_ontology_term_id", pd.Series(["na"])).iloc[0]) != "na":
+        log("non-human organism: self_reported_ethnicity_ontology_term_id set to 'na' (schema rule)")
+        obs["self_reported_ethnicity_ontology_term_id"] = pd.Categorical(["na"] * obs.shape[0])
     d = O["donor_id"]
     obs["donor_id"] = pd.Categorical(d.get("prefix", "") + adata.obs[d["column"]].astype(str))
     for key, col in (("sex", "sex_ontology_term_id"), ("disease", "disease_ontology_term_id")):
-        src = adata.obs[O[key]["column"]].astype(str)
-        mp = O[key]["map"]
-        miss = sorted(set(src) - set(mp))
-        if miss:
-            raise SystemExit(f"{key}: no ontology term for {miss}")
-        obs[col] = pd.Categorical(src.map(mp))
-    ages = adata.obs[O["development_stage"]["column"]].astype(str)
-    hs = hsapdv_for_age(ages)
-    obs["development_stage_ontology_term_id"] = pd.Categorical(ages.map(hs))
-    report["development_stage"] = hs
+        obs[col] = pd.Categorical(obs_term(adata, O[key], key))
+    ds = O["development_stage"]
+    if "constant" in ds or "map" in ds:
+        obs["development_stage_ontology_term_id"] = pd.Categorical(obs_term(adata, ds, "development_stage"))
+    else:  # age column -> "<n>-<unit>-old stage"
+        if not org.get("dev"):
+            raise SystemExit("development_stage: give constant or column + map for this organism")
+        ages = adata.obs[ds["column"]].astype(str)
+        hs = devstage_for_age(ages, org["dev"], ds.get("age_unit", "years"))
+        obs["development_stage_ontology_term_id"] = pd.Categorical(ages.map(hs))
+        report["development_stage"] = hs
     ct = pd.read_csv(rp(O["cell_type"]["mapping_csv"]))
     lut = dict(zip(ct.author_label, ct.cell_type_ontology_term_id))
     src = adata.obs[O["cell_type"]["column"]].astype(str)
@@ -318,6 +392,10 @@ def main() -> int:
         raise SystemExit(f"cell_type: no CL term for {miss} - add them to {O['cell_type']['mapping_csv']}")
     obs["cell_type_ontology_term_id"] = pd.Categorical(src.map(lut))
     report["cell_type_review_status"] = ct.review_status.value_counts().to_dict()
+    used = ct[ct.author_label.isin(set(src))]
+    if O["cell_type"].get("require_approved", False) and (used.review_status != "APPROVED").any():
+        raise SystemExit("cell_type: require_approved is set but these labels are not APPROVED: "
+                         f"{used.author_label[used.review_status != 'APPROVED'].tolist()}")
     probs = ontology_check({c: set(obs[c].astype(str)) for c in obs.columns if c.endswith("_ontology_term_id")})
     report["ontology_problems"] = probs
     if probs:
@@ -350,7 +428,10 @@ def main() -> int:
         else:
             uns[k] = v.astype(object)
     uns = prune_uns(uns)
-    uns["title"] = U["title_geosketch"] if which == "geosketch" else U["title_full"]
+    title = U.get("title", U.get(f"title_{which}"))
+    uns["title"] = title.get(which) if isinstance(title, dict) else title
+    if not uns["title"]:
+        raise SystemExit(f"uns.title: no title for object '{which}'")
     uns["organism_ontology_term_id"] = P["schema"]["organism_ontology_term_id"]
     if U.get("default_embedding") in obsm:
         uns["default_embedding"] = U["default_embedding"]
@@ -385,11 +466,14 @@ def main() -> int:
         log(f"validation exit code {r.returncode}")
     valid = report.get("validation", {}).get("exit_code")
     status = "valid" if valid == 0 else ("not_validated" if valid is None else "INVALID")
-    with open(rp(P["objects"]["manifest"]), "a") as fh:  # one row per written file, with its validation status
-        fh.write("\t".join([dt.datetime.now().isoformat(timespec="seconds"), out.name, md5,
-                            str(out.stat().st_size), str(new.n_obs), str(new.n_vars),
-                            "claude_skills/sc-main-convert-anndata-object-to-CELLxGENE-andata-object",
-                            f"cellxgene_{which}_{status}"]) + "\n")
+    report["status"] = status
+    manifest = P["objects"].get("manifest")
+    if manifest and not a.output_dir:
+        with open(rp(manifest), "a") as fh:  # one row per written file, with its validation status
+            fh.write("\t".join([dt.datetime.now().isoformat(timespec="seconds"), out.name, md5,
+                                str(out.stat().st_size), str(new.n_obs), str(new.n_vars),
+                                "claude_skills/sc-main-convert-anndata-object-to-CELLxGENE-andata-object",
+                                f"cellxgene_{which}_{status}"]) + "\n")
     report["finished"] = dt.datetime.now().isoformat(timespec="seconds")
     (rdir / f"{out.stem}.conversion_report.json").write_text(json.dumps(report, indent=2, default=str))
     return 0 if report.get("validation", {}).get("exit_code", 0) == 0 else 1

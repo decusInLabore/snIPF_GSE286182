@@ -1,0 +1,64 @@
+# Worked example (validated 2026-12-21): human lung snRNA-seq, 10x 3' v3.1, GEO GSE286182, 50k geosketch + 488k full object.
+# Read by analysis/claude_skills/sc-main-convert-anndata-object-to-CELLxGENE-andata-object/scripts/cellxgene_convert.py
+# Paths are relative to the project folder unless absolute.
+
+schema:
+  version: "7.1.0"                       # CELLxGENE schema (github.com/chanzuckerberg/single-cell-curation/schema/7.1.0)
+  validator: "cellxgene-schema==7.1.2"   # installed in envs/snipf632_venv_310
+  organism_ontology_term_id: NCBITaxon:9606
+
+objects:
+  # Only the final analysis objects may be converted (geosketch first; full approved by the analyst 2026-12-21).
+  inputs:
+    geosketch: data/anndata/SNIPF632_geosketch.h5ad
+    full: data/anndata/SNIPF632_full.h5ad
+  default: geosketch
+  output_dir: data/anndata                 # output = <input stem>.CELLxGENE.synced.h5ad
+  manifest: data/anndata/h5ad_md5_manifest.tsv
+  report_dir: workdir/cellxgene
+
+matrices:
+  raw_layer: counts              # GEO RNA counts (integers) -> raw.X
+  normalized: X                  # log-normalised decontX counts -> X
+  keep_layers: [decontX_counts]  # extra author layers kept (same cells / genes)
+  # not carried over: counts (it is raw.X), lognorm (duplicates X)
+
+genes:
+  symbol_source: var_names        # GEO gene symbols (Seurat make.unique, '_' -> '-')
+  # older GENCODE releases tried in order to recover the Ensembl id of each symbol; ids kept only if present in the
+  # schema's pinned human gene list (GENCODE v48, shipped with cellxgene-schema)
+  legacy_gencode_releases: [36, 32, 39, 38]
+  gencode_cache: workdir/cellxgene/reference
+  duplicate_policy: keep_highest_counts   # two old symbols -> one current id: keep the symbol with more raw counts
+
+obs:
+  constants:
+    assay_ontology_term_id: "EFO:0022980"       # 10x 3' v3.1
+    suspension_type: nucleus
+    tissue_ontology_term_id: "UBERON:0002048"   # lung (explant cores; UBERON:0008946 lung parenchyma is an alternative)
+    tissue_type: tissue
+    self_reported_ethnicity_ontology_term_id: unknown   # not reported in GEO
+    is_primary_data: true                       # no CELLxGENE collection holds GSE286182 (checked 2026-12-20)
+  donor_id:
+    column: Subject.ID
+    prefix: "GSE286182_"
+  sex:
+    column: Sex
+    map: {female: "PATO:0000383", male: "PATO:0000384"}
+  disease:
+    column: Disease.Ident
+    map: {Control: "PATO:0000461", IPF: "MONDO:0800504"}
+  development_stage:
+    column: Age                                  # years -> HsapDv "<n>-year-old stage"
+    age_unit: years
+  cell_type:
+    column: clusterName
+    mapping_csv: scripts/snIPF_GSE286182/design/SNIPF632_cellxgene_celltype_to_CL.csv   # APPROVED 2026-12-21
+    require_approved: true
+
+uns:
+  title:
+    geosketch: "Single-nucleus RNA-seq of microCT-graded IPF and control lung cores (GSE286182), geosketch 50,000 nuclei"
+    full: "Single-nucleus RNA-seq of microCT-graded IPF and control lung cores (GSE286182), all nuclei"
+  default_embedding: X_umap
+  batch_condition: [sampleName]

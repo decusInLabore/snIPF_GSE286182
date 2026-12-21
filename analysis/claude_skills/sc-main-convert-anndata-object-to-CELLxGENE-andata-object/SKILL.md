@@ -1,9 +1,9 @@
 ---
 name: sc-main-convert-anndata-object-to-CELLxGENE-andata-object
-description: "Self-contained, transferable recipe to convert the FINAL AnnData object of a single-cell / single-nuclei RNA-seq analysis (and only that object) into a CELLxGENE Discover schema 7.1.0 AnnData object (github.com/chanzuckerberg/single-cell-curation): gene symbols -> pinned GENCODE v48 Ensembl ids via older GENCODE releases, raw integer counts in raw.X, normalised X, feature_is_filtered, required obs *_ontology_term_id columns (assay EFO, suspension_type, tissue UBERON, tissue_type, disease MONDO/PATO, sex PATO, development stage HsapDv from age, self-reported ethnicity, donor_id, cell type CL from a reviewed author-label -> CL table, is_primary_data), schema-safe uns/obsm/colours, removal of Discover-reserved fields; writes <input stem>.CELLxGENE.synced.h5ad + md5 + manifest row and runs cellxgene-schema validate. Bundles converter, parameter template, CL-mapping template and pinned requirements."
+description: "Self-contained, transferable recipe to convert the FINAL AnnData object of a single-cell / single-nuclei RNA-seq analysis (and only that object) into a CELLxGENE Discover schema 7.1.0 AnnData object (github.com/chanzuckerberg/single-cell-curation): gene symbols -> pinned GENCODE v48 Ensembl ids via older GENCODE releases, raw integer counts in raw.X, normalised X, feature_is_filtered, required obs *_ontology_term_id columns (assay EFO, suspension_type, tissue UBERON, tissue_type, disease MONDO/PATO, sex PATO, development stage HsapDv from age, self-reported ethnicity, donor_id, cell type CL from a reviewed author-label -> CL table, is_primary_data), schema-safe uns/obsm/colours, removal of Discover-reserved fields; writes <input stem>.CELLxGENE.synced.h5ad + md5 + manifest row and runs cellxgene-schema validate. Human and mouse via GENCODE (other schema organisms with Ensembl ids in var). Bundles converter, CL-table draft/check/search helper, parameter template, stand-alone Slurm template, a validated worked example and pinned requirements; port to a new project by filling one yaml and one CSV."
 license: MIT
 metadata:
-  version: "1.0.0"
+  version: "1.1.0"
   author: Stefan Boeing, PhD
   email: stefan.boeing@crick.ac.uk
   organization: The Francis Crick Institute
@@ -87,9 +87,12 @@ to take the final analysis AnnData object of a project, adapt a copy of it to th
 
 | file | content |
 |---|---|
-| `scripts/cellxgene_convert.py` | the converter (CLI / env-var driven; `--download-only` fills the GENCODE cache) |
+| `scripts/cellxgene_convert.py` | the converter (CLI / env-var driven; `--download-only` fills the GENCODE cache; `--output-dir` for test runs) |
+| `scripts/celltype_to_cl.py` | `draft` the CL table from an obs column, `check` it against the pinned CL release, `search` CL |
 | `params.yaml` | parameter template (all keys, with comments) |
 | `templates/celltype_to_CL.template.csv` | author label -> CL table layout (with `review_status`) |
+| `templates/slurm_cellxgene_convert.sh` | stand-alone Slurm wrapper (no project preamble needed) |
+| `examples/` | validated worked example: human lung snRNA-seq parameter file + approved CL table |
 | `requirements.md` | pinned versions, installation, compute |
 | `README.md` | short human guide |
 
@@ -107,6 +110,22 @@ decision supported by the module (draft + review), not automated. Upload to CELL
 | Parameter file | `.yaml` | sections `schema`, `objects`, `matrices`, `genes`, `obs`, `uns` | `params.yaml` |
 | Cell type -> CL table | `.csv` | `author_label`, `cell_type_ontology_term_id`, `cl_label`, `rationale`, `review_status` | `templates/celltype_to_CL.template.csv` |
 
+## Porting to a new project (checklist)
+
+1. Copy the skill folder into the new project's skill folder; nothing in it points to another project.
+2. Install the validator into the project venv (`requirements.md`) and record it in the lock file.
+3. `cp params.yaml <repo>/design/<ID>.cellxgene.yaml`; fill every `<...>`. Decide per object:
+   - where the integer counts are (`raw_layer`: a layer, `raw` or `X`) and what is normalised (`normalized`);
+   - gene identifiers: `id_column` if var already holds Ensembl ids (10x `gene_ids`), otherwise symbols plus the
+     alignment-era `legacy_gencode_releases` (Cell Ranger reference -> GENCODE release, noted in the template);
+   - for each of sex / disease / development_stage: `{constant: term}` or `{column, map}` (age column + `age_unit`).
+4. `python scripts/celltype_to_cl.py draft --h5ad <final object> --column <cell type column> --out <repo>/design/<ID>_cellxgene_celltype_to_CL.csv`;
+   fill the empty rows (`celltype_to_cl.py search <words>`), give the table to the analyst, who sets `APPROVED`;
+   `celltype_to_cl.py check --table ... --h5ad ... --column ...` must exit 0. Keep `require_approved: true`.
+5. `--download-only` on a node with internet (GENCODE cache), then copy `templates/slurm_cellxgene_convert.sh` and run it
+   for the sketch / default object; full object only after analyst approval.
+6. Fix until the validator log says `is_valid=True`; report as in Example Output.
+
 ## Workflow
 
 1. **Plan + confirm** with the analyst (object, schema version, constants, `is_primary_data`, title).
@@ -115,8 +134,7 @@ decision supported by the module (draft + review), not automated. Upload to CELL
 3. **Fill the parameter file** (copy `params.yaml` to the project `design/` folder). Check GEO / paper for assay chemistry,
    tissue, ancestry; is the dataset already on CELLxGENE (`https://api.cellxgene.cziscience.com/curation/v1/collections`)?
    If yes, `is_primary_data: false`.
-4. **Draft the cell type -> CL table** (one row per author label): search CL with
-   `OntologyParser().cxg_schema.ontology("CL")`, prefer the most accurate non-obsolete term, never `CL:0000255/0000257/0000548`,
+4. **Draft the cell type -> CL table** (one row per author label): `scripts/celltype_to_cl.py draft`, then `search`; prefer the most accurate non-obsolete term, never `CL:0000255/0000257/0000548`,
    note states without a CL term in `rationale`. Set `review_status: DRAFT`; the analyst changes it to `APPROVED`.
 5. **Fill the GENCODE cache** on a node with internet: `cellxgene_convert.py --download-only`.
 6. **Convert + validate** as a batch job (sketch first, full object after approval):
@@ -131,14 +149,21 @@ decision supported by the module (draft + review), not automated. Upload to CELL
 python scripts/cellxgene_convert.py --project-dir $PROJECT --params design/ID.cellxgene.yaml --download-only
 # convert + validate (batch job)
 python scripts/cellxgene_convert.py --project-dir $PROJECT --params design/ID.cellxgene.yaml --which geosketch
-# environment-variable form used by Slurm wrappers: CXG_PROJECT_DIR, CXG_PARAMS, CXG_WHICH
+# test run into another folder (no manifest row, reports under <dir>/reports)
+python scripts/cellxgene_convert.py --project-dir $PROJECT --params design/ID.cellxgene.yaml --which geosketch --output-dir workdir/cellxgene/test
+# CL table helper
+python scripts/celltype_to_cl.py draft --h5ad data/anndata/ID_geosketch.h5ad --column clusterName --out design/ID_cellxgene_celltype_to_CL.csv
+python scripts/celltype_to_cl.py check --table design/ID_cellxgene_celltype_to_CL.csv --h5ad data/anndata/ID_geosketch.h5ad --column clusterName
+python scripts/celltype_to_cl.py search alveolar macrophage
+# environment-variable form used by Slurm wrappers: CXG_PROJECT_DIR, CXG_PARAMS, CXG_WHICH, CXG_OUTPUT_DIR
 cellxgene-schema validate data/anndata/ID_geosketch.CELLxGENE.synced.h5ad   # re-validate by hand
 ```
 
 ## Demo
 
-Project 632 worked example (below): the 50,000-nuclei geosketch of GSE286182 converted with
-`design/SNIPF632.cellxgene.yaml` and `design/SNIPF632_cellxgene_celltype_to_CL.csv`.
+`examples/example_human_snRNAseq.cellxgene.yaml` + `examples/example_human_lung_celltype_to_CL.csv`: GEO GSE286182
+(human lung, 10x 3' v3.1 snRNA-seq); both the 50,000-nuclei sketch and the 488,392-nuclei full object pass
+`cellxgene-schema validate` 7.1.2. Its paths are those of the original project: adapt them.
 
 ## Algorithm / Methodology
 
@@ -152,7 +177,7 @@ Project 632 worked example (below): the 50,000-nuclei geosketch of GSE286182 con
 - **Matrices.** UMI data: `raw.X` = de-duplicated integer counts (float32, CSR), every cell >= 1 non-zero, no two
   identical cells; `X` = normalised values; same cells and genes in every layer.
 - **Ontologies.** Terms must be valid in the ontology releases pinned by the schema; `cellxgene-ontology-guide`
-  (pinned by the validator) carries them offline. Development stage for adult humans: HsapDv `<n>-year-old stage`.
+  (pinned by the validator) carries them offline. Development stage from an age column: HsapDv (human) / MmusDv (mouse) `<n>-<year|month|week>-old stage`.
 - **Reserved fields.** Curators must not write `assay`, `cell_type`, `development_stage`, `disease`,
   `self_reported_ethnicity`, `sex`, `tissue`, `organism`, `observation_joinid`, `perturbation_types` in `obs`,
   `feature_*` (except `feature_is_filtered`) in `var`, or `schema_version`, `schema_reference`, `citation`, `organism`,
@@ -168,7 +193,7 @@ Project 632 worked example (below): the 50,000-nuclei geosketch of GSE286182 con
 
 ```text
 genes: input 41115, kept 40275, unmapped 760, duplicate_dropped 80, raw counts kept 99.67 %
-cell types: 47 author labels -> 45 CL terms (review_status DRAFT 47)
+cell types: 47 author labels -> 45 CL terms (review_status APPROVED 47)
 validation: cellxgene-schema validate exit 0 -> data/anndata/<id>_geosketch.CELLxGENE.synced.h5ad
 ```
 
@@ -217,7 +242,8 @@ Compute nodes may lack internet, so fill the cache first (`--download-only`).
 ## Safety
 
 - Read-only input; atomic write of the output (`.part` + rename); md5 + manifest row.
-- The CL mapping ships as `DRAFT`; do not submit to CELLxGENE until the analyst has approved it.
+- The CL mapping ships as `DRAFT`; with `require_approved: true` the converter refuses to run until every used label is
+  `APPROVED` by the analyst.
 - No personal identifiers: `donor_id` must be a study code (e.g. GEO subject id), never a name or hospital number.
 - `is_primary_data` must be `False` if the cells are already in CELLxGENE.
 - Full-object runs only after analyst approval (geosketch first).
@@ -237,11 +263,12 @@ project). Sibling: `discovery-cellxgene-context` (reads public CELLxGENE data; u
 ## Project 632 worked example (GSE286182, added 2026-12-20)
 
 - Parameters: `scripts/snIPF_GSE286182/design/SNIPF632.cellxgene.yaml`; CL table:
-  `scripts/snIPF_GSE286182/design/SNIPF632_cellxgene_celltype_to_CL.csv` (47 `clusterName` labels, status DRAFT).
-- Final objects: `data/anndata/SNIPF632_geosketch.h5ad` (default, `use_geosketch: true`) and `SNIPF632_full.h5ad`
-  (after approval). Outputs: `data/anndata/SNIPF632_geosketch.CELLxGENE.synced.h5ad`; reports in `workdir/cellxgene/`.
+  `scripts/snIPF_GSE286182/design/SNIPF632_cellxgene_celltype_to_CL.csv` (47 `clusterName` labels, status APPROVED by the analyst 2026-12-21, as were tissue UBERON:0002048 and is_primary_data=True).
+- Final objects: `data/anndata/SNIPF632_geosketch.h5ad` (default) and `SNIPF632_full.h5ad` (approved 2026-12-21).
+  Outputs: `data/anndata/SNIPF632_{geosketch,full}.CELLxGENE.synced.h5ad`, both valid; reports in `workdir/cellxgene/`.
+  Full run: 488,392 x 40,275, 14 min, 36 GB peak memory.
 - Slurm: from `analysis/`: `sbatch --export=ALL,CXG_WHICH=geosketch slurm/cellxgene_convert.sh`
-  (full: `CXG_WHICH=full --mem=400G --time=24:00:00`).
+  (full: `CXG_WHICH=full --mem=96G --time=04:00:00`).
 - Values: assay `EFO:0022980` (10x 3' v3.1), `suspension_type` nucleus, tissue `UBERON:0002048` lung, disease
   Control -> `PATO:0000461`, IPF -> `MONDO:0800504`, `donor_id` = `GSE286182_<Subject.ID>`, age -> HsapDv year stage,
   ethnicity `unknown`, `is_primary_data` true (no CELLxGENE collection for GSE286182 on 2026-12-20),
