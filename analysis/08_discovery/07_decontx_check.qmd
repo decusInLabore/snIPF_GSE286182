@@ -1,0 +1,75 @@
+---
+title: "Check run: pseudobulk on decontX_counts (H01.a, H04.a)"
+format:
+  html:
+    output-ext: htm
+---
+
+```{python}
+import sys, json; sys.path.insert(0, "."); from _disc import *
+D = W / "decontx_check"
+s = json.loads((D / "summary.json").read_text())
+```
+
+On 2026-12-21 the analyst chose to run the first proposed check on the [board](05_hypothesis_board.htm). The
+patient-level pseudobulk of book 03 was re-run with identical code and filters on the geosketch object, once on
+layer `counts` and once on layer `decontX_counts`. The decontX counts are fractional and were rounded per
+pseudobulk. Scripts: `py/04_decontx_pseudobulk.py`, `R/04_glmgampoi_patient.R`.
+
+```{python}
+display(HTML(f"<ul><li>The <code>counts</code> run reproduces book 03 exactly (largest logFC difference {s['sanity_counts_vs_book03_max_abs_dlogFC']}).</li>"
+  f"<li>DecontX removed <b>{100*s['umi_removed_by_decontX']:.1f} %</b> of UMIs.</li>"
+  f"<li>Significant genes (padj &lt; 0.05, |log2FC| &ge; 0.5) over the 16 contract cell types: <b>{s['sig_raw_total']}</b> raw &rarr; <b>{s['sig_dcx_total']}</b> decontX.</li>"
+  f"<li>Hits of the {s['shared_genes']} shared genes outside their producer cell type: <b>{s['nonproducer_sig_raw_total']}</b> &rarr; <b>{s['nonproducer_sig_dcx_total']}</b>.</li></ul>"))
+```
+
+::: {.callout-note title="Limitation of this check"}
+GSE286182 provides no raw droplet matrices. DecontX was therefore run per core with `background = NULL` and estimated
+the ambient profile from the nuclei themselves. A gene that survives this correction is **not** shown to be
+cell-intrinsic.
+:::
+
+## Shared genes, before and after
+
+```{python}
+sg = rd("shared_genes_raw_vs_decontx.csv", D)
+def cls(g):
+    if g.startswith("MT-"): return "mitochondrial"
+    if g.startswith(("IGH", "IGL", "IGK")): return "immunoglobulin"
+    if g in ("COL1A1", "COL1A2", "COL3A1", "COL14A1"): return "collagen"
+    return "other"
+sg["class"] = sg.gene.map(cls)
+col = {"mitochondrial": CRICK["grey"], "immunoglobulin": CRICK["red"], "collagen": CRICK["blue"], "other": CRICK["teal"]}
+fig, ax = plt.subplots(figsize=(5, 4.2))
+for c, d in sg.groupby("class"):
+    ax.scatter(d.nonproducer_sig_raw, d.nonproducer_sig_dcx, color=col[c], label=c, s=28)
+for _, r in sg.iterrows():
+    ax.annotate(r.gene, (r.nonproducer_sig_raw, r.nonproducer_sig_dcx), fontsize=6, xytext=(3, 2), textcoords="offset points")
+ax.plot([0, 15], [0, 15], ls=":", color="black", lw=0.8)
+ax.set_xlabel("cell types significant outside the producer, raw counts"); ax.set_ylabel("same, decontX_counts"); ax.legend(fontsize=7, frameon=False)
+figure(fig, "Figure 7.1", "Each point is one of the 29 genes significant in at least 8 cell types (observation O2). Points below the dotted identity line lost non-producer signal after DecontX. Producer = cell type with the highest mean expression")
+table(sg.drop(columns="class"), "Table 7.1", "Shared genes: number of cell types where the gene is significant, in total and outside its producer type, plus median log2FC outside the producer and log2FC in the producer (when the producer is one of the 16 contract cell types).", n=30)
+```
+
+## Per cell type
+
+```{python}
+table(rd("per_celltype_raw_vs_decontx.csv", D), "Table 7.2", "Significant genes per cell type with raw and decontX counts, the overlap, and Spearman correlation of log2FC over all tested genes.", n=20)
+```
+
+## Reading
+
+* **Immunoglobulins: ambient (H01.a supported).** IGHG1-4, IGHGP and IGLC2 lose most of their signal outside plasma
+  cells, for example IGHG1 goes from 12 to 2 cell types.
+* **Shared losses: ambient carry-over of an ATII change (H04.a supported).** HHIP, NECAB1 and AC112206.2 are no longer
+  significant outside their producers (HHIP 10 → 1). HHIP keeps its full drop in ATII (log2FC −1.93 → −2.00).
+* **Collagens, airway-secretory genes, LYZ and mitochondrial transcripts: not resolved.** These stay significant.
+  Mitochondrial transcripts cannot be truly nuclear, so their persistence shows that this DecontX run misses
+  a known contaminant class. SCGB3A1 rises much more in non-producer types (median log2FC 3.1) than in its producer
+  Secretory (0.44), which is hard to explain by induction. H01.a stays favoured but is not settled for these genes. The
+  next informative check is H01.b (shared-set score against doublet score and nCount per nucleus).
+* **ATII gains power.** After correction ATII has 479 significant genes instead of 334, with 294 in both. Removing
+  ambient signal sharpens the ATII contrast, which matters for H03.
+
+The book 03 DGE results and the website tables are **unchanged**. Whether to switch book 03 to `decontX_counts`
+is a separate analyst decision.

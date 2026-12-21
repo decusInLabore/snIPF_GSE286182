@@ -14,6 +14,7 @@ project:
     - 04_crosscohort.qmd
     - 05_hypothesis_board.qmd
     - 06_not_run_and_ledger.qmd
+    - 07_decontx_check.qmd
 
 metadata-files:
   - ../report_authors.yml
@@ -77,6 +78,8 @@ website:
         contents:
           - file: 05_hypothesis_board.qmd
             text: "Hypothesis board and proposed tests"
+          - file: 07_decontx_check.qmd
+            text: "Check run: decontX pseudobulk"
       - section: "Gaps"
         contents:
           - file: 06_not_run_and_ledger.qmd

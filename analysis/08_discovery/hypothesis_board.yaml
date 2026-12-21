@@ -1,6 +1,6 @@
 # discovery-hypothesis-board, project 632 (SNIPF632), geosketch pilot, written 2026-12-20.
 # Every explanation is a PROPOSAL (tier: proposed) for the scientist to judge. Supports point to work/ tables.
-# Tests marked runnable_on: existing_data were NOT run: choosing which to run is the analyst's decision (stage 10).
+# Tests with looked_at: true were run on 2026-12-21 at the analyst's request (decontX re-run); the others were NOT run: choosing which to run is the analyst's decision (stage 10).
 - hypothesis_id: H01
   result:
     text: >-
@@ -21,7 +21,15 @@
           Re-run the patient-level pseudobulk on layer 'decontX_counts': the shared genes should lose most of their
           signal in non-producer cell types (T, Mac, VE_*), while staying in their producer types.
         runnable_on: existing_data
-        looked_at: false
+        looked_at: true
+        outcome: >-
+          Run 2026-12-21 (chapter 7). Split result. Immunoglobulins lose their non-producer signal (IGHG1 12 -> 2,
+          IGHG2 11 -> 1, IGLC2 8 -> 1 cell types): supports H01.a for plasma-cell transcripts. Collagens, SCGB3A1,
+          BPIFB1, LYZ and mitochondrial transcripts persist (13/13 for SCGB3A1 and MT-ND3). Mitochondrial transcripts
+          cannot be nuclear, so DecontX without an empty-droplet background (none exists for GSE286182) misses a known
+          contaminant class: the check is inconclusive, not negative, for these genes. SCGB3A1 rises far more in
+          non-producer cell types (median log2FC 3.1) than in its producer, Secretory (0.44), which fits ambient
+          carry-over better than induction.
     - id: H01.b
       status: alive
       tier: proposed
@@ -29,7 +37,7 @@
         Doublets / heterotypic nuclei pairs that survived doublet removal and are more frequent in fibrotic tissue.
       predicts:
         check: >-
-          Per-nucleus score of the shared gene set vs scDblFinder score and nCount; a doublet explanation predicts a
+          (Next check, now the most informative one for the genes DecontX left in place.) Per-nucleus score of the shared gene set vs scDblFinder score and nCount; a doublet explanation predicts a
           bimodal, high-UMI subpopulation, ambient predicts a uniform low-level shift.
         runnable_on: existing_data
         looked_at: false
@@ -130,7 +138,11 @@
       predicts:
         check: same decontX re-run as H01.a; shared 'down' genes should vanish outside their producer types.
         runnable_on: existing_data
-        looked_at: false
+        looked_at: true
+        outcome: >-
+          Run 2026-12-21 (chapter 7). Supported. Outside their producer types, HHIP is significant in 10 -> 1 cell
+          types, NECAB1 7 -> 1, AC112206.2 8 -> 2. The producer-type change stays (HHIP in ATII log2FC -1.93 -> -2.00).
+          HHIP loss is therefore best read as an ATII-intrinsic change that leaks into other cell types as ambient RNA.
     - id: H04.b
       status: alive
       tier: proposed
