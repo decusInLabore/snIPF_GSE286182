@@ -1,0 +1,4 @@
+author_label,cell_type_ontology_term_id,cl_label,author_lineage,rationale,review_status
+AT2,CL:0002063,pulmonary alveolar type 2 cell,Epithelial,example row: exact CL term,DRAFT
+Fibroblast_Fibrotic,CL:0002553,fibroblast of lung,Stromal,example row: disease state without a CL term -> nearest parent,DRAFT
+Unclear_cluster,unknown,unknown,,example row: no appropriate term,DRAFT

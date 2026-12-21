@@ -1,0 +1,56 @@
+# Parameter template for sc-main-convert-anndata-object-to-CELLxGENE-andata-object.
+# Copy to <repo>/design/<project_id>.cellxgene.yaml and fill in. Paths are relative to the project folder unless absolute.
+
+schema:
+  version: "7.1.0"                       # schema/<version>/schema.md in github.com/chanzuckerberg/single-cell-curation
+  validator: "cellxgene-schema==7.1.2"   # must match the schema version
+  organism_ontology_term_id: NCBITaxon:9606   # uns key (organism moved from obs to uns in schema 6)
+
+objects:
+  use_geosketch: true                    # geosketch first; full after analyst approval
+  final_full: data/anndata/<ID>_full.h5ad
+  final_geosketch: data/anndata/<ID>_geosketch.h5ad
+  output_dir: data/anndata               # output = <input stem>.CELLxGENE.synced.h5ad
+  manifest: data/anndata/h5ad_md5_manifest.tsv
+  report_dir: workdir/cellxgene
+
+matrices:
+  raw_layer: counts                      # de-duplicated integer UMI counts -> raw.X
+  normalized: X                          # "X" or a layer name -> X
+  keep_layers: []                        # extra author layers to keep (same cells / genes)
+  drop_layers: [counts]                  # informational: layers not carried over
+
+genes:
+  symbol_source: var_names
+  legacy_gencode_releases: [36, 32, 39, 38]   # order = preference; pick the alignment-era release first
+  gencode_cache: workdir/cellxgene/reference
+  duplicate_policy: keep_highest_counts
+
+obs:
+  constants:                             # one value for every cell (use a per-cell mapping if not constant)
+    assay_ontology_term_id: "EFO:0009922"     # 10x 3' v3; v3.1 = EFO:0022980; v2 = EFO:0009899; multiome = EFO:0030059
+    suspension_type: cell                     # cell | nucleus | na
+    tissue_ontology_term_id: "UBERON:0002048" # most accurate UBERON term
+    tissue_type: tissue                       # tissue | organoid | primary cell culture | cell line
+    self_reported_ethnicity_ontology_term_id: unknown   # HANCESTRO/AfPO only if documented
+    is_primary_data: true                     # false if these cells are already on CELLxGENE
+  donor_id:
+    column: <donor column>
+    prefix: "<GSE>_"                          # make ids unique across CELLxGENE
+  sex:
+    column: <sex column>
+    map: {female: "PATO:0000383", male: "PATO:0000384"}
+  disease:
+    column: <condition column>
+    map: {Control: "PATO:0000461", <disease label>: "MONDO:<id>"}
+  development_stage:
+    column: <age in years column>             # -> HsapDv "<n>-year-old stage"
+  cell_type:
+    column: clusterName
+    mapping_csv: <repo>/design/<ID>_cellxgene_celltype_to_CL.csv   # templates/celltype_to_CL.template.csv
+
+uns:
+  title_geosketch: "<dataset title>, geosketch <n> cells"
+  title_full: "<dataset title>"
+  default_embedding: X_umap
+  batch_condition: [sampleName]
