@@ -168,3 +168,272 @@
         HHIP is an established lung-function / COPD GWAS locus; whether its loss here is cell-intrinsic cannot be
         settled from pseudobulk.
       tier: proposed
+# ---- Focus topics added 2026-12-21 at the analyst's request (lab interests): metabolism (H05-H07),
+# ---- HAS1 / PLIN2 fibroblasts (H08-H10), Bähler priority-unstudied genes (H11-H12). Script py/06 and py/07;
+# ---- tables in workdir/08_discovery/metab_fib and bahler_coexp. All tier: generated (ideation); none tested.
+- hypothesis_id: H05
+  result:
+    text: >-
+      ATII cells in IPF lower their cholesterol-synthesis module (HMGCR, HMGCS1, SQLE, LDLR, INSIG1 ...): median gene
+      statistic -1.68 vs rest, q = 0.046 on raw counts and -2.02, q = 0.005 on decontX counts. It is the only module
+      hit that survives FDR on both count layers. The same module is lower in IPF fibroblasts and myofibroblasts of
+      the 578 reference (q = 0.009 and 0.027).
+    supports: [metab_fib/module_tests_celltypes.csv, metab_fib/module_tests_fibroblast.csv]
+  explanations:
+    - id: H05.a
+      status: open
+      tier: generated
+      text: >-
+        Loss of sterol / surfactant-lipid supply. ATII cells that are injured or moving towards the transitional
+        (KRT8/KRT17, polykeratin) state (H03) switch off SREBP2 target genes; less de novo cholesterol for surfactant
+        and membrane, and a weaker ATII self-renewal capacity.
+      predicts:
+        check: >-
+          Within ATII nuclei, the cholesterol module score falls along the ATII -> AlvIntermediate -> AberrantBasaloid
+          axis and with the transitional score of H03; per-patient pseudobulk: module score anti-correlates with the
+          polykeratin signature across IPF patients.
+        runnable_on: existing_data
+        looked_at: false
+    - id: H05.b
+      status: open
+      tier: generated
+      text: >-
+        Sterol feedback rather than loss: more cholesterol is available to ATII cells in IPF (e.g. lipid released by
+        dying cells or foamy macrophages), and SREBP2 targets are repressed by sufficiency.
+      predicts:
+        check: >-
+          Sufficiency predicts concurrent up-regulation of efflux / LXR targets (ABCA1, ABCG1, MYLIP) in the same ATII
+          contrast; loss (H05.a) predicts no LXR response. Wet lab: filipin or BODIPY-cholesterol staining of ATII in
+          IPF vs control sections.
+        runnable_on: existing_data
+        looked_at: false
+    - id: H05.c
+      status: open
+      tier: generated
+      text: Composition within the ATII label (more transitional-like nuclei under the same label in IPF).
+      predicts:
+        check: Repeat the ATII contrast after excluding nuclei with a high transitional score; the effect should vanish if H05.c.
+        runnable_on: existing_data
+        looked_at: false
+- hypothesis_id: H06
+  result:
+    text: >-
+      Lipid handling is lost in the IPF fibroblast and myofibroblast pool: 632 otherFib IPF vs Control LPL -2.16,
+      CD36 -1.00, ACADL -1.24 log2FC (lipid-uptake module median stat -2.12, q 0.19); 578 Myofibroblast IPF vs Control
+      lipid-uptake module q = 0.004 (LPL -2.06, PLIN5 -2.78, CD36 -1.31) with FAO, cholesterol and serine / one-carbon
+      modules also lower. Upward in 632 otherFib: HAS2 +1.55, NOX4 +1.25, PKM +1.19, SLC2A3 +1.18, UAP1 +1.13.
+    supports: [metab_fib/fib_module_genes.csv, metab_fib/module_tests_fibroblast.csv]
+  explanations:
+    - id: H06.a
+      status: open
+      tier: generated
+      text: >-
+        Lipofibroblast-to-myofibroblast switch: alveolar fibroblasts give up lipid uptake / storage and fatty-acid
+        oxidation and move to glucose use, UDP-sugar supply and NOX4-dependent redox signalling, the metabolic profile
+        of a matrix-producing cell.
+      predicts:
+        check: >-
+          Within fibroblast nuclei, a lipid-handling score and a glycolysis + UDP-sugar score are anti-correlated, and
+          the balance shifts with fibrosis grade (core level, subject random effect). METAFlux stromal FAO-type fluxes
+          should fall with grade (they do not at q < 0.1 in the pilot: the full-object run is the real test).
+        runnable_on: existing_data
+        looked_at: false
+    - id: H06.b
+      status: open
+      tier: generated
+      text: >-
+        Niche loss rather than cell switch: the lipofibroblast-rich alveolar niche is destroyed, so fewer lipid-
+        handling fibroblasts remain while the survivors are unchanged.
+      predicts:
+        check: >-
+          H06.b predicts a change in the fraction of lipid-high fibroblasts but no shift of the score within matched
+          fibroblast subclusters; H06.a predicts a within-subcluster shift.
+        runnable_on: existing_data
+        looked_at: false
+- hypothesis_id: H07
+  result:
+    text: >-
+      METAFlux (book 05, geosketch pilot) gives few subject-level IPF vs Control differences. The strongest
+      trends are compartmental: stromal glucocorticoid biosynthesis falls with grade (q 0.006), stromal nicotinate /
+      nicotinamide metabolism rises (q 0.04), endothelial cholesterol biosynthesis (Bloch) falls within IPF (q 1e-4),
+      epithelial vitamin B2 (FAD) metabolism rises with fibrosis (q 4e-6).
+    supports: [metab_fib/metaflux_metabolic_summary.csv]
+  explanations:
+    - id: H07.a
+      status: open
+      tier: generated
+      text: >-
+        NAD+ / redox co-factor demand rises in fibrotic tissue (stromal NAM metabolism, epithelial FAD), matching the
+        NOX4 / SOD2 / UAP1 increases in fibroblasts: a co-factor-centred view of IPF metabolism.
+      predicts:
+        check: >-
+          NAD module (NAMPT, NNMT, NMNAT1, CD38) per-patient pseudobulk scores in fibroblasts and ATII rise with
+          fibrosis_score; NNMT in particular in fibroblasts. Wet lab: NAD+/NADH and NAM in matched cores.
+        runnable_on: existing_data
+        looked_at: false
+    - id: H07.b
+      status: open
+      tier: generated
+      text: >-
+        Model artefact: the sketch over-samples rare states and changes the community weights; trends reflect
+        composition, not flux.
+      predicts:
+        check: Repeat on the full object (planned in book 05). Trends that persist there are kept.
+        runnable_on: existing_data
+        looked_at: false
+- hypothesis_id: H08
+  result:
+    text: >-
+      In the 578 reference (GSE135893 author labels), IPF PLIN2+ fibroblasts vs IPF myofibroblasts are up for HAS1
+      (+5.07), HK2 (+4.13), HMOX1 (+3.41), GFPT2 (+3.16), UAP1 (+3.07), UGDH (+2.65), GNPNAT1 (+2.52), VEGFA (+2.40),
+      SLC2A1 (+1.91), PLIN2 (+3.99); modules hyaluronan / UDP-sugar (median stat +4.0, q 0.048), glycolysis (q 0.005),
+      hypoxia (q 0.012) and redox (q 0.009). In 632, PLIN2prog vs other fibroblasts shares the direction for UAP1
+      (+1.56), GFPT2 (+0.64), SOD2 (+0.90); genome-wide logFC agreement with 578 is rho 0.37 and 95 % sign agreement
+      for the 155 significant 632 genes.
+    supports: [metab_fib/fib_module_genes.csv, metab_fib/fib_crosscohort.csv]
+  explanations:
+    - id: H08.a
+      status: open
+      tier: generated
+      text: >-
+        A hypoxic, glycolytic, hexosamine-fuelled hyaluronan-producing fibroblast state. In IPF, PLIN2-labelled
+        fibroblasts take up glucose (SLC2A1, HK2) and route it through the hexosamine and UDP-glucuronate branches
+        (GFPT2, GNPNAT1, UAP1, UGP2, UGDH) into hyaluronan (HAS1/HAS2), under HIF-type signals (VEGFA, EGLN1, ADM,
+        HMOX1). The HAS1-high and PLIN2+ labels would then be two views of one metabolic programme, consistent with
+        reports that the two are hard to separate.
+      predicts:
+        check: >-
+          In 632 fibroblast nuclei: the HAS1prog score correlates with a hexosamine/UDP-sugar + hypoxia score; the
+          PLIN2prog state in IPF (not in Control) carries the glycolytic / HA genes. Book 06 subclusters can be
+          scored for both. Wet lab: HA-binding protein staining with PLIN2 and GLUT1 in fibroblastic foci; 2-DG or
+          GFAT inhibition (e.g. azaserine / DON) lowers HA secretion of IPF fibroblasts.
+        runnable_on: existing_data
+        looked_at: false
+    - id: H08.b
+      status: open
+      tier: generated
+      text: >-
+        Lipid-droplet stress state: PLIN2 marks lipid droplets formed under hypoxia / oxidative stress (HMOX1, SOD2),
+        and the HA genes are a bystander stress response, not a production programme.
+      predicts:
+        check: >-
+          H08.b predicts PLIN2 up without the lipofibroblast genes (LPL, FABP4 unchanged or down) and HA genes rising
+          with stress genes in all fibroblasts; H08.a predicts HA-pathway genes specific to the state.
+        runnable_on: existing_data
+        looked_at: false
+- hypothesis_id: H09
+  result:
+    text: >-
+      HAS1prog (632 programme state, top decile) is nominally enriched in IPF (GLMM log-OR 0.65, p 0.023, q 0.15) and
+      rises with microCT fibrosis_score (log-OR 0.38 / SD, p 0.003, q 0.08); its correlates are fibrotic-niche cell
+      types (AberrantBasaloid rho 0.43, Fibroblast_Fibrotic 0.40, AlvIntermediate 0.38) and fewer aerocytes
+      (VE_CapAero -0.41). PLIN2prog does not differ IPF vs Control but rises with grade within IPF (0.49 / step).
+      No HAS1HighFib DGE could be computed in the 578 reference (0 rows; too few donors).
+    supports: [06_has1_plin2_fibroblasts characterisation_summary.md, abundance_tests.csv]
+  explanations:
+    - id: H09.a
+      status: open
+      tier: generated
+      text: >-
+        HAS1-high fibroblasts are a niche-induced state at the aberrant-basaloid / fibroblastic-focus interface: the
+        HA they make forms a pericellular matrix supporting the transitional epithelium, while capillary loss (fewer
+        aerocytes) gives the hypoxia that drives the state (H08.a).
+      predicts:
+        check: >-
+          Ligand-receptor: HA -> CD44/HMMR hops from HAS1prog to AberrantBasaloid (book 06 found no hop passing
+          thresholds: weak point); per-core co-occurrence of HAS1prog with AberrantBasaloid stays after adjusting for
+          fibrosis_score in the full object. Wet lab: HAS1 RNA-ISH next to KRT17+ basaloid cells.
+        runnable_on: existing_data
+        looked_at: false
+    - id: H09.b
+      status: open
+      tier: generated
+      text: >-
+        Severity marker without niche specificity: HAS1prog simply tracks how much fibrotic tissue a core holds.
+      predicts:
+        check: >-
+          Already partly done in book 06: correlates vanish within IPF cores and after adjustment for disease, which
+          favours H09.b in the pilot. The full-object run decides.
+        runnable_on: existing_data
+        looked_at: true
+        outcome: >-
+          Book 06 (geosketch pilot): HAS1prog correlates do not persist within IPF cores (top LMM q 0.36) or after
+          adjustment for IPF vs Control (q >= 0.58). Supports H09.b provisionally.
+- hypothesis_id: H10
+  result:
+    text: >-
+      Retinoid metabolism moves in the IPF fibroblast pool: ALDH1A1 down (632 otherFib -1.36; HAS1prog vs otherFib
+      -1.14; 578 myofibroblast -1.98), ALDH1A3 up (578 +2.1 to +3.3), CYP26B1 (+4.35) and CRABP2 up in 578 PLIN2+
+      and myofibroblasts.
+    supports: [metab_fib/fib_module_genes.csv]
+  explanations:
+    - id: H10.a
+      status: open
+      tier: generated
+      text: >-
+        Retinoic-acid signalling is re-wired: lipofibroblasts lose the ALDH1A1-dependent retinoid supply that supports
+        alveolar epithelial regeneration, and IPF fibroblasts degrade RA (CYP26B1). Less RA reaches ATII cells.
+      predicts:
+        check: >-
+          RA-target genes (RARB, CYP26A1, DHRS3, STRA6) in ATII fall in IPF; per patient, fibroblast ALDH1A1 tracks
+          ATII RA-target scores. Wet lab: RA or RAR agonist rescue of ATII organoid growth with IPF fibroblasts.
+        runnable_on: existing_data
+        looked_at: false
+- hypothesis_id: H11
+  result:
+    text: >-
+      Book 07 ranks 155 Bähler 'priority unstudied' orthologs; 28 have at least one significant hit and are expressed in
+      the pseudobulks. Co-expression neighbourhoods (734 patient-level pseudobulks, centred within cell type) give a
+      gene-set annotation at q < 0.05 for 54 % of them, but also for 50 % of 200 random expressed genes: a hit alone
+      is not informative. Themes worth keeping are those that also match the gene's book-07 context.
+    supports: [bahler_coexp/ora_results.csv, bahler_coexp/null_calibration.json, 07_bahler_gene_scan gene_ranking.tsv]
+  explanations:
+    - id: H11.a
+      status: open
+      tier: generated
+      text: >-
+        Context-consistent themes (keep): BICC1 (over-represented in adventitial fibroblasts, rises with fibrosis) sits
+        with COL3A1, ROBO1/2, HMCN1, ITGA2: a matrix / guidance programme of fibrotic fibroblasts. ARSJ (up in IPF ATII,
+        trend with fibrosis) and HTRA1 co-vary with EMT / wound-response / TGF-beta genes (Hallmark EMT q 2e-4 and 8e-3).
+        RASIP1 (VE_CapGen-enriched) co-varies with negative regulation of endothelial proliferation, matching quiescent
+        capillary endothelium. DRAM1 (falls with fibrosis in venules) co-varies with ER-to-Golgi trafficking and GTPase
+        regulation, i.e. an autophagy / secretory-trafficking role.
+      predicts:
+        check: >-
+          Replicate each neighbourhood in the 578 data (independent donors) and within the gene's top cell type only;
+          a real neighbourhood replicates. Wet lab: siRNA of BICC1 in IPF lung fibroblasts with collagen / migration
+          read-outs; ARSJ in ATII organoids under TGF-beta.
+        runnable_on: existing_data
+        looked_at: false
+    - id: H11.b
+      status: open
+      tier: generated
+      text: >-
+        Composition, not function: within-cell-type centring does not remove sub-state mixing (e.g. BCAP31 partners are
+        ciliary genes, suggesting airway secretory / ciliated mixing within a label).
+      predicts:
+        check: Restrict to the gene's top cell type and recompute; neighbourhoods driven by mixing will change.
+        runnable_on: existing_data
+        looked_at: false
+- hypothesis_id: H12
+  result:
+    text: >-
+      Quiescence link (the Bähler lab's working hypothesis): unstudied conserved genes act in non-dividing cells. Book 07
+      tested cell-cycle and senescence / quiescence axes; DRAM1, ZNF277, TPP2, LONRF2 and HECTD2 change along the
+      fibrosis trend in fibroblasts or endothelium (|log2FC| 0.2-0.6).
+    supports: [07_bahler_gene_scan condition_fibrosis_trend.tsv, cell_state_results.tsv]
+  explanations:
+    - id: H12.a
+      status: open
+      tier: generated
+      text: >-
+        In IPF lungs, these genes mark the quiescent / senescent fibroblast and endothelial pool that grows with
+        fibrosis; their yeast orthologs' quiescence phenotypes (PomBase / Rodriguez-Lopez 2023 screen) predict the
+        human function.
+      predicts:
+        check: >-
+          Score nuclei for quiescence vs senescence signatures (book 07 gene sets) within fibroblasts; test whether the
+          genes rise in quiescent rather than senescent nuclei; compare with the yeast deletion phenotypes from the
+          Bähler screen for the same orthologs.
+        runnable_on: existing_data
+        looked_at: false

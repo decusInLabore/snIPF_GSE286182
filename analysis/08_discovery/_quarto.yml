@@ -1,7 +1,7 @@
 # _quarto.yml - project 632 (GSE286182), book 08_discovery, geosketch pilot.
 # Skills: discovery-main-create-discovery-report (bracket), discovery-report-book, general-html-report-style.
 # Reference-enriched run (analyst decision 2026-12-20): stages 1-2, 5, 6, cross-cohort part of 7, 8 (board), 10
-# (proposed tests), 11 (ledger). Not run: scientist memory, GTEx / CELLxGENE / GWAS Catalog, transformative
+# (proposed tests), 11 (ledger). Focus chapters 9-11 added 2026-12-21 (metabolism; HAS1/PLIN2 fibroblasts; Bahler unstudied genes). Not run: scientist memory, GTEx / CELLxGENE / GWAS Catalog, transformative
 # potential, mechanism model, perturbation sandbox. Separate book; not on the bioLOGIC website.
 project:
   type: website
@@ -16,6 +16,9 @@ project:
     - 06_not_run_and_ledger.qmd
     - 07_decontx_check.qmd
     - 08_doublet_check.qmd
+    - 09_metabolism.qmd
+    - 10_fibroblasts_has1_plin2.qmd
+    - 11_bahler_genes.qmd
 
 metadata-files:
   - ../report_authors.yml
@@ -83,6 +86,14 @@ website:
             text: "Check run: decontX pseudobulk"
           - file: 08_doublet_check.qmd
             text: "Check run: doublets vs ambient"
+      - section: "Focus topics (lab request)"
+        contents:
+          - file: 09_metabolism.qmd
+            text: "Metabolic change in IPF"
+          - file: 10_fibroblasts_has1_plin2.qmd
+            text: "HAS1-high and PLIN2+ fibroblasts"
+          - file: 11_bahler_genes.qmd
+            text: "Bähler unstudied genes: function hypotheses"
       - section: "Gaps"
         contents:
           - file: 06_not_run_and_ledger.qmd

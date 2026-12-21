@@ -1,0 +1,12 @@
+{
+ "_comment": "Cover fields for the discovery-report presentation (skill bulkRNAseq-powerpoint-presentation). Project 632 is a public-data re-analysis; there is no LIMS project, so lims_id is not set.",
+ "project": {
+  "project_id": "SNIPF632",
+  "labname": "Yunemvam",
+  "scientist": "Brintha Selvarajah",
+  "analyst": "Stefan Boeing",
+  "organization": "The Francis Crick Institute, BABS",
+  "experiment_title": "Discovery report: what else does the IPF dataset show?",
+  "experiment_description": "Discovery analysis module (08_discovery) on the snRNA-seq IPF cores of GSE286182, geosketch pilot."
+ }
+}

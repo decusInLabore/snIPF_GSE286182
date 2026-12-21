@@ -1,0 +1,91 @@
+---
+title: "Focus topic: function hypotheses for Bähler 'priority unstudied' genes"
+format:
+  html:
+    output-ext: htm
+---
+
+```{python}
+import sys, json; sys.path.insert(0, "."); from _disc import *
+import numpy as np
+B = W / "bahler_coexp"
+G7 = PROJ / "workdir/07_bahler_gene_scan/geosketch"
+rk = pd.read_csv(G7 / "gene_ranking.tsv", sep="\t")
+ora = rd("ora_results.csv", B); pt = rd("partners_top.csv", B); mc = rd("module_corr.csv", B)
+s = json.loads((B / "summary.json").read_text())
+```
+
+**Why this chapter.** Book 07 (`07_bahler_gene_scan`) scanned the human orthologs of the Bähler lab's "priority
+unstudied" genes. These genes are conserved from fission yeast to human and have never been studied directly. The
+lab's working hypothesis is that many act in quiescent, non-dividing cells. This chapter, added on 2026-12-21, asks
+what the IPF data suggest about their function. Hypotheses: H11-H12 on the [board](05_hypothesis_board.htm). All are
+**generated, untested**.
+
+**Method: guilt by association.** Script `py/07_bahler_coexpression.py` (one Slurm job, under 1 min).
+
+* **Data:** the patient-level pseudobulks of book 03 (734 pseudobulks, raw counts).
+* **Centring:** log2 CPM, each gene centred within its cell type, so that cell identity does not drive the
+  correlation. What remains is donor and disease covariation.
+* **Candidates:** the book-07 genes with at least one significant hit.
+* **Partners and enrichment:** for each candidate, its 100 most correlated genes are the partners, tested against
+  Hallmark, pathway and GO-BP sets of 15-500 genes and the metabolic modules of chapter 9.
+* **Calibration:** the same procedure for 200 random expressed genes.
+* **Excluded:** mitochondrial, ribosomal and immunoglobulin genes.
+
+```{python}
+cal = pd.DataFrame([dict(item="pseudobulks", value=s["n_pseudobulks"]), dict(item="expressed genes", value=s["n_expressed_genes"]),
+                    dict(item="candidate genes", value=s["n_candidates"]),
+                    dict(item="candidates with any set at q < 0.05", value=round(s["frac_candidates_any_set_q05"], 2)),
+                    dict(item="random genes with any set at q < 0.05", value=round(s["null"]["frac_any_set_q05"], 2))])
+table(cal, "Table 11.1", "Run summary and null calibration.")
+```
+
+**Calibration first.** About half of random genes also get a gene-set annotation at q < 0.05, so an annotation by
+itself is not evidence. A theme is kept only if it is consistent with the gene's own book-07 context: the cell type
+it is enriched in, or the direction of its disease or fibrosis trend. Everything else is listed but not built on.
+
+```{python}
+best = ora.sort_values("p").groupby("gene").head(3)
+ctx = rk.set_index("gene")[["rank", "top_hit", "axes_hit", "top_celltype", "uniprot_function"]]
+bb = best.merge(ctx, left_on="gene", right_index=True, how="left").sort_values(["rank", "p"])
+table(bb[["rank", "gene", "top_hit", "collection", "gene_set", "overlap", "padj", "genes", "uniprot_function"]], "Table 11.2",
+      "Top three co-expression themes per candidate, with its book-07 context (ranked as in book 07).", n=30)
+pp = pt[pt.rank_partner <= 10].groupby("gene").apply(lambda d: ", ".join(f"{a} ({b:.2f})" for a, b in zip(d.partner, d.r))).rename("top 10 partners (r)").reset_index()
+table(pp.merge(ctx[["rank"]], left_on="gene", right_index=True).sort_values("rank"), "Table 11.3", "Ten strongest co-expression partners per candidate (Pearson r of cell-type-centred profiles).", n=30)
+```
+
+```{python}
+p = mc.pivot_table(index="gene", columns="module", values="mean_r")
+p = p.loc[rk[rk.gene.isin(p.index)].sort_values("rank").gene]
+fig, ax = plt.subplots(figsize=(10, 7))
+im = ax.imshow(p.values, cmap="RdBu_r", vmin=-0.15, vmax=0.15, aspect="auto")
+ax.set_yticks(range(len(p)), p.index, fontsize=7); ax.set_xticks(range(p.shape[1]), [c.replace("_", " ") for c in p.columns], rotation=60, ha="right", fontsize=7)
+fig.colorbar(im, ax=ax, label="mean r with module genes", shrink=0.6)
+figure(fig, "Figure 11.1", "Mean co-expression of each Bähler candidate (rows, book-07 rank order) with the metabolic modules of chapter 9 (cell-type-centred pseudobulk profiles). A metabolic link is a lead only where the row stands out from the others")
+```
+
+## Context-consistent function hypotheses (generated)
+
+| gene | book-07 context | co-expression theme | function hypothesis | first check |
+|---|---|---|---|---|
+| BICC1 | over-represented in adventitial fibroblasts; fibrosis trend | COL3A1, ROBO1/2, HMCN1, ITGA2, EFNA5; taxis / negative chemotaxis | RNA-binding regulator of a matrix and guidance programme in fibrotic fibroblasts | replicate neighbourhood within fibroblasts and in 578; BICC1 knock-down in lung fibroblasts with collagen and migration read-outs |
+| ARSJ | up in IPF ATII; fibrosis trend | Hallmark EMT; KAZN, EBF1, PIEZO2 | sulfatase acting on matrix glycosaminoglycans during epithelial-mesenchymal remodelling | ARSJ in ATII / transitional nuclei along the H03 axis; sulfated-GAG staining |
+| HTRA1 | fibrosis trend in aerocytes | EMT, wound response, TGF-β response | (protease with known TGF-β links) an endothelial wound-response role in fibrotic capillaries | within VE_CapAero, HTRA1 against TGF-β target scores per patient |
+| RASIP1 | enriched in VE_CapGen | negative regulation of endothelial / epithelial proliferation | keeps capillary endothelium quiescent; its loss would follow capillary rarefaction | VE_CapGen RASIP1 against cycling score and fibrosis grade |
+| DRAM1 | falls with fibrosis in venules | ER-to-Golgi transport, small-GTPase regulation | autophagy / secretory-trafficking role lost in fibrotic vessels | DRAM1 against autophagy-gene scores within VE_Venule |
+| LONRF3 | over-represented in ATII | BMP response, cytokine-response regulation | E3-ligase tuning BMP / TGF-β receptor signalling in ATII | LONRF3 against BMP target genes (ID1-3) in ATII |
+| FAM102B | over-represented in alveolar macrophages | small-GTPase signalling, endocytic recycling | membrane-trafficking adaptor in alveolar macrophages | within MacAlveolar only |
+
+These are leads ranked by consistency. None is a finding. Some candidates are not unstudied in human: the book-07 PubMed counts give HTRA1 1,078 papers (13 lung, 19 fibrosis), CPA3 203 (37 lung, 12 fibrosis) and DHRS3 101 (3 lung). For these, only the **IPF cell-type context** is new, and the table states the known function in brackets.
+
+**The quiescence angle (H12).** The Bähler lab's prediction is a phenotype in non-dividing cells. Several
+candidates change along the fibrosis trend in alveolar fibroblasts or endothelium: LONRF2, ZNF277, TPP2, HECTD2 and
+DRAM1. The direct check is to score nuclei for quiescence against senescence (gene sets in book 07) within
+fibroblasts and endothelium, and to ask whether these genes follow the quiescent or the senescent nuclei. Then compare
+with the yeast deletion phenotypes of the same orthologs from the Bähler screen. Agreement between a yeast
+quiescence phenotype and a human quiescent-cell expression pattern would be the strongest kind of lead this dataset
+can give.
+
+**Rival explanation (H11.b).** Some neighbourhoods reflect sub-state mixing within a cell-type label, not function.
+For example, the BCAP31 partners are ciliary genes. The fix is to recompute within the gene's top cell type only;
+true neighbourhoods should survive.

@@ -1,0 +1,147 @@
+---
+title: "Focus topic: metabolic change in IPF"
+format:
+  html:
+    output-ext: htm
+---
+
+```{python}
+import sys, json; sys.path.insert(0, "."); from _disc import *
+import numpy as np
+M = W / "metab_fib"
+mt = rd("module_tests_celltypes.csv", M); mf = rd("module_tests_fibroblast.csv", M)
+mfx = rd("metaflux_metabolic_summary.csv", M); fg = rd("hallmark_metabolic_fgsea.csv", M)
+```
+
+**Why this chapter.** The lab is particularly interested in metabolic change in IPF, so this chapter was added
+on 2026-12-21. It is **ideation on existing results**: it re-reads the pseudobulk DGE of book 03 and the METAFlux
+community-flux book 05. It also reads the local copy of the 578 reference DGE (three IPF cohorts with author labels). No
+new model was fitted to nuclei. Script: `py/06_metabolism_fibroblast_harvest.py` (one Slurm job, 3 min). The
+hypotheses this chapter feeds are H05-H07 on the [hypothesis board](05_hypothesis_board.htm). They are all
+**generated, untested** proposals.
+
+**Count layers.** Book 03 now runs on `decontX_counts`, which the analyst decided to keep for reference only for now.
+The primary reading therefore uses the raw-count backup of book 03, with decontX shown next to it. A metabolic signal
+that appears in only one layer is treated as fragile.
+
+## Method: curated metabolic modules
+
+There are twenty hand-curated modules of 4-14 genes each: glycolysis, lactate export, PDH gate, nuclear-encoded
+OXPHOS, mitochondrial biogenesis, fatty-acid oxidation, lipid uptake / storage (lipofibroblast), de novo
+lipogenesis, cholesterol synthesis, glutaminolysis, serine / glycine / one-carbon, proline / collagen synthesis,
+hyaluronan / UDP-sugar, hypoxia / HIF, redox / NOX, NAD / sirtuin, amino-acid sensing / mTOR, arginine / polyamine,
+eicosanoid and retinoid.
+
+* **Mitochondrial genes:** genes encoded in the mitochondrial genome are left out. They are ambient-sensitive (chapters 7-8).
+* **Test:** for each contrast, a competitive Wilcoxon test compares the module genes' signed statistic,
+  sign(logFC)·√F, with all other tested genes; BH correction within source.
+* **Module lists:** these are an analyst-reviewable starting point, not a published resource. Download:
+  `module_definitions.csv` (Table 9.1).
+
+```{python}
+md = rd("module_definitions.csv", M).groupby("module").gene.apply(lambda s: ", ".join(s)).reset_index()
+table(md, "Table 9.1", "Curated metabolic gene modules used in chapters 9-10.", n=20)
+```
+
+## Metabolic modules across cell types (632)
+
+```{python}
+piv = mt[mt.source == "632_raw_counts"].pivot_table(index="module", columns="celltype", values="median_stat")
+q = mt[mt.source == "632_raw_counts"].pivot_table(index="module", columns="celltype", values="padj")
+qd = mt[mt.source == "632_decontX"].pivot_table(index="module", columns="celltype", values="padj").reindex_like(q)
+fig, ax = plt.subplots(figsize=(10, 6))
+v = np.nanmax(np.abs(piv.values)); im = ax.imshow(piv.values, cmap="RdBu_r", vmin=-v, vmax=v, aspect="auto")
+ax.set_xticks(range(piv.shape[1]), piv.columns, rotation=60, ha="right", fontsize=7); ax.set_yticks(range(piv.shape[0]), piv.index, fontsize=7)
+for i in range(piv.shape[0]):
+    for j in range(piv.shape[1]):
+        mark = ("*" if q.values[i, j] < 0.1 else "") + ("°" if qd.values[i, j] < 0.1 else "")
+        if mark: ax.text(j, i, mark, ha="center", va="center", fontsize=8)
+fig.colorbar(im, ax=ax, label="median module statistic (IPF vs Control)", shrink=0.6)
+figure(fig, "Figure 9.1", "Metabolic module shift per cell type, IPF vs Control, raw-count pseudobulk (colour). * q < 0.1 on raw counts, ° q < 0.1 on decontX counts. Positive = module higher in IPF relative to the rest of the transcriptome")
+hits = mt[mt.padj < 0.1].sort_values(["module", "celltype", "source"])
+table(hits[["source", "celltype", "module", "n_genes", "median_stat", "median_stat_rest", "mean_logFC", "n_up", "n_down", "padj", "genes_tested"]],
+      "Table 9.2", "Module x cell type combinations at q < 0.1 in either count layer.", n=20)
+```
+
+**Reading.**
+
+* **ATII cholesterol synthesis is the only module hit that is solid in both layers:** median statistic −1.68
+  (raw, q 0.046) and −2.02 (decontX, q 0.005). The same module is lower in IPF fibroblasts and myofibroblasts of
+  the 578 reference (Table 9.6). Hypothesis H05.
+* **Other hits appear only after decontX:** endothelial glycolysis (VE_Arterial), lipid uptake in VE_Arterial, and
+  aerocyte OXPHOS. They are fragile; they are listed but not built on.
+* **The cell-type-wide metabolic signal is small:** one hit on raw counts, seven on decontX, out of 320 tests. The pilot is
+  50,000 nuclei, with 9 against 10 patients.
+
+## Hallmark and pathway gene sets (fgsea)
+
+```{python}
+h = fg[(fg.collection == "Hallmark Signatures") & fg.source.isin(["632_raw_counts", "632_decontX"])]
+h = h.assign(celltype=h.contrast.str.replace(r"^DGE_|_IPF_vs_.*$", "", regex=True))
+sig = h[h.padj < 0.05].sort_values(["pathway", "celltype"])
+table(sig[["source", "celltype", "pathway", "NES", "padj", "size", "leading_edge"]], "Table 9.3",
+      "Metabolic Hallmark sets at padj < 0.05 in the book-03 fgsea (raw and decontX). Full table with pathway collections: download.", n=25)
+```
+
+## METAFlux: community flux (book 05)
+
+The METAFlux book runs one community model per lung core and tests at subject level, plus grade trends with the
+subject as a random effect. The pilot runs on the geosketch object: compartment fractions do not match the tissue,
+so these results are directions to check, not findings.
+
+```{python}
+top = mfx[mfx.padj < 0.1].sort_values("padj")
+table(top, "Table 9.4", "METAFlux pathway-activity tests (IPF vs Control, fibrosis trends) at q < 0.1. Effects are unitless flux scores.", n=20)
+st = mfx[(mfx.compartment == "Stromal") & (mfx.padj < 0.25)].sort_values("padj")
+table(st, "Table 9.5", "Stromal compartment, q < 0.25: the fibroblast view of METAFlux.", n=15)
+```
+
+**Reading.**
+
+* **Subject-level IPF vs Control is almost silent.** One lymphoid pathway passes q < 0.05.
+* **The grade trends point to co-factor metabolism.** Stromal nicotinate / nicotinamide metabolism rises with grade
+  (q 0.04) and stromal glucocorticoid biosynthesis falls (q 0.006). Epithelial vitamin B2 (FAD) metabolism rises with
+  fibrosis (q 4e-6), and endothelial cholesterol (Bloch) synthesis falls within IPF (q 1e-4).
+* **Two observations agree across methods.** The endothelial sterol trend and the ATII module (H05) both point to
+  lower sterol synthesis in fibrotic alveoli. The NAD signal fits the fibroblast redox genes (H06, H07).
+
+## Fibroblast metabolism (632 and 578)
+
+```{python}
+tab = mf[mf.padj < 0.1].sort_values(["source", "contrast", "padj"])
+table(tab[["source", "contrast", "module", "n_genes", "median_stat", "n_up", "n_down", "padj", "genes_tested"]], "Table 9.6",
+      "Metabolic modules at q < 0.1 in fibroblast contrasts: 632 programme states (book 06, edgeR) and the 578 reference (author labels of GSE135893, and the integrated Fibroblast / Myofibroblast labels).", n=30)
+```
+
+**Reading.**
+
+* **Programme switch in IPF fibroblasts.** The fibroblasts and myofibroblasts in the 578 reference lose lipid
+  uptake / storage (LPL, PLIN5, CD36), fatty-acid oxidation, cholesterol and serine / one-carbon genes. In 632, the
+  remaining IPF fibroblasts show the same loss of LPL and CD36 (−2.16 and −1.00 log2FC) and gain HAS2, NOX4, PKM,
+  SLC2A3 and UAP1. Hypothesis H06 is a lipofibroblast-to-matrix-fibroblast metabolic switch; the rival is loss of the
+  lipofibroblast niche.
+* **Detail is in chapter 10.** The PLIN2+ / HAS1 state carries the strongest glycolysis, hexosamine and hyaluronan
+  signal of all fibroblast contrasts.
+
+## Ideas for metabolic follow-up (generated)
+
+All items below are proposals (**tier: generated**). Each points to a board entry with its discriminating check.
+
+1. **Sterol synthesis loss in alveolar repair (H05).** ATII cells, and capillaries in METAFlux, reduce cholesterol
+   synthesis in IPF. The check: the ATII module score along the ATII → transitional → aberrant-basaloid axis, and
+   LXR targets, which separate sterol loss from sterol sufficiency. If true, the defect is a supply problem for
+   surfactant and membrane in regenerating epithelium. That would be a different target from the fibroblast.
+2. **NAD+ / co-factor demand of fibrotic stroma (H07).** METAFlux shows rising stromal NAM metabolism with grade.
+   It fits NOX4, SOD2 and UAP1 in fibroblasts. The check: NAMPT / NNMT / CD38 pseudobulk scores against
+   fibrosis_score. NNMT is a known methyl-sink enzyme in activated stroma and would be the first gene to look at.
+3. **Glucose to hyaluronan (H08, chapter 10).** This is the metabolic hypothesis that joins the two topics of
+   interest to the lab.
+4. **Retinoid re-wiring between fibroblast and ATII (H10).** ALDH1A1 is lost from fibroblasts, while CYP26B1 and
+   ALDH1A3 rise in the 578 PLIN2+ cells. The check: RA-target scores in ATII per patient against fibroblast ALDH1A1.
+
+**Limits.**
+
+* The modules are short and hand-picked.
+* Module tests are competitive: they detect relative shifts, not absolute flux.
+* METAFlux is a geosketch pilot.
+* The 578 HAS1HighFib contrasts produced no DGE rows: too few donors carry the label.

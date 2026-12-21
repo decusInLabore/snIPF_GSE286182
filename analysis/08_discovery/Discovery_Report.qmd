@@ -46,6 +46,28 @@ before chapter 7 were built from the earlier raw-count DGE, which is kept in
 that version.
 :::
 
+## Focus topics requested by the lab (2026-12-21)
+
+Three chapters were added at the analyst's request. They are **ideation on results that already existed**: no new
+model was fitted to nuclei, and every number is harvested from books 03, 05, 06 and 07 and from the local copy of
+the 578 reference DGE. Everything they propose is tier **generated** and untested; the board entries H05-H12 carry
+the discriminating checks.
+
+5. **Metabolism** ([chapter 9](09_metabolism.htm)). Twenty curated metabolic modules over the book-03 contrasts,
+   plus the METAFlux community-flux results of book 05. The cell-type-wide metabolic signal is small: in IPF, ATII
+   cells lower their cholesterol-synthesis module in both count layers (q 0.046 raw, 0.005 decontX), matching lower
+   endothelial sterol synthesis with grade in METAFlux. The METAFlux grade trends point at co-factor metabolism
+   (stromal nicotinamide up, epithelial FAD up).
+6. **HAS1 and PLIN2 fibroblasts** ([chapter 10](10_fibroblasts_has1_plin2.htm)). The 632 programme state PLIN2prog
+   recovers the published PLIN2+ axis of the 578 reference (logFC rho 0.37, 95% sign agreement). In that reference,
+   IPF PLIN2+ fibroblasts are glycolytic (HK2 +4.1, SLC2A1 +1.9), run the hexosamine and UDP-sugar branches
+   (GFPT2 +3.2, UAP1 +3.1, UGDH +2.7) and make hyaluronan (HAS1 +5.1), while losing lipofibroblast genes
+   (LPL −3.4). The leading hypothesis (H08) is one hypoxic glucose-to-hyaluronan programme behind both labels.
+7. **Bähler 'priority unstudied' genes** ([chapter 11](11_bahler_genes.htm)). Co-expression neighbourhoods over 734
+   pseudobulks give function leads for the book-07 candidates. Half of random genes also get an enriched set, so
+   only context-consistent themes are kept: BICC1 with a fibroblast matrix and guidance programme, ARSJ and HTRA1
+   with EMT and wound response, RASIP1 with endothelial quiescence, DRAM1 with secretory trafficking.
+
 The [hypothesis board](05_hypothesis_board.htm) gives rival explanations for each observation and one discriminating
 check per explanation. Most of these checks can be run on existing data, for example re-running the pseudobulk on
 `decontX_counts`.
@@ -69,6 +91,7 @@ check per explanation. Most of these checks can be run on existing data, for exa
 | 9 | `discovery-mechanism-model`, `-perturbation-sandbox` | not run | [chapter 6](06_not_run_and_ledger.htm) |
 | 10 | `discovery-discriminating-test-design` | proposals on the board; **two run at the analyst's request (decontX pseudobulk; doublet check, read-only), 2026-12-21** | [chapter 5](05_hypothesis_board.htm), [chapters 7](07_decontx_check.htm) and [8](08_doublet_check.htm) |
 | 11 | `discovery-abandoned-path-ledger` | run | [chapter 6](06_not_run_and_ledger.htm) |
+| 10 | focus topics (analyst request 2026-12-21): metabolism, HAS1/PLIN2 fibroblasts, Bähler genes | run, harvest only | [chapters 9](09_metabolism.htm), [10](10_fibroblasts_has1_plin2.htm), [11](11_bahler_genes.htm) |
 | 12 | `discovery-evidence-tier`, `discovery-report-book` | tiers written inline; this book | |
 
 ## Process
@@ -84,6 +107,8 @@ flowchart LR
   E --> F
   F --> G[proposed tests<br/>analyst decides]
   F --> H[abandoned-path ledger]
+  A --> I[focus topics: metabolism,<br/>HAS1/PLIN2, Bähler genes]
+  I --> F
 ```
 
 ## Adaptations to this project

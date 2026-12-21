@@ -1,0 +1,321 @@
+# Discovery-report presentation, project 632 (SNIPF632). Skill: bulkRNAseq-powerpoint-presentation.
+# Analyst request 2026-12-21: first a few slides on van der Schaar's Nature Comment and the rationale for building
+# it as a reusable skill set, then the key findings of the discovery report (book 08_discovery).
+# Every number quoted on a slide is asserted under checks: against the table it came from.
+project_dir: /nemo/stp/babs/working/boeings/projects/yunemvam/brintha.selvarajah/632_snRNAseq_IPF_GSE286182
+template: presentations/template/Crick_PowerPoint_Template.potx
+metadata_json: scripts/snIPF_GSE286182/design/SNIPF632.presentation.metadata.json
+output: presentations/SNIPF632.discovery_report.pptx
+work_dir: workdir/09_presentation/figures_downsized
+dpi: 150
+footer: "SNIPF632 · snRNA-seq IPF cores (GSE286182) · discovery report · geosketch pilot"
+
+checks:
+  - {id: chol_raw,  file: workdir/08_discovery/metab_fib/module_tests_celltypes.csv, query: "celltype == 'ATII' and module == 'cholesterol_synthesis' and source == '632_raw_counts'", column: padj, expect: 0.046, tol: 0.001}
+  - {id: chol_dcx,  file: workdir/08_discovery/metab_fib/module_tests_celltypes.csv, query: "celltype == 'ATII' and module == 'cholesterol_synthesis' and source == '632_decontX'", column: padj, expect: 0.005, tol: 0.001}
+  - {id: cc_rho,    file: workdir/08_discovery/metab_fib/fib_crosscohort.csv, query: "contrast_632 == 'PLIN2prog_vs_otherFib'", column: spearman_logFC, expect: 0.37, tol: 0.005}
+  - {id: cc_sign,   file: workdir/08_discovery/metab_fib/fib_crosscohort.csv, query: "contrast_632 == 'PLIN2prog_vs_otherFib'", column: sign_agreement_sig632, expect: 0.95, tol: 0.005}
+  - {id: cc_nsig,   file: workdir/08_discovery/metab_fib/fib_crosscohort.csv, query: "contrast_632 == 'PLIN2prog_vs_otherFib'", column: n_sig_632, expect: 155}
+  - {id: has1_lfc,  file: workdir/08_discovery/metab_fib/fib_module_genes.csv, query: "gene == 'HAS1'", column: "578|DGE_PLIN2posFib_IPF_vs_Myofib_IPF", expect: 5.07, tol: 0.01}
+  - {id: hk2_lfc,   file: workdir/08_discovery/metab_fib/fib_module_genes.csv, query: "gene == 'HK2'", column: "578|DGE_PLIN2posFib_IPF_vs_Myofib_IPF", expect: 4.13, tol: 0.01}
+  - {id: uap1_lfc,  file: workdir/08_discovery/metab_fib/fib_module_genes.csv, query: "gene == 'UAP1'", column: "578|DGE_PLIN2posFib_IPF_vs_Myofib_IPF", expect: 3.07, tol: 0.01}
+  - {id: lpl_lfc,   file: workdir/08_discovery/metab_fib/fib_module_genes.csv, query: "gene == 'LPL'", column: "578|DGE_PLIN2posFib_IPF_vs_Myofib_IPF", expect: -3.43, tol: 0.01}
+
+slides:
+  # 1 --------------------------------------------------------------------------------------------- cover
+  - kind: cover
+    layout: Title Slide
+    title: "Discovery report: what else does the IPF dataset show?"
+    title_size: 36
+    subtitle_size: 15
+    subtitle:
+      - "Project {project_id} · snRNA-seq of microCT-graded IPF lung cores (GSE286182) · {organization}"
+      - "Lab: {labname} · Scientist: {scientist} · Computational Biology: {analyst} · 21 December 2026"
+      - "A reusable skill set built from van der Schaar, Nature 660, 643-645 (2026)"
+    notes: "Two parts: why the framework exists and how it was built; then what it found in this dataset."
+
+  # 2 --------------------------------------------------------------------------------------------- the answer
+  - layout: Bullet Point
+    title: "The framework works, and it changed what we believe about this dataset"
+    elements:
+      - type: text
+        box: [0.55, 1.75, 7.7, 5.0]
+        size: 15
+        bullet: true
+        items:
+          - "**The idea is portable.** Van der Schaar's five capabilities became 21 self-contained skills that any LLM session can load. Nothing in them is specific to this project."
+          - "**It ran end to end on a finished analysis** and produced an 11-chapter report, for a fraction of a weekly token allowance."
+          - "**Its first finding was a problem with our own analysis.** The strongest cross-cell-type signal was ambient RNA, not biology; two checks the framework proposed settled it."
+          - "**It then generated testable biology** on the lab's own topics: sterol loss in ATII, a glucose-to-hyaluronan programme in PLIN2+/HAS1 fibroblasts, and function leads for unstudied genes."
+          - "**Every proposal is labelled as generated** and comes with the one experiment that would tell the rivals apart. The scientist decides which to run."
+      - type: text
+        box: [8.7, 1.75, 4.1, 5.0]
+        size: 15
+        items:
+          - {text: "**Contents**", space_after: 10}
+          - "1  The problem: discovery misses what it did not ask"
+          - "2  Van der Schaar's proposal"
+          - "3  How we built it: 21 skills"
+          - "4  What ran on this dataset"
+          - "5  Findings and hypotheses"
+          - "6  What to do next"
+    notes: "Governing message first (Minto). Part 1 = slides 3-6, part 2 = slides 7-12."
+
+  # 3 --------------------------------------------------------------------------------------------- the problem
+  - layout: Bullet Point
+    title: "The problem: an analysis answers the question it was given, and stops"
+    elements:
+      - type: text
+        box: [0.55, 1.75, 6.1, 5.0]
+        size: 14
+        items:
+          - {text: "**Situation**", space_after: 2}
+          - {text: "A BABS project ends with a report that answers the question the scientist asked. The data usually contain far more.", space_after: 10}
+          - {text: "**Complication**", space_after: 2}
+          - {text: "Van der Schaar's Comment names three losses: important connections across labs become harder to spot as knowledge grows; the reasoning behind experiments, including abandoned hypotheses and negative results, is usually inaccessible; and the important question can emerge midway through an investigation, after the analysis plan is fixed.", space_after: 10}
+          - {text: "**Question**", space_after: 2}
+          - {text: "Can those three losses be addressed by tooling that works on any finished analysis, rather than by a new kind of study?", space_after: 0}
+      - type: text
+        box: [6.95, 1.75, 5.85, 5.0]
+        size: 14
+        bullet: true
+        items:
+          - "**A finished project is the right unit.** The data, the statistics and the scientist's judgement all exist already."
+          - "**What is missing is a second pass** that asks what else is in there, what it resembles elsewhere, and what would settle it."
+          - "**It has to be cheap**, or nobody will run it."
+          - "**It has to be honest** about what is measured and what is generated."
+    notes: "Reference: van der Schaar M. How I'm using AI to help biologists reinvent discovery. Nature 660, 643-645 (17 December 2026). Quotes are from that Comment."
+
+  # 4 --------------------------------------------------------------------------------------------- her proposal
+  - layout: Bullet Point
+    title: "Van der Schaar's proposal: five capabilities that learn from one another"
+    elements:
+      - type: text
+        box: [0.55, 1.7, 12.2, 5.1]
+        size: 14
+        bullet: true
+        items:
+          - "**Notice what was not asked for.** Tools that notice \"phenomena outside an investigation's original purpose\" and recognise when unrelated findings should change the question."
+          - "**Keep rival explanations alive.** Tools that \"keep competing explanations alive as evidence shifts\", revise their assessments, and say what existing observations cannot establish."
+          - "**Propose the experiment that discriminates.** \"The most valuable experiment might be one that changes the direction of an investigation rather than resolves the original question\" - and scientists, not the tool, judge which to pursue."
+          - "**Ask what would change if it were true.** Novelty only measures distance from current knowledge; the more important question is transformative potential."
+          - "**Remember, including the failures.** Records of reasoning, abandoned hypotheses and negative results, brought into later investigations - under clear arrangements for access, ownership and credit."
+      - type: text
+        box: [0.55, 6.25, 12.2, 0.6]
+        size: 13
+        items:
+          - "Her central image is a \"living world\": an explicit, revisable model of the mechanisms a project is betting on, so that when a prediction fails you can see which relationship needs revising."
+    notes: "Five capabilities, in her order. Each became a group of skills on the next slide."
+
+  # 5 --------------------------------------------------------------------------------------------- how we built it
+  - layout: Bullet Point
+    title: "How we built it: 21 skills any LLM session can load, in any project"
+    elements:
+      - type: table
+        box: [0.55, 1.75, 7.5, 4.6]
+        col_widths: [2.5, 5.0]
+        font_size: 11
+        row_height: 0.42
+        name: "Table capability to skills"
+        data:
+          - ["capability", "skills"]
+          - ["notice", "observation-harvest, biologic-study-index, biologic-category-resonance, biologic-signature-store"]
+          - ["calibrate", "gtex-null-and-specificity, cellxgene-context, gwas-catalog-lookup"]
+          - ["explain", "hypothesis-board, transformative-potential, evidence-tier"]
+          - ["propose", "discriminating-test-design"]
+          - ["model", "mechanism-model, perturbation-sandbox"]
+          - ["remember", "scientist-memory, abandoned-path-ledger"]
+          - ["make it usable", "adaptor (bulk / sc), contract, cost-gate, report-book, bracket skill"]
+      - type: text
+        box: [8.35, 1.75, 4.45, 5.0]
+        size: 13
+        bullet: true
+        items:
+          - "**One adaptor per data type, one contract.** Every module reads the same four files, so a new modality costs one adaptor, not twenty rewrites."
+          - "**One bracket skill** runs the whole module in order and asks the analyst once."
+          - "**A cost gate** names each expensive module, what it would do here, and what it would cost, before anything runs."
+          - "**Self-contained.** The skills carry no project paths; they were copied into this project unchanged."
+          - "**Portable by design:** written for any finished analysis at the institute, loaded by any LLM session."
+    notes: "The skills live in scripts/snIPF_GSE286182/analysis/claude_skills/discovery-*. They were copied unchanged from project 684 (bulk RNA-seq), which is the portability test."
+
+  # 6 --------------------------------------------------------------------------------------------- what ran here
+  - layout: Bullet Point
+    title: "What ran on this dataset: a reference-enriched pass, inside the budget"
+    elements:
+      - type: text
+        box: [0.55, 1.75, 6.3, 5.0]
+        size: 13
+        bullet: true
+        items:
+          - "**Input:** the finished pseudobulk DGE of book 03 (geosketch pilot, 50,000 of 488,392 nuclei; patient-level tests)."
+          - "**Contract:** 16 of 27 cell-type contrasts pass; 11 were excluded for testing fewer than 5,000 genes, and the exclusion is recorded."
+          - "**Ran:** harvest, bioLOGIC study index and category resonance (read-only, IPF project), cross-cohort check against project 578, hypothesis board, proposed tests, ledger."
+          - "**Not run, and said so:** GTEx, CELLxGENE, GWAS Catalog, mechanism model, perturbation sandbox, scientist memory."
+          - "**All computation as Slurm jobs**; the book is rendered and checked automatically."
+      - type: text
+        box: [7.15, 1.75, 5.65, 5.0]
+        size: 13
+        items:
+          - {text: "**The analyst decisions the framework insisted on**", space_after: 8}
+          - {text: "· which expensive modules may run (cost gate)", space_after: 5}
+          - {text: "· whether unpublished in-house data may be indexed", space_after: 5}
+          - {text: "· which explanations stay on the board", space_after: 5}
+          - {text: "· which proposed tests are worth running", space_after: 10}
+          - {text: "**Self-containment rule.** Project 578's DGE tables were copied into this project with md5 and provenance, because a skill must not read another project at runtime.", space_after: 0}
+    notes: "The cost cap set by the analyst was 0.3 of a weekly token allowance for the book; the run stayed well inside it."
+
+  # 7 --------------------------------------------------------------------------------------------- finding 1
+  - layout: Bullet Point
+    title: "First finding: the strongest shared signal was our own ambient RNA"
+    elements:
+      - type: figure
+        file: html_local/analysis/08_discovery/downloads/Figure 7.1.png
+        box: [0.55, 1.7, 6.1, 4.5]
+        caption: "Significant cell types per shared gene, raw counts vs decontX counts (chapter 7)."
+      - type: figure
+        file: html_local/analysis/08_discovery/downloads/Figure 8.1.png
+        box: [6.85, 1.7, 5.95, 4.5]
+        caption: "The IPF excess is broad, not concentrated in doublet-like nuclei (chapter 8; no nucleus removed)."
+      - type: text
+        box: [0.55, 6.3, 12.2, 0.55]
+        size: 12
+        items:
+          - "Collagen, secretory and mitochondrial transcripts were significant in 8-14 unrelated cell types. The board kept three rival explanations; two checks on existing data settled it: immunoglobulin signal is ambient, doublets are ruled out, mitochondrial signal stays open because DecontX had no empty-droplet background."
+    notes: "This is the capability 'notice what was not asked for' doing its job on an artefact. Book 03 was re-run on decontX counts at the analyst's request; that version is kept for reference only."
+
+  # 8 --------------------------------------------------------------------------------------------- finding 2
+  - layout: Bullet Point
+    title: "Second finding: ATII is where this cohort agrees with an independent one"
+    elements:
+      - type: figure
+        file: html_local/analysis/08_discovery/downloads/Figure 4.1.png
+        box: [0.55, 1.7, 6.3, 4.6]
+        caption: "Agreement with project 578 (independent IPF scRNA-seq cohorts) per cell type."
+      - type: text
+        box: [7.1, 1.75, 5.7, 5.0]
+        size: 14
+        bullet: true
+        items:
+          - "**ATII replicates best:** gene-level rho 0.38, pathway rho 0.59, 108 replicated genes."
+          - "**Its up-list matches transitional / polykeratin markers** from another lab's dataset in the bioLOGIC archive, found by category resonance rather than by us looking."
+          - "**Cell types differ mostly by nuclei count:** the number of DE genes tracks the number of nuclei (rho 0.80), which is a power statement, not biology."
+          - "**After ambient correction ATII gains genes** (334 to 479), so the correction strengthens this one."
+    notes: "Cross-cohort module plus bioLOGIC category resonance. Chapter 4 and chapter 3."
+
+  # 9 --------------------------------------------------------------------------------------------- finding 3: metabolism
+  - layout: Bullet Point
+    title: "Metabolism: ATII cells lose sterol synthesis, and the stroma shifts co-factor demand"
+    elements:
+      - type: figure
+        file: html_local/analysis/08_discovery/downloads/Figure 9.1.png
+        box: [0.55, 1.7, 7.4, 4.6]
+        caption: "Twenty curated metabolic modules across cell types, IPF vs Control. * q < 0.1 raw counts, ° q < 0.1 decontX counts."
+      - type: text
+        box: [8.2, 1.75, 4.6, 5.0]
+        size: 13
+        bullet: true
+        items:
+          - "**The only module hit solid in both count layers:** cholesterol synthesis down in ATII (q 0.046 raw, 0.005 decontX)."
+          - "**It is echoed independently:** METAFlux shows endothelial cholesterol synthesis falling with fibrosis grade, and the 578 cohort shows the same module down in fibroblasts."
+          - "**Co-factor metabolism moves with grade:** stromal nicotinamide up, epithelial FAD up."
+          - "**Rivals are on the board (H05):** sterol supply failure in repairing epithelium, versus sterol sufficiency switching SREBP2 off. LXR target genes separate them, on existing data."
+    notes: "Checks chol_raw, chol_dcx. Chapter 9. Modules are hand-curated and analyst-reviewable; METAFlux is a geosketch pilot."
+
+  # 10 -------------------------------------------------------------------------------------------- finding 4: fibroblasts
+  - layout: Bullet Point
+    title: "HAS1 and PLIN2 fibroblasts: one hypoxic glucose-to-hyaluronan programme?"
+    elements:
+      - type: figure
+        file: html_local/analysis/08_discovery/downloads/Figure 10.1.png
+        box: [0.55, 1.7, 5.4, 4.9]
+        caption: "Hyaluronan, glycolysis, hypoxia, redox, lipid and retinoid genes across fibroblast contrasts (578 reference and 632 programme states)."
+      - type: text
+        box: [6.2, 1.75, 6.6, 5.0]
+        size: 13
+        bullet: true
+        items:
+          - "**The 632 programme state recovers the published axis:** PLIN2prog against other fibroblasts agrees with the 578 PLIN2+ contrast (rho 0.37; 95 % sign agreement over 155 genes)."
+          - "**In IPF, PLIN2+ fibroblasts are not storing lipid.** They take up glucose (HK2 +4.13), run the hexosamine and UDP-sugar branches (UAP1 +3.07, GFPT2, UGDH) and make hyaluronan (HAS1 +5.07), while losing LPL (-3.43)."
+          - "**Hypothesis H08:** the HAS1-high and PLIN2+ labels are two views of one hypoxia-driven programme that converts glucose into matrix hyaluronan."
+          - "**Discriminating test, existing data:** does the hexosamine + hypoxia score track the HAS1/PLIN2 scores only in IPF? **Wet lab:** GFAT or HAS inhibition should lower HA output."
+          - "**If true:** HA production is gated by glucose flux, which makes hexosamine inhibitors a testable antifibrotic idea."
+    notes: "Checks cc_rho, cc_sign, cc_nsig, has1_lfc, hk2_lfc, uap1_lfc, lpl_lfc. Chapter 10. The 578 HAS1-high contrasts had too few donors to test, so HAS1 agreement itself is untested."
+
+  # 11 -------------------------------------------------------------------------------------------- finding 5: Bahler
+  - layout: Bullet Point
+    title: "Unstudied genes: leads only where the data and the gene's own context agree"
+    elements:
+      - type: table
+        box: [0.55, 1.75, 7.6, 3.6]
+        col_widths: [1.1, 2.6, 3.9]
+        font_size: 11
+        row_height: 0.46
+        name: "Table bahler leads"
+        data:
+          - ["gene", "context in this dataset", "function hypothesis"]
+          - ["BICC1", "adventitial fibroblasts; rises with fibrosis", "RNA-binding regulator of a matrix and guidance programme"]
+          - ["ARSJ", "up in IPF ATII", "sulfatase acting on matrix glycosaminoglycans during remodelling"]
+          - ["RASIP1", "general capillary endothelium", "keeps capillary endothelium quiescent"]
+          - ["DRAM1", "falls with fibrosis in venules", "autophagy / secretory trafficking lost in fibrotic vessels"]
+          - ["LONRF3", "ATII", "E3 ligase tuning BMP / TGF-beta receptor signalling"]
+      - type: text
+        box: [8.35, 1.75, 4.45, 5.0]
+        size: 13
+        bullet: true
+        items:
+          - "**The calibration is the point.** Half of 200 random genes also get an enriched gene set, so an enrichment alone is not evidence."
+          - "**Only context-consistent themes are kept**, and they are labelled as generated."
+          - "**The lab's own hypothesis is testable here:** several candidates move with fibrosis in fibroblasts and endothelium, where quiescent cells accumulate."
+          - "**Next check:** score nuclei for quiescence against senescence and ask which the genes follow, then compare with the yeast deletion phenotypes."
+    notes: "Chapter 11. Co-expression over 734 patient-level pseudobulks, centred within cell type. HTRA1, CPA3 and DHRS3 are not unstudied in general; only their IPF context is new."
+
+  # 12 -------------------------------------------------------------------------------------------- board
+  - layout: Bullet Point
+    title: "Everything lands on one board: rival explanations and the test that separates them"
+    elements:
+      - type: text
+        box: [0.55, 1.75, 7.6, 5.0]
+        size: 13
+        bullet: true
+        items:
+          - "**12 observations, each with rivals.** Ambient RNA, power, ATII replication, shared losses, then the four lab-topic entries (H05-H12)."
+          - "**Three checks have been run**, all on existing data and all read-only: the decontX re-run, the doublet check, and the book-06 correlate analysis."
+          - "**The rest are proposals**, each naming what it would settle and whether it needs new material."
+          - "**What the board refuses to do** is decide. Choosing which test is worth running is recorded as the scientist's decision."
+          - "**The ledger keeps the failures**: the UK Biobank lookup produced a long-gene artefact and was set aside, in writing, with the reason."
+      - type: text
+        box: [8.45, 1.75, 4.35, 5.0]
+        size: 13
+        items:
+          - {text: "**Cheapest decisive tests on the board**", space_after: 8}
+          - {text: "· LXR targets in ATII: sterol loss or sufficiency (H05)", space_after: 5}
+          - {text: "· hexosamine + hypoxia score against HAS1/PLIN2 scores (H08)", space_after: 5}
+          - {text: "· quiescence against senescence for the unstudied genes (H12)", space_after: 5}
+          - {text: "· retinoid targets in ATII against fibroblast ALDH1A1 (H10)", space_after: 5}
+          - {text: "· equal-nuclei down-sampling per patient (H02)", space_after: 0}
+    notes: "Chapter 5 of the report holds the board; chapter 6 holds the ledger and the modules not run."
+
+  # 13 -------------------------------------------------------------------------------------------- next steps
+  - layout: Bullet Point
+    title: "Next steps: confirm on the full object, then let the lab choose the tests"
+    elements:
+      - type: text
+        box: [0.55, 1.75, 7.3, 5.0]
+        size: 13
+        bullet: true
+        items:
+          - "**Re-run on the full object** (488,392 nuclei). Everything here is a 50,000-nucleus pilot, and the cell-type power effect alone warrants it (proposed)."
+          - "**Pick the discriminating tests.** Four cost one Slurm job each on existing data; the scientist decides which (proposed)."
+          - "**Decide on the ambient-corrected DGE.** Book 03 now runs on decontX counts, kept for reference only; the website still serves the raw-count version (analyst decision, open)."
+          - "**Offer the skill set to other projects.** It is already project-independent; the next test is a third modality (proposed)."
+          - "**Consider the signature store.** The one capability we could not use is institute memory: there is no table to write signatures into yet (proposed)."
+      - type: text
+        box: [8.2, 1.75, 4.6, 5.0]
+        size: 13
+        items:
+          - {text: "**Resources**", space_after: 8}
+          - {text: "Discovery report: html_local/analysis/08_discovery (11 chapters, local)", space_after: 6}
+          - {text: "Skills: scripts/snIPF_GSE286182/analysis/claude_skills/discovery-*", space_after: 6}
+          - {text: "Tables behind every figure: downloads/ in the report", space_after: 6}
+          - {text: "Reference: van der Schaar M, Nature 660, 643-645 (2026)", space_after: 0}
+    notes: "Nothing in this deck has been published to the bioLOGIC website; the report and the deck are local, per the analyst's instruction."

@@ -1,0 +1,141 @@
+---
+title: "Focus topic: HAS1-high and PLIN2+ fibroblasts"
+format:
+  html:
+    output-ext: htm
+---
+
+```{python}
+import sys, json; sys.path.insert(0, "."); from _disc import *
+import numpy as np
+M = W / "metab_fib"
+B06 = PROJ / "workdir/06_has1_plin2_fibroblasts/geosketch/characterisation"
+fmg = rd("fib_module_genes.csv", M); cc = rd("fib_crosscohort.csv", M); ms = rd("module_scores_fib_pb.csv", M)
+ab = pd.read_csv(B06 / "abundance_tests.csv"); ov = pd.read_csv(B06 / "dge_contrast_overview.csv")
+```
+
+**Why this chapter.** The lab is particularly interested in the HAS1-high and PLIN2+ fibroblasts described in IPF.
+Book 06 (`06_has1_plin2_fibroblasts`) already characterised them. This chapter re-reads that book with discovery
+eyes and links it to the metabolic view of [chapter 9](09_metabolism.htm). Hypotheses: H08-H10 on the
+[board](05_hypothesis_board.htm), all **generated, untested**.
+
+**What the 632 labels are.** These are not the published cell types.
+
+* **The two states:** book 06 defines `HAS1prog_high_Fibroblast` (630 nuclei) and `PLIN2prog_high_Fibroblast` (618)
+  as the top decile, within fibroblasts, of nucleus-aware programme scores.
+* **Why programme states:** a nucleus does not resolve the published HAS1-high / PLIN2+ cell types of Habermann 2020.
+* **Literature caveat (book 06 literature track):** the published HAS1hi population came from few donors, and re-analyses
+  could not separate it from PLIN2+ cells. PLIN2 itself is broadly expressed in alveolar fibroblasts.
+
+## What book 06 found (harvested)
+
+```{python}
+table(ov, "Table 10.1", "Book 06 programme-state DGE (patient-level edgeR on raw counts): contrasts, pseudobulks and DE counts.", n=10)
+cols = [c for c in ["state", "denominator", "model", "term", "effect", "p", "padj"] if c in ab.columns]
+table(ab[cols].sort_values("p") if "p" in ab else ab, "Table 10.2", "Book 06 abundance tests per core (GLMM, logit LMM, subject Wilcoxon); BH over the whole table.", n=12)
+```
+
+* **HAS1prog:** nominally more frequent in IPF (GLMM log-OR 0.65, p 0.023, q 0.15). It rises with the microCT
+  fibrosis score (log-OR 0.38 per SD, q 0.08). Its correlates are fibrotic-niche types: AberrantBasaloid,
+  Fibroblast_Fibrotic and AlvIntermediate, and fewer aerocytes. These correlates vanish within IPF cores, so they
+  track disease, not severity within disease.
+* **PLIN2prog:** no IPF vs Control difference. It rises from Mild to Advanced grade within IPF.
+* **Power:** the HAS1prog and PLIN2prog IPF vs Control DGE tests only 1,000-1,200 genes, so it has little power.
+
+## Cross-cohort: do the 632 states resemble the 578 labelled populations?
+
+```{python}
+table(cc, "Table 10.3", "Agreement of 632 programme-state contrasts with the 578 author-label contrasts (GSE135893): Spearman of logFC over shared genes and sign agreement of the significant 632 genes. sign_578 = -1 where the 578 contrast runs the other way.", n=10)
+```
+
+* **PLIN2prog matches the 578 PLIN2+ fibroblasts.** Its profile against other fibroblasts agrees with the 578
+  "PLIN2+ vs myofibroblast" profile: rho 0.37, and 95% sign agreement for the 155 significant genes. The
+  programme-state approach therefore recovers the published PLIN2+ axis.
+* **HAS1 cannot be checked this way.** No 578 HAS1HighFib DGE exists (0 rows), so HAS1 agreement is untested.
+
+## The metabolic face of PLIN2+ fibroblasts in IPF
+
+```{python}
+want = ["HAS1", "HAS2", "UGDH", "UGP2", "UAP1", "GFPT2", "GNPNAT1", "SLC2A1", "HK2", "PFKFB3", "PFKP", "VEGFA", "EGLN1", "ADM",
+        "HMOX1", "SOD2", "NOX4", "PLIN2", "FABP4", "LPL", "CD36", "CPT2", "ACADL", "ALDH1A1", "ALDH1A3", "CYP26B1"]
+cols = [c for c in ["578|DGE_PLIN2posFib_IPF_vs_Myofib_IPF", "578|DGE_PLIN2posFib_IPF_vs_Fib_Control", "578|DGE_Myofibroblast_IPF_vs_Myofibroblast_Control",
+                    "632|PLIN2prog_vs_otherFib", "632|HAS1prog_vs_otherFib", "632|otherFib_IPF_vs_Control"] if c in fmg.columns]
+H = fmg.set_index("gene").reindex(want)[cols]
+fig, ax = plt.subplots(figsize=(6.5, 8))
+im = ax.imshow(H.values.astype(float), cmap="RdBu_r", vmin=-4, vmax=4, aspect="auto")
+ax.set_yticks(range(len(H)), H.index, fontsize=7)
+ax.set_xticks(range(len(cols)), [c.replace("|DGE_", " ").replace("|", " ").replace("_", " ") for c in cols], rotation=60, ha="right", fontsize=7)
+for i in range(H.shape[0]):
+    for j in range(H.shape[1]):
+        if np.isnan(H.values[i, j]): ax.text(j, i, "·", ha="center", va="center", fontsize=7, color="grey")
+fig.colorbar(im, ax=ax, label="log2FC (clipped at ±4)", shrink=0.5)
+figure(fig, "Figure 10.1", "Hyaluronan / hexosamine, glycolysis, hypoxia, redox, lipid-handling and retinoid genes in fibroblast contrasts of the 578 reference and the 632 programme states. Grey dot = gene not tested in that contrast (filtered for low expression)")
+```
+
+**Reading.** IPF PLIN2+ fibroblasts in the 578 data are not a lipid-storage cell.
+
+* **Glucose to hyaluronan:** they take up and phosphorylate glucose (SLC2A1 +1.91, HK2 +4.13, PFKFB3, PFKP). They
+  feed the hexosamine branch (GFPT2 +3.16, GNPNAT1 +2.52, UAP1 +3.07) and the UDP-glucuronate branch (UGP2, UGDH
+  +2.65), and they express HAS1 (+5.07) and HAS2.
+* **Hypoxia and stress:** they carry hypoxia and stress genes: VEGFA +2.40, EGLN1, ADM, HMOX1 +3.41, SOD2.
+* **Lipofibroblast genes are lost:** LPL −3.43, CD36, CPT2 and ACADL go down. PLIN2 rises (+3.99), consistent with
+  lipid droplets formed under stress rather than lipofibroblast storage.
+* **632 echoes the pattern weakly:** UAP1, GFPT2 and SOD2 are up in PLIN2prog, and HAS2, NOX4 and UAP1 are up in
+  IPF fibroblasts overall.
+
+```{python}
+sub = ms[ms.module.isin(["hyaluronan_udp_sugar", "glycolysis", "hypoxia_hif", "lipid_uptake_storage", "redox_nox", "fatty_acid_oxidation"])]
+fig, axs = plt.subplots(1, 6, figsize=(13, 3.2), sharey=False)
+for ax, (m, d) in zip(axs, sub.groupby("module")):
+    for k, (st, e) in enumerate(d.groupby("state")):
+        for g, col, off in [("Control", CRICK["blue"], -0.15), ("IPF", CRICK["red"], 0.15)]:
+            y = e[e.sample_group == g].score
+            ax.scatter(np.full(len(y), k + off) + np.random.default_rng(1).uniform(-0.05, 0.05, len(y)), y, s=10, color=col, label=g if k == 0 else None)
+    ax.set_xticks(range(d.state.nunique()), sorted(d.state.unique()), rotation=45, fontsize=7); ax.set_title(m.replace("_", " "), fontsize=8)
+axs[0].set_ylabel("module score (mean gene z, logCPM)"); axs[0].legend(fontsize=7, frameon=False)
+figure(fig, "Figure 10.2", "Per-patient pseudobulk module scores in the 632 fibroblast programme states (book 06 logCPM), Control (blue) and IPF (red). Descriptive; only genes passing book-06 filtering enter a module")
+```
+
+## Ideation: HAS1 and PLIN2 fibroblasts (generated)
+
+Every item below is **tier: generated**. Checks that run on existing data come first; the wet-lab check closes each item.
+
+1. **One programme, two labels: a hypoxic glucose-to-hyaluronan state (H08.a).**
+   * **The hypothesis:** in IPF, PLIN2+ and HAS1-high fibroblasts are two views of one metabolic programme. Glucose
+     enters through GLUT1/HK2 and is routed through GFAT2 (GFPT2) and UGDH into the HA precursors UDP-GlcNAc and
+     UDP-GlcA, then into HAS1/HAS2. The programme is driven by local hypoxia from capillary loss.
+   * **Check on existing data:** score 632 fibroblast nuclei for the hexosamine/UDP-sugar + hypoxia modules and
+     correlate them with the HAS1prog and PLIN2prog scores. The state in IPF should carry them, not the state in
+     Control.
+   * **Wet lab:** GFAT or HAS inhibition lowers HA secretion of IPF fibroblasts; HA-binding protein co-localises
+     with PLIN2 and GLUT1 in fibroblastic foci.
+   * **If true:** HA production in fibrosis is gated by glucose flux, so hexosamine-pathway inhibitors become
+     testable antifibrotic tools.
+2. **Rival: lipid-droplet stress state (H08.b).**
+   * **The hypothesis:** PLIN2 marks stress lipid droplets (HMOX1, SOD2), and the HA genes rise with general stress.
+   * **The discriminator:** state-specific HA-pathway genes (H08.a) versus a uniform rise with stress genes across
+     all fibroblasts (H08.b).
+3. **HAS1 at the basaloid interface (H09.a vs H09.b).**
+   * **Evidence so far:** HAS1prog co-varies with aberrant basaloid cells and with fewer aerocytes. In the pilot this
+     looks like a disease marker (H09.b), because the correlates vanish within IPF.
+   * **The full-object test:** whether HAS1prog and AberrantBasaloid co-occur per core after adjusting for
+     fibrosis_score, and whether an HA→CD44/HMMR hop appears once the expression thresholds are not limited by the
+     sketch.
+4. **Lipofibroblast retinoid support lost (H10).**
+   * **The observation:** ALDH1A1 falls in IPF fibroblasts and in HAS1prog, while ALDH1A3 and CYP26B1 rise in the
+     578 PLIN2+ cells and myofibroblasts.
+   * **The hypothesis:** less retinoic acid reaches the alveolar epithelium. This links the fibroblast states to
+     ATII repair, and to the sterol loss in ATII (H05).
+5. **Severity axis within IPF.**
+   * **The observation:** PLIN2prog rises with grade within IPF while HAS1prog tracks disease presence, so the two
+     may mark different phases.
+   * **The hypothesis:** HAS1 appears early, at the onset of fibrotic remodelling, while PLIN2 accumulates in
+     advanced, hypoxic tissue.
+   * **Check:** order cores by the book-02 progression axis and test the state fractions along it.
+
+**Limits.**
+
+* The 632 states are score-based deciles, not clusters.
+* There are 6,443 fibroblast nuclei in the sketch.
+* The 578 HAS1 contrasts have too few donors.
+* The literature caveat on the reproducibility of HAS1hi applies to everything above.

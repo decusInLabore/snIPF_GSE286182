@@ -1,0 +1,212 @@
+# EXAMPLE result-summary presentation - spec for build_presentation.py (skill bulkRNAseq-powerpoint-presentation)
+# EXAMPLE - format illustration only: group names, genes and numbers below are invented placeholders, not results.
+# Storyline: Minto pyramid; ghost deck shown to the analyst first, who chose the short (~10 slide) version.
+# Only results already in html_local/ and workdir/ are used. Slide 13.33 x 7.5 in; content area y 1.7-6.85 in.
+project_dir: <project>
+template: presentations/template/Crick_PowerPoint_Template.potx
+metadata_json: scripts/<repo>/design/<project_id>.metadata.json
+output: presentations/<project_id>.result.summary.pptx
+work_dir: workdir/03_presentation/figures_downsized
+dpi: 150
+footer: "<project_id> · <experiment title> · bulk RNA-seq result summary"
+
+# Every number quoted in slide text is asserted here against its source table.
+checks:
+  - {id: sig_c1,   file: html_local/01_main_analysis/report_tables/<project_id>.dge_summary.xlsx, query: "comparison == 'GroupA_Treat_vs_GroupA_Ctrl'", column: significant, expect: 120}
+  - {id: up_c1,    file: html_local/01_main_analysis/report_tables/<project_id>.dge_summary.xlsx, query: "comparison == 'GroupA_Treat_vs_GroupA_Ctrl'", column: up, expect: 70}
+  - {id: down_c1,  file: html_local/01_main_analysis/report_tables/<project_id>.dge_summary.xlsx, query: "comparison == 'GroupA_Treat_vs_GroupA_Ctrl'", column: down, expect: 50}
+  - {id: sig_c2,   file: html_local/01_main_analysis/report_tables/<project_id>.dge_summary.xlsx, query: "comparison == 'GroupB_Treat_vs_GroupB_Ctrl'", column: significant, expect: 300}
+  - {id: sig_c3,   file: html_local/01_main_analysis/report_tables/<project_id>.dge_summary.xlsx, query: "comparison == 'GroupA_Ctrl_vs_GroupB_Ctrl'", column: significant, expect: 5000}
+  - {id: pc1,      file: workdir/01_main_analysis/pca_variance.tsv, query: "PC == 'PC1'", column: percent_variance, expect: 60.0, tol: 0.05}
+  - {id: geneA_lfc, file: workdir/01_main_analysis/dge/<project_id>.comp_1.dge.tsv, query: "gene_name == 'GeneA'", column: log2FoldChange, expect: 2.00, tol: 0.005}
+  - {id: geneB_lfc, file: workdir/01_main_analysis/dge/<project_id>.comp_1.dge.tsv, query: "gene_name == 'GeneB'", column: log2FoldChange, expect: 1.50, tol: 0.005}
+  - {id: geneB_lfc2, file: workdir/01_main_analysis/dge/<project_id>.comp_2.dge.tsv, query: "gene_name == 'GeneB'", column: log2FoldChange, expect: 3.00, tol: 0.005}
+  - {id: sc_trt_min,  file: workdir/02_coverage_plots/pathway_score.tsv, query: "`sample.group` == 'GroupA_Treat'", column: score_vs_control, agg: min, expect: 0.50, tol: 0.005}
+  - {id: sc_ctrl_max, file: workdir/02_coverage_plots/pathway_score.tsv, query: "`sample.group` == 'GroupA_Ctrl'", column: score_vs_control, agg: max, expect: 0.10, tol: 0.005}
+  - {id: rep_ctrl4,   file: html_local/01_main_analysis/report_tables/<project_id>.sort_purity.xlsx, query: "sample == 'GroupB_Ctrl_4'", column: reporter_reads, expect: 100}
+  - {id: set_nes,     file: html_local/01_main_analysis/report_tables/<project_id>.gsea_pathway_categories.xlsx, query: "category.str.contains('PATHWAY_SET') and comparison == 'GroupA_Treat_vs_GroupA_Ctrl'", column: NES, expect: 1.80, tol: 0.005}
+  - {id: v_repro,  file: workdir/paper_comparison/<project_id>.paper_vs_reanalysis.xlsx, sheet: Claims, query: "verdict == 'Reproduced'", column: claim_id, agg: count, expect: 5}
+  - {id: v_part,   file: workdir/paper_comparison/<project_id>.paper_vs_reanalysis.xlsx, sheet: Claims, query: "verdict == 'Partially reproduced'", column: claim_id, agg: count, expect: 4}
+  - {id: v_na,     file: workdir/paper_comparison/<project_id>.paper_vs_reanalysis.xlsx, sheet: Claims, query: "verdict == 'Not assessable'", column: claim_id, agg: count, expect: 3}
+
+slides:
+  # 1 ------------------------------------------------------------------------------------------------- cover
+  - kind: cover
+    layout: Title Slide
+    title: "{experiment_title}"
+    title_size: 40
+    subtitle_size: 16
+    subtitle:
+      - "Project {project_id} · bulk RNA-seq result summary · {organization}"
+      - "Lab: {labname} · Scientist: {scientist} · Computational Biology: {analyst}"
+    notes: "Cover fields read from scripts/<repo>/design/<project_id>.metadata.json."
+
+  # 2 ------------------------------------------------------------------------------------------------- the answer
+  - layout: Bullet Point
+    title: "Overview: <treatment> switches on a specific programme in <cell type> A"
+    elements:
+      - type: text
+        box: [0.55, 1.75, 7.7, 5.0]
+        size: 15
+        bullet: true
+        items:
+          - "**The design separates as expected.** PC1 (60.0 % of the variance) separates group A from group B; 5,000 genes differ between the control groups."
+          - "**Group A responds.** 120 genes change with <treatment> (70 up, 50 down), led by GeneA (log2FC 2.00) and GeneB (1.50)."
+          - "**The <pathway> is switched on in every treated sample.** All treated samples score above every control."
+          - "**The original study holds up.** Of 12 claims, 5 are reproduced, 4 partially and none contradicted; 3 cannot be tested with these data."
+      - type: text
+        box: [8.7, 1.75, 4.1, 5.0]
+        size: 15
+        items:
+          - {text: "**Contents**", space_after: 10}
+          - "1  Question and approach"
+          - "2  Did the design work?"
+          - "3  What does <treatment> induce?"
+          - "4  Does the original study hold?"
+          - "5  Summary and next steps"
+    notes: "Governing message first (Minto). Numbers asserted under checks: sig_c1, up_c1, down_c1, sig_c3, pc1, geneA_lfc, geneB_lfc, v_*."
+
+  # 3 ------------------------------------------------------------------------------------------------- SCQA + approach
+  - layout: Bullet Point
+    title: "Question: which genes does <treatment> induce in <cell type> A?"
+    elements:
+      - type: text
+        box: [0.55, 1.75, 6.1, 5.0]
+        size: 14
+        items:
+          - {text: "**Situation**", space_after: 2}
+          - {text: "<Situation: what is known, with the key citation.>", space_after: 10}
+          - {text: "**Complication**", space_after: 2}
+          - {text: "<Complication: what is missing or uncertain.>", space_after: 10}
+          - {text: "**Question**", space_after: 2}
+          - {text: "<Question this analysis answers.>", space_after: 0}
+      - type: text
+        box: [6.95, 1.75, 5.85, 5.0]
+        size: 14
+        bullet: true
+        items:
+          - "**Design:** <cell type> A and B; <treatment> or vehicle; 4 libraries per group, 16 in total."
+          - "**Data:** <sequencing run / GEO GSE<nnnnnn>>, <n> million reads per library."
+          - "**Processing:** nf-core/rnaseq <version>, STAR + RSEM, Ensembl <genome> release <nnn>."
+          - "**Statistics:** DESeq2; significant at padj < 0.05 with no fold-change cut-off."
+
+  # 4 ------------------------------------------------------------------------------------------------- design check
+  - layout: Bullet Point
+    title: "The design worked: group is the dominant signal, and the <reporter> marks group A"
+    elements:
+      - type: figure
+        file: html_local/01_main_analysis/report_figures/pca_pc1_pc2.png
+        box: [0.55, 1.65, 6.2, 4.6]
+        caption: "PCA of variance-stabilised counts, PC1 vs PC2; 16 libraries coloured by group (n = 4 each)."
+      - type: figure
+        file: html_local/01_main_analysis/report_figures/sort_purity_reporter.png
+        box: [7.0, 1.65, 5.8, 4.6]
+        caption: "<reporter> reads per library. GroupB_Ctrl_4 carries 100 reads, consistent with a small admixture."
+    notes: "Checks pc1, rep_ctrl4. Reporter reads counted as exact 25-mers of the <reporter> CDS among unmapped reads."
+
+  # 5 ------------------------------------------------------------------------------------------------- MA then volcano
+  - layout: Bullet Point
+    title: "Group A: 120 genes respond to <treatment>, led by GeneA and GeneB"
+    elements:
+      - type: figure
+        file: html_local/01_main_analysis/report_figures/ma_comp_1.png
+        box: [0.55, 1.65, 6.1, 4.65]
+        caption: "MA plot, GroupA_Treat vs GroupA_Ctrl (DESeq2 Wald test; n = 4 vs 4); colour = padj < 0.05, no fold-change cut-off. 70 up, 50 down."
+      - type: figure
+        file: html_local/01_main_analysis/report_figures/volcano_comp_1.png
+        box: [6.85, 1.65, 5.95, 4.65]
+        caption: "Volcano plot of the same comparison. GeneA log2FC 2.00, GeneB log2FC 1.50."
+    notes: "House rule: MA plot first, volcano second. Checks sig_c1, up_c1, down_c1, geneA_lfc, geneB_lfc."
+
+  # 6 ------------------------------------------------------------------------------------------------- pathway
+  - layout: Bullet Point
+    title: "The <pathway> is switched on in every treated sample"
+    elements:
+      - type: figure
+        file: html_local/01_main_analysis/report_figures/pathway_score.png
+        box: [0.55, 1.65, 6.3, 4.4]
+        caption: "Pathway score (mean z of the <pathway> target genes) minus the control mean of the same group. Lowest treated sample 0.50; highest control 0.10."
+      - type: figure
+        file: html_local/01_main_analysis/report_figures/hm_pathway_targets_groupA.png
+        box: [7.05, 1.65, 5.75, 4.4]
+        caption: "<pathway> targets, group A libraries only (scaled within the group; custom heatmap chapter)."
+      - type: text
+        box: [0.55, 6.15, 12.2, 0.6]
+        size: 13
+        items:
+          - "Group B responds more broadly: 300 genes, with GeneB up more strongly (log2FC 3.00)."
+    notes: "Checks sc_trt_min, sc_ctrl_max, sig_c2, geneB_lfc2."
+
+  # 7 ------------------------------------------------------------------------------------------------- raw reads + enrichment
+  - layout: Bullet Point
+    title: "The raw reads and the gene-set view agree: <pathway> target activity rises"
+    elements:
+      - type: figure
+        file: html_local/02_coverage_plots/report_figures/coverage_exons_genea.png
+        box: [0.55, 1.65, 6.2, 4.65]
+        caption: "GeneA read coverage per group (fragments per base / DESeq2 size factor); induced in GroupA_Treat. Source: coverage report."
+      - type: figure
+        file: html_local/01_main_analysis/report_figures/gsea_curve_PATHWAY_SET_comp_1.png
+        box: [6.95, 1.65, 5.85, 4.65]
+        caption: "GSEA, <pathway> target set, GroupA_Treat vs GroupA_Ctrl: NES 1.80."
+    notes: "Check set_nes."
+
+  # 8 ------------------------------------------------------------------------------------------------- paper comparison
+  - layout: Bullet Point
+    title: "The original study holds up: no testable RNA-seq claim is contradicted"
+    elements:
+      - type: table
+        box: [0.55, 1.8, 5.6, 2.4]
+        col_widths: [3.6, 2.0]
+        font_size: 14
+        row_height: 0.48
+        name: "Table verdicts"
+        data:
+          - [verdict, claims]
+          - [Reproduced, "5"]
+          - [Partially reproduced, "4"]
+          - [Not reproduced, "0"]
+          - [Not assessable with these data, "3"]
+      - type: text
+        box: [6.5, 1.8, 6.3, 4.8]
+        size: 14
+        bullet: true
+        items:
+          - "**Reproduced:** <claims reproduced>."
+          - "**Partial:** <e.g. a top-N list ranked by fold change; under padj < 0.05 only part of it is significant here>."
+          - "**Not assessable:** <claims that need data not in this series>."
+    notes: "Checks v_repro, v_part, v_na. Source: workdir/paper_comparison/<project_id>.paper_vs_reanalysis.xlsx."
+
+  # 9 ------------------------------------------------------------------------------------------------- summary, next steps, resources
+  - layout: Bullet Point
+    title: "Next steps: <governing next-step message>"
+    elements:
+      - type: text
+        box: [0.55, 1.75, 7.3, 5.0]
+        size: 13
+        bullet: true
+        items:
+          - "**<Next step 1>**, <rationale> (proposed)."
+          - "**<Next step 2>**, <rationale> (proposed)."
+          - "**<Next step 3>**, <rationale> (proposed)."
+      - type: text
+        box: [8.2, 1.75, 4.6, 5.0]
+        size: 13
+        items:
+          - {text: "**Resources**", space_after: 8}
+          - {text: "Interactive website: biologic.crick.ac.uk/<project_id>", space_after: 6}   # only when biologic.enabled; else drop this line
+          - {text: "Main analysis report, coverage report and literature context chapter", space_after: 6}
+          - {text: "Excel result table of all genes (download on the website)", space_after: 6}
+          - {text: "Code: github.com/FrancisCrickInstitute/<repo>", space_after: 0}
+    notes: "Proposals come from the literature-context chapter, where each is tied to a cited publication."
+
+  # 10 ------------------------------------------------------------------------------------------------ closing
+  - kind: closing
+    layout: Thank You
+    title: "Thank you"
+    text:
+      - {text: "Questions and feedback:", space_after: 0}
+      - {text: "Stefan Boeing, PhD", space_after: 0}
+      - {text: "Computational Biology, Bioinformatics and Biostatistics STP,", space_after: 0}
+      - {text: "The Francis Crick Institute", space_after: 0}
+    text_box: [2.83, 2.3, 8.0, 1.43]
