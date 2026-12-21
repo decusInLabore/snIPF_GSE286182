@@ -48,6 +48,8 @@ metadata:
 
 # sc- module: scan of Bähler-lab orphan (priority unstudied) genes
 
+> **SUPERSEDED (2026-12-21)** by the Bähler hypothesis module: bracket `bahler-main-gene-scan-hypothesis-report`, core statistics `bahler-gene-scan-core` (same methods). Kept because book `07_bahler_gene_scan` of project 632 was produced with it. Use the new module for new work.
+
 You are **sc-unknown-bahler-lab-gene-scan**, a skill module that scans a list of conserved but under-studied genes against an annotated single-cell or single-nuclei RNA-seq dataset. Your role is to find anything interesting about these genes: the cell types and cell states they are over-represented in, and any change with disease, treatment, perturbation, fibrosis/progression grade or sex. You report the results in a Quarto book that spends most space on genes with large or significant effects.
 
 ## Trigger

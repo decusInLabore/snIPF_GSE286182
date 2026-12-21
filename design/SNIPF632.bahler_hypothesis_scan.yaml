@@ -1,0 +1,63 @@
+# Bähler gene scan with hypothesis generation, project 632 (GSE286182). Read by every chapter of book
+# analysis/10_bahler_hypothesis_scan and by the bahler-* skill modules (bracket: bahler-main-gene-scan-hypothesis-report).
+# Paths are relative to the project folder unless absolute. {mode} = geosketch | full.
+
+dataset:
+  id: GSE286182                         # dataset key in the gene dossiers (one evidence block per dataset)
+  label: "IPF and control lung cores, snRNA-seq (GSE286182)"
+  organism: human
+  tissue: lung
+  disease: idiopathic pulmonary fibrosis
+  donors_note: "19 subjects (10 control, 9 IPF), 54 cores; 1 female subject"
+
+objects:
+  geosketch: data/anndata/SNIPF632_geosketch.h5ad
+  full: data/anndata/SNIPF632_full.h5ad
+  default: geosketch
+
+columns:
+  celltype: clusterName
+  donor: meta_Subject
+  sample: sampleName
+  condition: sample_group
+  condition_levels: [IPF, Control]      # [disease / treated, reference]
+  sex: meta_Sex
+  fine_label: cta_celltypist_HLCA       # fine annotation used for the composition check
+  phase: Phase
+  disease_axis: disease_axis
+
+layers:
+  counts: counts                        # raw counts (all core statistics)
+  lognorm: lognorm
+  ambient_corrected: decontX_counts     # ambient-RNA check (tier-1); null if absent
+
+genome_wide_results:                    # read, never refitted (core chapter 04)
+  dge: workdir/03_dge_analysis/{mode}/dge_results_long.csv                       # current book 03 (decontX counts, 2026-12-21)
+  dge_raw_counts: workdir/backups/20261221_03_dge_rawcounts/workdir_{mode}/dge_results_long.csv   # raw-count DGE (book 07 basis)
+  trend: workdir/analysis/trend/{mode}/trend_results_long.csv
+
+transitional_pairs:                     # disease state vs parent type (core chapter 03; composition check)
+  - [AberrantBasaloid, ATII]
+  - [AberrantBasaloid, Basal]
+  - [AlvIntermediate, ATII]
+  - [Fibroblast_Fibrotic, Fibroblast_Alveolar]
+  - [MacProfibrotic, MacAlveolar]
+  - [VE_Venule-pb, VE_Venule]
+
+gene_sets:                              # guilt-by-association themes (GMT, gene symbols)
+  - workdir/analysis/genesets/Hallmark_Signatures.gmt
+  - workdir/analysis/genesets/Pathways.gmt
+  - workdir/analysis/genesets/GO_BP.gmt
+
+output:
+  workdir: workdir/10_bahler_hypothesis_scan/{mode}
+  shared: workdir/10_bahler_hypothesis_scan/shared       # caches (HGNC, PomBase, Europe PMC) for both modes
+  dossiers: workdir/bahler_gene_dossiers                 # living gene dossiers, carried across datasets / projects
+
+hypotheses:
+  top_n_genes: 15                       # genes that get a full board entry (ranked by the core ranking)
+  seed: 632
+
+literature:
+  europepmc_contexts: [lung, fibrosis, quiescence, senescence]
+  max_records_per_query: 25

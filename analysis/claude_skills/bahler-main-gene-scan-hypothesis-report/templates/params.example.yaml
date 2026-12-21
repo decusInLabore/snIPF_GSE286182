@@ -1,0 +1,58 @@
+# Parameter template for the Bähler gene-scan hypothesis module (bracket bahler-main-gene-scan-hypothesis-report).
+# Copy to <repo>/design/<ID>.bahler_hypothesis_scan.yaml and fill in. Paths relative to the project folder; {mode} = geosketch | full.
+# Paths are relative to the project folder unless absolute. {mode} = geosketch | full.
+
+dataset:
+  id: <dataset accession>               # dataset key in the gene dossiers
+  label: "<short dataset label>"
+  organism: human
+  tissue: <tissue>
+  disease: <disease>
+  donors_note: "<donors per condition, sex balance>"
+
+objects:
+  geosketch: data/anndata/<ID>_geosketch.h5ad
+  full: data/anndata/<ID>_full.h5ad
+  default: geosketch
+
+columns:
+  celltype: clusterName
+  donor: meta_Subject
+  sample: sampleName
+  condition: sample_group
+  condition_levels: [IPF, Control]      # [disease / treated, reference]
+  sex: meta_Sex
+  fine_label: cta_celltypist_HLCA       # fine annotation used for the composition check
+  phase: Phase
+  disease_axis: disease_axis
+
+layers:
+  counts: counts                        # raw counts (all core statistics)
+  lognorm: lognorm
+  ambient_corrected: decontX_counts     # ambient-RNA check (tier-1); null if absent
+
+genome_wide_results:                    # read, never refitted (core chapter 04)
+  dge: <path to genome-wide pseudobulk DGE, long format: gene, logFC, padj, contrast>
+  dge_raw_counts: null                  # optional: the same DGE on raw counts (ambient check)
+  trend: null                          # optional: trend / gradient results (long format)
+
+transitional_pairs:                     # [disease state, parent type] pairs; [] if none
+  - [<state>, <parent>]
+
+gene_sets:                              # guilt-by-association themes (GMT, gene symbols)
+  - workdir/analysis/genesets/Hallmark_Signatures.gmt
+  - workdir/analysis/genesets/Pathways.gmt
+  - workdir/analysis/genesets/GO_BP.gmt
+
+output:
+  workdir: workdir/10_bahler_hypothesis_scan/{mode}
+  shared: workdir/10_bahler_hypothesis_scan/shared       # caches (HGNC, PomBase, Europe PMC) for both modes
+  dossiers: workdir/bahler_gene_dossiers                 # living gene dossiers, carried across datasets / projects
+
+hypotheses:
+  top_n_genes: 15                       # genes that get a full board entry (ranked by the core ranking)
+  seed: 632
+
+literature:
+  europepmc_contexts: [lung, fibrosis, quiescence, senescence]
+  max_records_per_query: 25

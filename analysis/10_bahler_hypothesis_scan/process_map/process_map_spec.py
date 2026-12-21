@@ -1,0 +1,81 @@
+"""Process-map spec - project 632 snRNA-seq IPF (GSE286182), book 10_bahler_hypothesis_scan, sketch pilot
+(skill general-nf-metro-dokumentation-skill; module bracket bahler-main-gene-scan-hypothesis-report).
+Single source of truth for the tube map in chapter 00. Single-nuclei data: Central-line red."""
+
+SN_COLOUR = "#DC241F"           # London Central line (single-nucleus RNA-seq)
+TITLE = "Project 632 - Bähler-lab orphan genes: scan and hypothesis generation (GSE286182), sketch pilot: process map"
+LINES = [("sn", "Single-nucleus RNA-seq (selected path)", SN_COLOUR, None),
+         ("alt", "Option tested or considered, not used", SN_COLOUR, "dotted")]
+FILES = [("files", "sn_in", "h5ad", "SNIPF632_geosketch + gene list"),
+         ("file", "sn_out", "yaml", "board + gene dossiers")]
+
+REGIONS = [
+    dict(id="gl", title="Gene list", line="sn",
+         main=[("sn_in", ""), ("orth", "Human orthologs (PomBase)"), ("split", "Split paralog families"), ("map", "HGNC previous-symbol mapping")],
+         spurs={"orth": [("fam", "One gene per family", "alt")], "split": [("rt", "Read-through proxies", "alt")]},
+         decisions=[dict(step="Orthologs", selected="human orthologs from the gene list (PomBase curation)", tested="re-inference (needed for other species: Ensembl Compara / OMA)",
+                         basis="human dataset; curated list supplied by the Bähler lab"),
+                    dict(step="Paralog families", selected="every human paralog scanned, family kept", tested="one representative paralog per family",
+                         basis="which paralog is expressed in lung is unknown a priori"),
+                    dict(step="Symbol mapping", selected="exact, then HGNC previous symbol, then alias", tested="read-through / shared-locus proxies",
+                         basis="dataset uses an older annotation; proxies would measure a different transcript")]),
+    dict(id="det", title="Detection and controls", line="sn",
+         main=[("tier", "Detection tiers"), ("ctrl", "Expression-matched controls (100 per gene)")],
+         spurs={"tier": [("all", "Test all genes equally", "alt")]},
+         decisions=[dict(step="Detection", selected="tiers testable / low / not detected", tested="no tiers",
+                         basis="snRNA-seq detects few transcripts of understudied genes; absence of signal is not absence"),
+                    dict(step="Null model", selected="20 x 20 bins of mean expression x detection rate, 100 controls, seed 632", tested="genome-wide background without matching",
+                         basis="scDRS / Tirosh: matched controls separate expression level from biology")]),
+    dict(id="ct", title="Cell types", line="sn",
+         main=[("ovr", "Paired one-vs-rest per donor"), ("tau", "Tau specificity"), ("set", "Gene-set score (scDRS-style)")],
+         spurs={"ovr": [("cellw", "Nucleus-level Wilcoxon markers", "alt")]},
+         decisions=[dict(step="Cell-type test", selected="donor-paired one-vs-rest pseudobulk + empirical p vs controls", tested="nucleus-level Wilcoxon (pseudoreplication)",
+                         basis="donor is the unit of replication (Squair 2021)")]),
+    dict(id="st", title="Cell states", line="sn",
+         main=[("cc", "Cell cycle S/G2M vs G1"), ("dax", "Disease-axis tertiles"), ("sen", "SenMayo and G0-arrest tertiles"), ("trans", "Transitional and HLCA sub-states")],
+         spurs={"sen": [("leid", "Leiden sub-clusters", "alt")]},
+         decisions=[dict(step="States", selected="four axes within cell types, paired by donor", tested="data-driven Leiden sub-states",
+                         basis="analyst choice 2026-11-24 (all four axes); interpretable states first")]),
+    dict(id="cond", title="Disease, fibrosis, sex", line="sn",
+         main=[("dge", "IPF vs Control (patient pseudobulk)"), ("trend", "Fibrosis trend (core + patient check)"), ("sex", "Sex: gated, descriptive")],
+         spurs={"dge": [("refit", "Refit orphan-only models", "alt")], "trend": [("sext", "Formal sex test (gate failed)", "alt")]},
+         decisions=[dict(step="Conditions", selected="read-out of the genome-wide glmGamPoi results + set-level calibration", tested="new orphan-only models",
+                         basis="orphan genes judged by exactly the same tests as all genes"),
+                    dict(step="Sex", selected="descriptive (1 female control vs male controls)", tested="female vs male pseudobulk test",
+                         basis="gate: >= 2 subjects per sex per condition; fails in GSE286182")]),
+    dict(id="syn", title="Synthesis", line="sn",
+         main=[("rank", "Evidence table and ranking"), ("hl", "Gene highlights")],
+         decisions=[dict(step="Ranking", selected="axes hit, then hits, then largest significant effect", tested="",
+                         basis="report space weighted towards genes with large or significant changes (analyst request)")]),
+]
+REGIONS += [
+    dict(id="obs", title="Notice", line="sn",
+         main=[("yeast", "Yeast deletion phenotypes (PomBase)"), ("harv", "Observation harvest O1-O6")],
+         spurs={"harv": [("gtex", "GTEx / CELLxGENE / GWAS context", "alt")]},
+         decisions=[dict(step="Other-field evidence", selected="PomBase phenotypes incl. Bähler phenomics screen, GO", tested="GTEx, CELLxGENE Census, GWAS Catalog",
+                         basis="declined for this project (book 08 decision); yeast evidence speaks to the lab hypothesis directly"),
+                    dict(step="Observations", selected="six sweeps, analyst verdict per observation", tested="",
+                         basis="patterns outside the original question can change the question (van der Schaar 2026)")]),
+    dict(id="exp", title="Explain", line="sn",
+         main=[("coex", "Co-expression themes (calibrated)"), ("board", "Hypothesis board: rival explanations"), ("func", "Function hypotheses (drafted, speculative)")],
+         spurs={"board": [("one", "One best explanation per gene", "alt")]},
+         decisions=[dict(step="Explanations", selected="all rivals kept alive, status moved only by checks", tested="a single best explanation",
+                         basis="keep competing explanations alive as evidence shifts")]),
+    dict(id="chk", title="Check", line="sn",
+         main=[("t1", "Tier-1 checks in existing data"), ("upd", "Board revised (logged)")],
+         spurs={"t1": [("newm", "New genome-wide models", "alt")]},
+         decisions=[dict(step="Checks", selected="one pre-specified test per prediction, nominal alpha 0.05", tested="new genome-wide models",
+                         basis="genome-wide calls unchanged; checks only discriminate explanations")]),
+    dict(id="dec", title="Decide", line="sn",
+         main=[("tp", "Transformative potential (verified quotes)"), ("t2", "Tier-2 proposals (public data)")],
+         spurs={"tp": [("nov", "Novelty score", "alt")]},
+         decisions=[dict(step="Value of an explanation", selected="what would change if true, verbatim-verified citations, no score", tested="novelty score",
+                         basis="transformative potential over novelty (van der Schaar 2026)")]),
+    dict(id="rec", title="Record", line="sn",
+         main=[("led", "Ledger: nulls with MDE, set-aside paths"), ("aud", "Evidence-tier audit"), ("dos", "Gene dossiers"), ("sn_out", "")],
+         decisions=[dict(step="Memory", selected="per-gene dossiers across datasets, ledger with minimum detectable effects", tested="",
+                         basis="abandoned paths and negative results stay usable")]),
+]
+LINKS = [("map", "tier", "sn"), ("ctrl", "ovr", "sn"), ("set", "cc", "sn"), ("trans", "dge", "sn"), ("sex", "rank", "sn"),
+         ("hl", "yeast", "sn"), ("harv", "coex", "sn"), ("func", "t1", "sn"), ("upd", "tp", "sn"), ("t2", "led", "sn")]
+LAYOUT = dict(x_spacing=130, y_spacing=50)

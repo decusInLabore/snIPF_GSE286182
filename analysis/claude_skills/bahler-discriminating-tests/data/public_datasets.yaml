@@ -1,0 +1,19 @@
+# Public lung single-cell datasets for tier-2 re-tests (catalogue; accessions to be confirmed by the analyst before use).
+# properties: whole_cell (scRNA-seq, not nuclei), fine_annotation, many_donors, independent_cohort, both_sexes
+datasets:
+  - accession: GSE135893
+    label: "Habermann et al. 2020, IPF and control lung scRNA-seq"
+    assay: scRNA-seq (10x)
+    properties: [whole_cell, independent_cohort, both_sexes]
+  - accession: GSE136831
+    label: "Adams et al. 2020, IPF, COPD and control lung scRNA-seq"
+    assay: scRNA-seq (10x)
+    properties: [whole_cell, independent_cohort, many_donors, both_sexes]
+  - accession: GSE122960
+    label: "Reyfman et al. 2019, pulmonary fibrosis and donor lung scRNA-seq"
+    assay: scRNA-seq (10x)
+    properties: [whole_cell, independent_cohort]
+  - accession: HLCA
+    label: "Human Lung Cell Atlas core (Sikkema et al. 2023)"
+    assay: scRNA-seq / snRNA-seq integrated atlas
+    properties: [fine_annotation, many_donors]
