@@ -107,3 +107,24 @@ UPDATE reports r JOIN report_revisions v ON v.id = 1730 AND v.report_id = r.id
    SET r.content = v.content, r.updated_at = NOW() WHERE r.id = 521 AND r.experiment_id = 412;
 DELETE FROM report_revisions WHERE id = 1730 AND report_id = 521;
 ```
+
+
+## 2026-12-21T18:53:56 - website tab `Discovery_Report` (book `08_discovery`, geosketch pilot)
+
+Notebook `04_biologic/06_biologic_deploy_discovery.ipynb` (analyst approval 2026-12-21: publish the discovery report).
+
+| item | value |
+|---|---|
+| web folder | `/nemo/stp/babs/www/boeings/bioLOGIC_external/data/GSE286182/html`: main page `Discovery_Report.html` (source `Discovery_Report.html`), 12 pages, 48 linked files in `html/08_discovery/`; 0 html in sub-folders, 0 broken links; folders 2775 |
+| web backup | `/nemo/stp/babs/www/boeings/bioLOGIC_external/data/GSE286182/html_bak_20261221_1851` (copy of `html/` before this deploy) |
+| `settings` | id 406 (experiment 412, code `GSE286182`): entry `Discovery_Report` merged into `website_tabs`; `updated_at` 2026-12-21 18:53:55; all other keys and the existing tab entry byte-identical (string-level insertion, read back) |
+| settings backup | `workdir/analysis/biologic/backup_20261221_1853/settings_406_before_Discovery_Report_tab.json` (full row before the write) |
+| not changed | the other website tabs (`DGE_Analysis` keeps the raw-count book 03), experiments 412, reports 521, permissions 7574, all other tables |
+
+Undo:
+1. Settings (restore the backed-up JSON; run in R / MySQL as the admin account):
+   ```sql
+   UPDATE settings SET experiment_settings = '<experiment_settings from settings_406_before_Discovery_Report_tab.json>' WHERE id = 406 AND experiment_code = 'GSE286182';
+   ```
+   (equivalently: remove the `"Discovery_Report":{...},` entry from the `website_tabs` object).
+2. Web: delete `html/Discovery_Report.html`, the pages listed in `html/08_discovery/deploy_manifest.csv` and the folder `html/08_discovery/`, or restore `html_bak_20261221_1851`.
