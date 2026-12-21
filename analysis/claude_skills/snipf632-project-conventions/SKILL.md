@@ -166,6 +166,7 @@ Task-specific modules are loaded in addition to the house rules when their task 
 | module | book (`analysis/`) | task | status |
 |---|---|---|---|
 | `sc-unknown-bahler-lab-gene-scan` | `07_bahler_gene_scan` | scan of the Bähler-lab conserved but unstudied ("priority unstudied") genes, via their human orthologs: cell types, cell states, IPF / fibrosis effects, gated sex comparison, ranking; gene list bundled in the module's `data/` | geosketch pilot rendered and on the website (tab `Bahler_Gene_Scan`); full-object run pending analyst approval |
+| `sc-main-convert-anndata-object-to-CELLxGENE-andata-object` | none (`slurm/cellxgene_convert.sh`; params `design/SNIPF632.cellxgene.yaml`, CL table `design/SNIPF632_cellxgene_celltype_to_CL.csv`) | copy of the FINAL object only, adapted to the CELLxGENE schema 7.1.0 (Ensembl ids GENCODE v48, raw counts in `raw.X`, ontology term columns) -> `data/anndata/<stem>.CELLxGENE.synced.h5ad`, validated with `cellxgene-schema` 7.1.2; reports `workdir/cellxgene/` | geosketch and full object converted + valid 2026-12-21; CL mapping, tissue and is_primary_data APPROVED by the analyst 2026-12-21; skill v1.1.0 transferable (human/mouse, CL helper, stand-alone Slurm template) |
 
 ## Input Formats
 

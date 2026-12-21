@@ -1,0 +1,48 @@
+author_label,cell_type_ontology_term_id,cl_label,author_lineage,rationale,review_status
+VE_CapGen,CL:4028002,alveolar capillary type 1 endothelial cell,Endothelial,general capillary (gCap) endothelium,DRAFT
+VE_CapAero,CL:4028003,alveolar capillary type 2 endothelial cell,Endothelial,aerocyte (aCap) endothelium,DRAFT
+VE_Arterial,CL:1001568,pulmonary artery endothelial cell,Endothelial,arterial endothelium of the lung,DRAFT
+VE_Venule,CL:4033008,vein endothelial cell of respiratory system,Endothelial,pulmonary venous endothelium (HLCA: EC venous pulmonary),DRAFT
+VE_Venule-pb,CL:0002543,vein endothelial cell,Endothelial,peribronchial (systemic) venous endothelium; no CL term for systemic venous EC,DRAFT
+LymphEndo,CL:0009086,endothelial cell of respiratory system lymphatic vessel,Endothelial,lymphatic endothelium of the lung,DRAFT
+ATI,CL:0002062,pulmonary alveolar type 1 cell,Epithelial,AT1,DRAFT
+ATII,CL:0002063,pulmonary alveolar type 2 cell,Epithelial,AT2,DRAFT
+AlvIntermediate,CL:0000322,pulmonary alveolar epithelial cell,Epithelial,AT2-AT1 transitional state; no CL term for the transitional state,DRAFT
+AberrantBasaloid,CL:0002368,respiratory tract epithelial cell,Epithelial,KRT5-/KRT17+ aberrant basaloid cell; no CL term (new-term request possible),DRAFT
+Basal,CL:0002633,respiratory basal cell,Epithelial,airway basal cell,DRAFT
+Ciliated,CL:1000271,lung multiciliated epithelial cell,Epithelial,multiciliated airway cell,DRAFT
+Deuterosome,CL:4033044,deuterosomal cell,Epithelial,pre-ciliated deuterosomal cell,DRAFT
+Secretory,CL:0000158,club cell,Epithelial,SCGB1A1+/SCGB3A2+ airway secretory cell,DRAFT
+SecretorySFTPB,CL:4052031,respiratory airway secretory cell,Epithelial,SFTPB+ SCGB3A2+ terminal-airway secretory cell (RASC / pre-TB secretory),DRAFT
+Mucosal,CL:4033037,mucus secreting cell of tracheobronchial tree submucosal gland,Epithelial,mucous cell (HLCA: SMG mucous),DRAFT
+Serous,CL:4033005,serous secreting cell of bronchus submucosal gland,Epithelial,submucosal gland serous cell,DRAFT
+PNEC,CL:1000223,pulmonary neuroendocrine cell,Epithelial,pulmonary neuroendocrine cell,DRAFT
+CellCycle,CL:0000066,epithelial cell,Epithelial,cycling cells assigned to the epithelial lineage by the authors; mixed content,DRAFT
+Fibroblast_Alveolar,CL:4028004,alveolar type 1 fibroblast cell,Stromal,alveolar fibroblast,DRAFT
+Fibroblast_Adventitial,CL:4028006,alveolar adventitial fibroblast,Stromal,PI16+ adventitial fibroblast of the lung,DRAFT
+Fibroblast_Airway,CL:2000093,bronchus fibroblast of lung,Stromal,airway / peribronchial fibroblast,DRAFT
+Fibroblast_Fibrotic,CL:0002553,fibroblast of lung,Stromal,CTHRC1+ fibrotic fibroblast; no CL term for this state,DRAFT
+Pericyte_Alveolar,CL:0009089,lung pericyte,Stromal,alveolar pericyte,DRAFT
+PericyteB,CL:0009089,lung pericyte,Stromal,second pericyte population,DRAFT
+SMC_Vascular,CL:0000359,vascular associated smooth muscle cell,Stromal,vascular smooth muscle,DRAFT
+SMC_Airway,CL:0019019,tracheobronchial smooth muscle cell,Stromal,airway smooth muscle,DRAFT
+T,CL:0000084,T cell,Immune,T cells,DRAFT
+Treg,CL:0000815,regulatory T cell,Immune,regulatory T cells,DRAFT
+ILC,CL:0001065,innate lymphoid cell,Immune,ILC / NK-like lymphocytes,DRAFT
+Bnaive,CL:0000788,naive B cell,Immune,naive B cells,DRAFT
+Bmemory,CL:0000787,memory B cell,Immune,memory B cells,DRAFT
+Bmemory_CC,CL:4033068,cycling B cell,Immune,cycling memory B cells,DRAFT
+Bplasma_IGHG,CL:0000985,IgG plasma cell,Immune,IGHG plasma cells,DRAFT
+Bplasma_IGHA,CL:0000987,IgA plasma cell,Immune,IGHA plasma cells,DRAFT
+Mast,CL:0000097,mast cell,Immune,mast cells,DRAFT
+Megakarocyte,CL:4033018,lung megakaryocyte,Immune,megakaryocytes / platelets in lung,DRAFT
+MacAlveolar,CL:0000583,alveolar macrophage,Immune,alveolar macrophages,DRAFT
+Mac,CL:1001603,lung macrophage,Immune,interstitial / monocyte-derived macrophages,DRAFT
+MacProfibrotic,CL:1001603,lung macrophage,Immune,SPP1+ profibrotic macrophages; no CL term for this state,DRAFT
+cMonocyte,CL:0000860,classical monocyte,Immune,classical monocytes,DRAFT
+ncMonocyte,CL:0000875,non-classical monocyte,Immune,non-classical monocytes,DRAFT
+cDC1,CL:0002394,CD141-positive myeloid dendritic cell,Immune,cDC1,DRAFT
+cDC2,CL:0002399,CD1c-positive myeloid dendritic cell,Immune,cDC2,DRAFT
+DCmature,CL:0000841,mature conventional dendritic cell,Immune,mature / migratory DC,DRAFT
+pDC,CL:0000784,plasmacytoid dendritic cell,Immune,plasmacytoid DC,DRAFT
+Assorted_CC,CL:0000738,leukocyte,Immune,cycling immune cells of mixed type,DRAFT
