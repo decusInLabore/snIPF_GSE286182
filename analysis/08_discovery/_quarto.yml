@@ -15,6 +15,7 @@ project:
     - 05_hypothesis_board.qmd
     - 06_not_run_and_ledger.qmd
     - 07_decontx_check.qmd
+    - 08_doublet_check.qmd
 
 metadata-files:
   - ../report_authors.yml
@@ -80,6 +81,8 @@ website:
             text: "Hypothesis board and proposed tests"
           - file: 07_decontx_check.qmd
             text: "Check run: decontX pseudobulk"
+          - file: 08_doublet_check.qmd
+            text: "Check run: doublets vs ambient"
       - section: "Gaps"
         contents:
           - file: 06_not_run_and_ledger.qmd

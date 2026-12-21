@@ -11,9 +11,9 @@ board = yaml.safe_load(open("hypothesis_board.yaml"))
 ```
 
 `discovery-hypothesis-board` keeps several explanations alive for each observation. Each explanation comes with one check that
-would tell the rivals apart (`discovery-discriminating-test-design`). **All explanations are proposals.** One check,
-the decontX re-run, was run at the analyst's request on 2026-12-21. Its outcome is shown under H01.a and H04.a and in
-[chapter 7](07_decontx_check.htm). The other checks have not been run. Deciding which are worth pursuing is the scientist's decision. The board's source is
+would tell the rivals apart (`discovery-discriminating-test-design`). **All explanations are proposals.** Two checks
+were run at the analyst's request on 2026-12-21: the decontX re-run (H01.a, H04.a, [chapter 7](07_decontx_check.htm))
+and the doublet check (H01.b, read-only, [chapter 8](08_doublet_check.htm)). Their outcomes are shown below. The other checks have not been run. Deciding which are worth pursuing is the scientist's decision. The board's source is
 `08_discovery/hypothesis_board.yaml`.
 
 ```{python}
@@ -36,7 +36,7 @@ for h in board:
 | check | settles | needs |
 |---|---|---|
 | ~~Re-run patient-level pseudobulk on `decontX_counts`~~ **done, chapter 7** | H01.a vs H01.c, H04.a | existing object, one Slurm job |
-| Shared-set score vs doublet score and nCount per nucleus | H01.a vs H01.b | existing object |
+| ~~Shared-set score vs doublet score and nCount per nucleus~~ **done, chapter 8** | H01.a vs H01.b | existing object |
 | Polykeratin score within ATII along fibrosis grade | H03.a vs H03.b | existing object + 02_fibrosis_progression ordering |
 | Equal-nuclei down-sampling per patient | H02.a vs H02.b | existing object |
 | Gene length of 632-only vs replicated genes | H04.b | Ensembl annotation |

@@ -4,10 +4,11 @@
 #
 # IPF and Control are compared **per cell type** (`clusterName`, manuscript cell types) with a pseudobulk negative-binomial GLM (**glmGamPoi**, R).
 # **Unit of replication.** The 54 lung cores are nested in 19 patients / donors (10 control, 9 IPF) and the diagnosis is a between-patient factor, so cores of one patient are not independent replicates.
-# The **primary test is therefore patient-level**: raw UMI counts (layer `counts`) are summed per patient (`meta_Subject`) and cell type, pseudobulks need at least **10 nuclei**, a contrast needs at least
+# The **primary test is therefore patient-level**: **ambient-corrected counts (layer `decontX_counts`, DecontX per core without an empty-droplet background; summed, then rounded to integers)** are summed per patient (`meta_Subject`) and cell type, pseudobulks need at least **10 nuclei**, a contrast needs at least
 # **3 patients per group**, the design is `~ sample_group` and **IPF - Control** is tested with the quasi-likelihood F test of `glmGamPoi::test_de` (`size_factors = "normed_sum"`).
 # As a **sensitivity analysis** the same test is run on **core-level** pseudobulks (`sampleName`, 54 cores, same thresholds). Core-level results treat cores of one patient as independent
 # (pseudoreplication, anti-conservative) and are reported alongside in the tables chapter; they are **not** uploaded to BioLOGIC.
+# **Count layer (analyst decision 2026-12-21).** Until 2026-12-21 this book used the raw layer `counts`. The discovery report (book `08_discovery`, chapter 7) showed that plasma-cell immunoglobulins and the HHIP / NECAB1 losses appeared in many unrelated cell types as ambient RNA, and that `decontX_counts` removes most of that carry-over. It also showed that DecontX without a background leaves part of it, e.g. mitochondrial transcripts, so genes shared across many cell types still need care. The raw-count results are kept in `workdir/backups/20261221_03_dge_rawcounts/`.
 # **Sex is not estimable**: the only female subject is a single control, so sex is fully confounded with that patient and is not modelled; all IPF patients are male.
 #
 # Following the [best-practices DGE chapter](https://www.sc-best-practices.org/conditions/differential_gene_expression.html), DGE on pseudobulks is the recommended approach.
@@ -24,6 +25,7 @@ USE_GEOSKETCH = True
 design, samples = setup_chapter("01_dge_pseudobulk.ipynb")
 import scanpy as sc, anndata as ad, scipy.sparse as sp, matplotlib.pyplot as plt, fast_matrix_market as fmm
 adata, use_gs = load_input(design, ROOT, use_geosketch=USE_GEOSKETCH); NOTE = object_note(adata, use_gs)
+COUNTS_LAYER = "decontX_counts"                   # analyst decision 2026-12-21 (was 'counts'; see 08_discovery chapter 7)
 MINC, MINS = 10, 3                                   # nuclei per pseudobulk, replicates per group
 DGE_DIR = WORK / "03_dge_analysis" / ("geosketch" if use_gs else "full"); CORE_DIR = DGE_DIR / "core_level"
 for d_ in (DGE_DIR, CORE_DIR): (d_ / "pb").mkdir(parents=True, exist_ok=True)
@@ -52,15 +54,15 @@ contr = pd.DataFrame([dict(contrast=f"DGE_{ct}_IPF_vs_{ct}_Control", type="diagn
 assert not contr.group_a.str.count(r"\|").gt(1).any()
 
 def pseudobulk(unit_col, out_dir):
-    """sum the raw counts of the layer 'counts' per (clusterName, sample_group, unit_col)"""
+    """sum the counts of layer COUNTS_LAYER per (clusterName, sample_group, unit_col); rounded to integers for glmGamPoi"""
     key = obs.clusterName.astype(str) + "|" + obs.sample_group.astype(str) + "||" + obs[unit_col].astype(str)
     rows, mats = [], []
-    X = adata.layers["counts"].tocsr()
+    X = adata.layers[COUNTS_LAYER].tocsr()
     for k, idx in key.groupby(key.values).indices.items():
         grp, s = k.split("||"); ct, dx = grp.split("|")
         rows.append(dict(pb_id=f"clusterName::{k}", celltype_col="clusterName", celltype=ct, group=grp, sample_group=dx, unit=s, n_cells=len(idx)))
         mats.append(sp.csr_matrix(X[idx].sum(0)))
-    pbm = pd.DataFrame(rows); P = sp.vstack(mats).tocsr()
+    pbm = pd.DataFrame(rows); P = sp.vstack(mats).tocsr(); P.data = np.round(P.data); P.eliminate_zeros()
     fmm.mmwrite(str(out_dir / "pb" / "counts.mtx"), P.T.tocoo()); pbm.to_csv(out_dir / "pb" / "coldata.csv", index=False)
     pd.Series(adata.var_names).to_csv(out_dir / "pb" / "genes.txt", index=False, header=False)
     contr.to_csv(out_dir / "contrasts.csv", index=False)

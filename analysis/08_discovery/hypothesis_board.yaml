@@ -31,7 +31,7 @@
           non-producer cell types (median log2FC 3.1) than in its producer, Secretory (0.44), which fits ambient
           carry-over better than induction.
     - id: H01.b
-      status: alive
+      status: weakened
       tier: proposed
       text: >-
         Doublets / heterotypic nuclei pairs that survived doublet removal and are more frequent in fibrotic tissue.
@@ -40,7 +40,14 @@
           (Next check, now the most informative one for the genes DecontX left in place.) Per-nucleus score of the shared gene set vs scDblFinder score and nCount; a doublet explanation predicts a
           bimodal, high-UMI subpopulation, ambient predicts a uniform low-level shift.
         runnable_on: existing_data
-        looked_at: false
+        looked_at: true
+        outcome: >-
+          Run 2026-12-21 (chapter 8; read-only, no nucleus removed). Not supported. In non-producer cell types the IPF
+          excess is a broad shift: nuclei with at least one UMI of the class rise from 9-16 % (Control) to 35-74 % (IPF)
+          (collagen 9 -> 35 %, airway-secretory 16 -> 74 %, immunoglobulin 9 -> 53 %, mitochondrial 32 -> 77 %;
+          medians over cell types). The top 5 % of nuclei carry only 3-24 % of the excess (median per class). Their
+          scDblFinder scores equal the rest (about 0.001) and their UMI counts are lower, not higher. Residual
+          doublets do not explain the shared signal; ambient RNA (H01.a) remains the favoured explanation.
     - id: H01.c
       status: weakened
       tier: proposed

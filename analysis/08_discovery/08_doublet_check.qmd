@@ -1,0 +1,85 @@
+---
+title: "Check run: doublets vs ambient RNA (H01.b)"
+format:
+  html:
+    output-ext: htm
+---
+
+```{python}
+import sys, json; sys.path.insert(0, "."); from _disc import *
+D = W / "doublet_check"
+s = json.loads((D / "summary.json").read_text())
+```
+
+Analyst request, 2026-12-21: run the check only. **No nucleus was removed and no sample was altered.** The
+geosketch object was read, nothing was written back to it, and every number below comes from the existing nuclei.
+scDblFinder doublets were already removed upstream in book 01. This check asks whether residual doublet-like
+nuclei carry the shared "up in IPF" signal of observation O2. Script: `py/05_doublet_check.py`.
+
+**Method.** For each nucleus, the fraction of raw UMIs (layer `counts`) from four gene classes is computed:
+
+* collagen: COL1A1, COL1A2, COL3A1;
+* airway-secretory: SCGB3A1, BPIFB1, MUC5B;
+* immunoglobulin: IGHG1-4, IGLC2;
+* mitochondrial: all 36 MT- genes.
+
+The fraction is analysed only in nuclei of cell types that do not produce the class.
+
+* **Collagen and immunoglobulin producers** are every cell type with mean expression at least 25% of the class maximum.
+* **Airway-secretory producers** are fixed to the airway epithelial types. Their mean expression is itself inflated by
+  ambient RNA, so the data-driven rule would mark nearly every type as a producer. This is an assumption.
+* **Mitochondrial** has no producer type.
+
+The two explanations make different predictions:
+
+* **Doublets (H01.b):** the IPF excess sits in a minority of nuclei that have high scDblFinder scores and high UMI counts.
+* **Ambient RNA (H01.a):** a broad, low-level shift across most nuclei, unrelated to doublet scores.
+
+```{python}
+pr = rd("producer_celltypes.csv", D); table(pr, "Table 8.1", "Producer cell types per gene class; these are excluded from the analysis of that class.", n=5)
+```
+
+## Is the IPF excess broad or concentrated?
+
+```{python}
+c = rd("ipf_excess_concentration.csv", D)
+fig, axs = plt.subplots(1, 2, figsize=(8.5, 3.6))
+cols = {"collagen": CRICK["blue"], "airway_secretory": CRICK["teal"], "immunoglobulin": CRICK["red"], "mitochondrial": CRICK["grey"]}
+for k, d in c.groupby("class"):
+    axs[0].scatter(d.pct_any_ctl, d.pct_any_ipf, color=cols[k], label=k.replace("_", "-"), s=22)
+    axs[1].scatter(d.top5_median_umi / d.rest_median_umi, d.share_of_excess_in_top5pct, color=cols[k], s=22)
+axs[0].plot([0, 100], [0, 100], ls=":", color="black", lw=0.8); axs[0].set_xlabel("% nuclei with any UMI, Control"); axs[0].set_ylabel("% nuclei with any UMI, IPF")
+axs[0].legend(fontsize=7, frameon=False)
+axs[1].axhline(0.5, ls=":", color="black", lw=0.8); axs[1].axvline(1, ls=":", color="black", lw=0.8)
+axs[1].set_xlabel("median UMI, top 5 % nuclei / rest"); axs[1].set_ylabel("share of IPF excess in top 5 % nuclei")
+figure(fig, "Figure 8.1", "Left: share of nuclei in non-producer cell types carrying at least one UMI of each gene class, IPF against Control; each point is one cell type and class. Right: how much of the IPF excess the top 5% of IPF nuclei carry, against their relative UMI depth. Doublets would put points in the upper right (above 0.5, depth above 1)")
+table(c, "Table 8.2", "Per cell type and class: IPF and Control mean fraction, share of the excess carried by the top 5% of IPF nuclei, % nuclei with any UMI, and scDblFinder score and UMI depth of the top 5% against the rest.", n=60)
+```
+
+## Relation to doublet score, depth and DecontX contamination
+
+```{python}
+r = rd("nonproducer_fraction_by_celltype_group.csv", D)
+table(r.groupby(["class", "group"])[["pct_nuclei_with_any", "rho_vs_scDblFinder", "rho_vs_n_umi", "rho_vs_decontX_contam"]].median().round(3).reset_index(),
+      "Table 8.3", "Medians over cell types of the per-nucleus Spearman correlations of each class fraction with the scDblFinder score, UMI count and DecontX contamination estimate.", n=10)
+table(rd("core_level_correlations.csv", D), "Table 8.4", "Across the 54 cores: mean class fraction in non-producer nuclei against mean scDblFinder score and mean DecontX contamination.", n=5)
+```
+
+## Reading
+
+* **Doublets do not explain the shared signal (H01.b weakened).** The share of nuclei carrying shared-class UMIs
+  rises from a small minority in Control to most nuclei in IPF. The median share with any airway-secretory UMI
+  goes from 16% to 74%, and for immunoglobulins from 9% to 53%. The top 5% of nuclei carry only a small part
+  of the excess, and their scDblFinder scores are no higher than the rest. They also have *fewer* UMIs, whereas
+  doublets have more.
+* **The shift fits ambient RNA (H01.a stays favoured).** The broad, low-level shift is what an ambient pool
+  that grows with IPF composition predicts. For airway-secretory genes in IPF, the fraction is higher in
+  low-UMI nuclei (median rho −0.18), the pattern expected when contamination makes up a larger share of a nucleus's RNA.
+  For the other classes, the positive relation with depth is partly a detection effect.
+* **DecontX's own contamination estimate does not track these genes** (|rho| < 0.1). This fits chapter 7: DecontX
+  without an empty-droplet background under-corrects this signal.
+* **Mitochondrial transcripts relate weakly to doublet score** (rho 0.16 per nucleus, 0.39 per core). This is a separate
+  nucleus-quality effect and is listed in the ledger.
+* **Implication.** Genes that move in many cell types should be read against this ambient background. A fuller
+  ambient correction would need raw droplet matrices, which GSE286182 does not provide. A genotype- or
+  marker-based ambient estimate is an alternative. Choosing between them is the analyst's decision.

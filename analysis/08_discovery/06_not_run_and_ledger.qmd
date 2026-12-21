@@ -29,3 +29,4 @@ The bracket skill asks that a module that was declined leaves a visible gap in t
 | UK Biobank trait overlaps | driven by long genes (CNTN3, GRM7, KCNMA1); non-lung traits | a length-matched background is added |
 | Taking the shared "up" genes as biology | H01 favours ambient RNA; one test on existing data settles it | the decontX re-run keeps them |
 | Ontology lookup through OLS | terms set by hand (UBERON:0002048, MONDO:0008345) | external modules are run |
+| Mitochondrial fraction vs doublet score (rho 0.16 per nucleus, 0.39 per core) | nucleus-quality effect, not the shared IPF signal (chapter 8) | a per-core QC review is wanted (analyst decision) |

@@ -26,6 +26,9 @@ It asks what the finished analysis books (01 to 03) show beyond the IPF vs Contr
    This removes the immunoglobulin signal outside plasma cells, so that part is ambient RNA. The collagen,
    secretory and mitochondrial signal persists. Mitochondrial transcripts cannot be nuclear, so this DecontX run
    (no empty-droplet background) misses known contamination, and the persistent signal is not settled.
+   **Doublet check 2026-12-21** ([chapter 8](08_doublet_check.htm), no nuclei removed): the IPF excess is a broad shift.
+   It reaches 53-77% of non-producer nuclei in IPF, against 9-32% in Control, and the shift is unrelated to doublet scores.
+   Residual doublets are ruled out as the main cause, and ambient RNA remains the favoured explanation.
 2. **How much a cell type changes tracks how many nuclei it has.** The number of DE genes per cell type follows the
    nuclei count (Spearman 0.80). Core-level tests give 2 to 9 times more DE genes than the patient-level primary test.
    [Chapter 2](02_observations.htm).
@@ -35,6 +38,13 @@ It asks what the finished analysis books (01 to 03) show beyond the IPF vs Contr
 4. **Shared losses.** HHIP (down in 11 cell types, 0 of 7 replicated in 578), NECAB1 and SLC39A8. After the
    decontX re-run, HHIP remains significant in only 1 cell type outside ATII, and its drop in ATII is unchanged.
    The best reading is an ATII-intrinsic change with ambient carry-over. [Chapter 7](07_decontx_check.htm).
+
+::: {.callout-note title="Book 03 now uses decontX_counts (2026-12-21)"}
+Following the analyst's decision, book `03_dge_analysis` now runs on `decontX_counts`. The chapters of this report
+before chapter 7 were built from the earlier raw-count DGE, which is kept in
+`workdir/backups/20261221_03_dge_rawcounts/` and in `workdir/08_discovery/decontx_check/counts/`. They describe
+that version.
+:::
 
 The [hypothesis board](05_hypothesis_board.htm) gives rival explanations for each observation and one discriminating
 check per explanation. Most of these checks can be run on existing data, for example re-running the pseudobulk on
@@ -57,7 +67,7 @@ check per explanation. Most of these checks can be run on existing data, for exa
 | 8 | `discovery-hypothesis-board` | run | [chapter 5](05_hypothesis_board.htm) |
 | 8 | `discovery-transformative-potential` | not run | [chapter 6](06_not_run_and_ledger.htm) |
 | 9 | `discovery-mechanism-model`, `-perturbation-sandbox` | not run | [chapter 6](06_not_run_and_ledger.htm) |
-| 10 | `discovery-discriminating-test-design` | proposals on the board; **one run at the analyst's request (decontX pseudobulk, 2026-12-21)** | [chapter 5](05_hypothesis_board.htm), [chapter 7](07_decontx_check.htm) |
+| 10 | `discovery-discriminating-test-design` | proposals on the board; **two run at the analyst's request (decontX pseudobulk; doublet check, read-only), 2026-12-21** | [chapter 5](05_hypothesis_board.htm), [chapters 7](07_decontx_check.htm) and [8](08_doublet_check.htm) |
 | 11 | `discovery-abandoned-path-ledger` | run | [chapter 6](06_not_run_and_ledger.htm) |
 | 12 | `discovery-evidence-tier`, `discovery-report-book` | tiers written inline; this book | |
 
