@@ -8,11 +8,11 @@
     "tables": 3
   },
   "03_cell_states.ipynb": {
-    "figures": 1,
+    "figures": 2,
     "tables": 3
   },
   "04_condition_effects.ipynb": {
-    "figures": 107,
+    "figures": 159,
     "tables": 4
   },
   "05_sex_comparison.ipynb": {
@@ -20,8 +20,8 @@
     "tables": 2
   },
   "06_gene_ranking.ipynb": {
-    "figures": 29,
-    "tables": 32
+    "figures": 58,
+    "tables": 61
   },
   "07_observations.ipynb": {
     "figures": 1,
@@ -54,5 +54,9 @@
   "09b_tier2_replication.ipynb": {
     "figures": 2,
     "tables": 5
+  },
+  "00b_full_inputs.ipynb": {
+    "figures": 0,
+    "tables": 2
   }
 }

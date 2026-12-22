@@ -245,6 +245,69 @@ def check_yeast(ctx, gene, theme="quiescence_G0_survival"):
     return "inconclusive", f"{', '.join(yids)}: no abnormal {theme} deletion phenotype recorded", f"pombase_phenotype_themes.tsv#gene={','.join(yids)}"
 
 
+# --------------------------------------------------------------------------------------------------- joint state model
+def joint_state_coefs(E, g0, sen, donor, min_cells=20):
+    """Within-donor joint model of quiescence and senescence. E: cells x genes (dense, log-normalised expression of the
+    gene and its matched controls, cells of ONE cell type); g0, sen: per-cell G0-arrest and SenMayo scores; donor: per
+    cell. For every donor with >= min_cells cells: OLS  expr ~ z(g0) + z(sen)  (scores z-scored within the donor), so
+    each coefficient is the association with one programme holding the other fixed. Condition is constant within a
+    donor, so it cannot confound. Returns two DataFrames donors x genes: b_g0, b_sen."""
+    E = np.asarray(E, float); donor = np.asarray(donor, dtype=object)
+    rows_g, rows_s, idx = [], [], []
+    for d in pd.unique(donor):
+        m = donor == d
+        if m.sum() < min_cells:
+            continue
+        a, b = np.asarray(g0, float)[m], np.asarray(sen, float)[m]
+        if a.std() == 0 or b.std() == 0:
+            continue
+        X = np.column_stack([np.ones(m.sum()), (a - a.mean()) / a.std(), (b - b.mean()) / b.std()])
+        beta, *_ = np.linalg.lstsq(X, E[m], rcond=None)
+        rows_g.append(beta[1]); rows_s.append(beta[2]); idx.append(d)
+    return np.array(rows_g), np.array(rows_s), idx
+
+
+def joint_state_test(Bmat, gene_pos, ctrl_pos, min_donors=4):
+    """Bmat donors x genes of one coefficient. Returns (mean coefficient, Wilcoxon p over donors, empirical p of the
+    mean against the matched controls, n donors)."""
+    if Bmat.ndim != 2 or Bmat.shape[0] < min_donors:
+        return np.nan, np.nan, np.nan, Bmat.shape[0] if Bmat.ndim == 2 else 0
+    x = Bmat[:, gene_pos]
+    p = stats.wilcoxon(x, zero_method="zsplit").pvalue if np.any(x != 0) else 1.0
+    o = x.mean(); c = Bmat[:, ctrl_pos].mean(0) if len(ctrl_pos) else np.array([])
+    pe = min(1.0, 2 * min((1 + (c >= o).sum()) / (len(c) + 1), (1 + (c <= o).sum()) / (len(c) + 1))) if len(c) >= 20 else np.nan
+    return o, p, pe, Bmat.shape[0]
+
+
+def check_joint_state(ctx, gene, ct, which="g0"):
+    """quiescence vs senescence: the gene's association with one programme holding the other fixed, within donor.
+    pass = positive mean coefficient with Wilcoxon p < alpha AND empirical p < alpha against matched controls;
+    fail = negative with both; else inconclusive."""
+    J = ctx.get("joint")
+    if J is None:
+        return "not_testable", "no state scores / expression for the joint model", ""
+    obs = ctx["obs"]; C = ctx["cols"]
+    m = obs[C["celltype"]].astype(str).values == ct
+    if m.sum() < 60:
+        return "not_testable", f"too few nuclei in {ct}", ""
+    ctrl = ctx["ctrl"]; cg = ctrl.loc[ctrl.orphan_gene == gene, "control_gene"].tolist()
+    genes = [gene] + [g for g in cg if g in J["genes"]]
+    if gene not in J["genes"]:
+        return "not_testable", "gene not in the expression matrix", ""
+    E = J["expr"](genes, m)
+    bg, bs, _ = joint_state_coefs(E, J["g0"][m], J["sen"][m], obs[C["donor"]].astype(str).values[m])
+    B = bg if which == "g0" else bs
+    o, p, pe, n = joint_state_test(B, 0, list(range(1, len(genes))))
+    if np.isnan(o):
+        return "inconclusive", f"too few donors with >= 20 nuclei in {ct}", ""
+    out = "inconclusive"
+    if p < ALPHA and pe < ALPHA:
+        out = "pass" if o > 0 else "fail"
+    lab = "G0-arrest, SenMayo held fixed" if which == "g0" else "SenMayo, G0-arrest held fixed"
+    return out, f"{lab}: mean within-donor coefficient {o:+.3f} (Wilcoxon p {p:.3g}, empirical p {pe:.3g}, {n} donors)", \
+        f"joint state model#celltype={ct};gene={gene}"
+
+
 def run_checks(checks: pd.DataFrame, ctx: dict) -> pd.DataFrame:
     rows = []
     for c in checks.itertuples():
@@ -272,6 +335,10 @@ def run_checks(checks: pd.DataFrame, ctx: dict) -> pd.DataFrame:
                 o = check_lodo(ctx, g, ct)
             elif name == "no_condition_effect_home":
                 o = check_no_condition_home(ctx, g, ct)
+            elif name == "g0_adjusted":
+                o = check_joint_state(ctx, g, ct, "g0")
+            elif name == "senmayo_adjusted":
+                o = check_joint_state(ctx, g, ct, "sen")
             elif name == "coexpression_theme":
                 o = check_coexpression(ctx, g, p.get("theme", ""))
             elif name == "yeast_phenotype":

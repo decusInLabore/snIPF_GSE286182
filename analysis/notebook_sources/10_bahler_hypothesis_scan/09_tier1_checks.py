@@ -16,7 +16,7 @@
 # - *weakened*: contradicted and never supported;
 # - *alive*: everything else.
 #
-# Checks come in three classes. **State** checks test a biological prediction in this dataset (G0-arrest, cycling, SenMayo and disease-axis contrasts; transitional cells; no condition effect in the home cell type). **Artefact** checks test the technical rivals (ambient RNA, composition, one donor). **Prior** checks read evidence from outside this dataset (yeast deletion phenotypes, co-expression annotation). Only a state check can decide a biological explanation (quiescence, senescence, disease state, identity, gene function), and only an artefact check can decide a technical rival. The reason: almost every real hit passes the artefact checks, and about half of the list has a yeast G0 phenotype. Such support is recorded on the board but leaves the explanation *alive*.
+# Checks come in three classes. **State** checks test a biological prediction in this dataset (G0-arrest, cycling, SenMayo and disease-axis contrasts; transitional cells; no condition effect in the home cell type; and a **joint model** that separates quiescence from senescence: within each donor, expression is regressed on both the G0-arrest and the SenMayo score, so each coefficient measures one programme with the other held fixed). **Artefact** checks test the technical rivals (ambient RNA, composition, one donor). **Prior** checks read evidence from outside this dataset (yeast deletion phenotypes, co-expression annotation). Only a state check can decide a biological explanation (quiescence, senescence, disease state, identity, gene function), and only an artefact check can decide a technical rival. The reason: almost every real hit passes the artefact checks, and about half of the list has a yeast G0 phenotype. Such support is recorded on the board but leaves the explanation *alive*.
 #
 # **Effect-present rule.** A check that asks whether an effect *persists* (after decontX, within the dominant fine label, when one donor is left out) first requires the effect to be there; otherwise it is *inconclusive: no effect to test*. The identity check (no condition effect in the home cell type) passes only if the donors could have shown a 2-fold difference and did not; a missing significant row alone is not evidence.
 #
@@ -38,6 +38,9 @@ sys.path.insert(0, str(SK / "bahler-main-gene-scan-hypothesis-report" / "scripts
 bp.add_module_paths(SK)
 import orphan_scan as osc, board as bd, tier1_checks as t1
 adata, use_gs = load_input(design, ROOT, use_geosketch=USE_GEOSKETCH); NOTE = object_note(adata, use_gs)
+sys.path.insert(0, str(Path.cwd().parent / "claude_skills" / "bahler-main-gene-scan-hypothesis-report" / "scripts")); import bahler_params as bp
+_added = bp.add_obs_inputs(adata, bp.load(ROOT / "scripts/snIPF_GSE286182/design/SNIPF632.bahler_hypothesis_scan.yaml", ROOT, "geosketch" if use_gs else "full"))
+if _added: print("columns joined from the module's full-object inputs (chapter 00b):", _added)
 MODE = "geosketch" if use_gs else "full"
 P = bp.load(ROOT / "scripts/snIPF_GSE286182/design/SNIPF632.bahler_hypothesis_scan.yaml", ROOT, MODE)
 OUT, C, L = P["output"]["workdir"], P["columns"], P["layers"]
@@ -61,6 +64,13 @@ ctx = dict(obs=obs, cols=dict(C, ambient_layer=L.get("ambient_corrected")), leve
            evidence=rd("evidence_long.tsv"), states=rd("cell_state_results.tsv"),
            gene_map=pd.read_csv(OUT / "gene_map.tsv", sep="\t", dtype=str, keep_default_na=False),
            pombase_themes=rd("pombase_phenotype_themes.tsv"), coexp_ora=rd("coexpression_ora.tsv"), ctrl=ctrl_b)
+# joint state model (quiescence vs senescence): per-nucleus scores of chapter 03 and log-normalised expression of the board genes and their controls
+ss = pd.read_csv(OUT / "state_scores_per_nucleus.tsv.gz", sep="\t", index_col=0).reindex(obs.index.astype(str))
+_LN = adata.layers[L["lognorm"]]; _VI = pd.Index(adata.var_names)
+def _expr(genes, mask, _LN=_LN, _VI=_VI):
+    X = _LN[np.where(mask)[0]][:, _VI.get_indexer(genes)]
+    return X.toarray() if hasattr(X, "toarray") else np.asarray(X)
+ctx["joint"] = dict(genes=set(_VI), expr=_expr, g0=ss.g0_arrest_score.values, sen=ss.senmayo_score.values) if ss.notna().all().all() else None
 print(NOTE, f"| {len(G)} board genes | {len(CH)} checks | ambient layer: {ctx['pb_ambient'] is not None} | raw-count DGE: {ctx['dge_raw'] is not None}")
 
 # %%

@@ -60,6 +60,8 @@ CHECKS = {
     "no_condition_effect_home": "no significant condition or trend effect in its own enriched cell type",
     "coexpression_theme": "its co-expression partners are enriched for the named theme beyond the random-gene rate",
     "yeast_phenotype": "the yeast deletion shows the matching phenotype (PomBase, published)",
+    "g0_adjusted": "rises with the G0-arrest score when the SenMayo score is held fixed (within-donor joint model)",
+    "senmayo_adjusted": "rises with the SenMayo score when the G0-arrest score is held fixed (within-donor joint model)",
 }
 
 # explanation kind -> list of (check, outcome if the check passes: 'supports' | 'contradicts')
@@ -69,7 +71,7 @@ CHECKS = {
 # biological explanation: almost every real hit passes the artefact checks, and the prior is common in the gene list.
 CHECK_CLASS = {
     "g0_tertile": "state", "cycle_not_up": "state", "senmayo_tertile": "state", "disease_axis_tertile": "state",
-    "transitional_up": "state", "no_condition_effect_home": "state",
+    "transitional_up": "state", "no_condition_effect_home": "state", "g0_adjusted": "state", "senmayo_adjusted": "state",
     "fine_label_persists": "artefact", "ambient_dge_persists": "artefact", "ambient_celltype_persists": "artefact",
     "lodo_stable": "artefact",
     "coexpression_theme": "prior", "yeast_phenotype": "prior",
@@ -78,6 +80,7 @@ CHECK_CLASS = {
     "rep_senmayo_tertile": "replication", "rep_cycle_not_up": "replication",
     "rep_effect_present": "replication_artefact", "rep_fine_label_persists": "replication_artefact",
     "rep_celltype_enriched": "replication_artefact", "rep_condition_proxy": "replication_artefact",
+    "rep_g0_adjusted": "replication", "rep_senmayo_adjusted": "replication",
 }
 ARTEFACT_KINDS = {"ambient", "composition", "single_donor"}   # explanations that ARE technical rivals
 
@@ -89,8 +92,8 @@ def deciding(kind: str, check: str) -> bool:
 
 
 DESIGN = {
-    "quiescence": [("g0_tertile", "supports"), ("cycle_not_up", "supports"), ("yeast_phenotype", "supports")],
-    "senescence": [("senmayo_tertile", "supports")],
+    "quiescence": [("g0_tertile", "supports"), ("cycle_not_up", "supports"), ("g0_adjusted", "supports"), ("yeast_phenotype", "supports")],
+    "senescence": [("senmayo_tertile", "supports"), ("senmayo_adjusted", "supports")],
     "disease_state": [("fine_label_persists", "supports"), ("disease_axis_tertile", "supports"), ("lodo_stable", "supports")],
     "composition": [("fine_label_persists", "contradicts"), ("transitional_up", "supports")],
     "ambient": [("ambient_dge_persists", "contradicts"), ("ambient_celltype_persists", "contradicts")],

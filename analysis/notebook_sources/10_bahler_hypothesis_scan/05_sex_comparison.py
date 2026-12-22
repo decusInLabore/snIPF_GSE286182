@@ -15,6 +15,9 @@ import matplotlib.pyplot as plt, seaborn as sns
 SKILL = Path.cwd().parent / "claude_skills" / "bahler-gene-scan-core"
 sys.path.insert(0, str(SKILL / "scripts")); import orphan_scan as osc
 adata, use_gs = load_input(design, ROOT, use_geosketch=USE_GEOSKETCH); NOTE = object_note(adata, use_gs)
+sys.path.insert(0, str(Path.cwd().parent / "claude_skills" / "bahler-main-gene-scan-hypothesis-report" / "scripts")); import bahler_params as bp
+_added = bp.add_obs_inputs(adata, bp.load(ROOT / "scripts/snIPF_GSE286182/design/SNIPF632.bahler_hypothesis_scan.yaml", ROOT, "geosketch" if use_gs else "full"))
+if _added: print("columns joined from the module's full-object inputs (chapter 00b):", _added)
 OUT = WORK / "10_bahler_hypothesis_scan" / ("geosketch" if use_gs else "full")
 det = pd.read_csv(OUT / "detection_overall.tsv", sep="\t"); GENES = det.loc[det.tier != "not_detected", "gene"].tolist(); TIER = det.set_index("gene").tier
 

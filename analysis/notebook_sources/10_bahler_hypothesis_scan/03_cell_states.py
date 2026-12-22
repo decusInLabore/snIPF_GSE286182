@@ -28,6 +28,9 @@ import matplotlib.pyplot as plt, seaborn as sns, scanpy as sc
 SKILL = Path.cwd().parent / "claude_skills" / "bahler-gene-scan-core"
 sys.path.insert(0, str(SKILL / "scripts")); import orphan_scan as osc
 adata, use_gs = load_input(design, ROOT, use_geosketch=USE_GEOSKETCH); NOTE = object_note(adata, use_gs)
+sys.path.insert(0, str(Path.cwd().parent / "claude_skills" / "bahler-main-gene-scan-hypothesis-report" / "scripts")); import bahler_params as bp
+_added = bp.add_obs_inputs(adata, bp.load(ROOT / "scripts/snIPF_GSE286182/design/SNIPF632.bahler_hypothesis_scan.yaml", ROOT, "geosketch" if use_gs else "full"))
+if _added: print("columns joined from the module's full-object inputs (chapter 00b):", _added)
 OUT = WORK / "10_bahler_hypothesis_scan" / ("geosketch" if use_gs else "full")
 det = pd.read_csv(OUT / "detection_overall.tsv", sep="\t"); ctrl = pd.read_csv(OUT / "matched_controls.tsv", sep="\t")
 GENES = det.loc[det.tier != "not_detected", "gene"].tolist(); TIER = det.set_index("gene").tier
@@ -148,7 +151,7 @@ for ax_name, d in states.groupby("axis", sort=False):
     if not len(G): continue
     M = d[d.gene.isin(G)].pivot_table(index="gene", columns="context", values="log2FC")
     S = d[d.gene.isin(G)].pivot_table(index="gene", columns="context", values="significant", aggfunc="max").reindex_like(M).fillna(False).astype(bool)
-    keep = S.any(0); M, S = M.loc[:, keep], S.loc[:, keep]
+    keep = S.any(axis=0); M, S = M.loc[:, keep], S.loc[:, keep]
     fig, ax = plt.subplots(figsize=(max(6, 0.35 * M.shape[1] + 3), max(3.5, 0.28 * len(M) + 2)))
     sns.heatmap(M, cmap=sns.blend_palette(HEATMAP_DIVERGING, as_cmap=True), center=0, vmin=-3, vmax=3, ax=ax, cbar_kws=dict(label="log2FC"), linewidths=0)
     for i in range(M.shape[0]):

@@ -35,8 +35,10 @@ NOTE = "geosketch, 50,000 nuclei" if use_gs else "full object"
 OUT = WORK / "10_bahler_hypothesis_scan" / MODE
 det = pd.read_csv(OUT / "detection_overall.tsv", sep="\t"); ctrl = pd.read_csv(OUT / "matched_controls.tsv", sep="\t")
 GENES = det.loc[det.tier != "not_detected", "gene"].tolist(); TIER = det.set_index("gene").tier
-DGE = pd.read_csv(WORK / "03_dge_analysis" / MODE / "dge_results_long.csv")
-TR = pd.read_csv(V2WORK / "trend" / MODE / "trend_results_long.csv")
+sys.path.insert(0, str(Path.cwd().parent / "claude_skills" / "bahler-main-gene-scan-hypothesis-report" / "scripts")); import bahler_params as bp
+GW = bp.load(ROOT / "scripts/snIPF_GSE286182/design/SNIPF632.bahler_hypothesis_scan.yaml", ROOT, MODE)["genome_wide_results"]
+DGE = pd.read_csv(GW["dge"]); TR = pd.read_csv(GW["trend"])
+print("DGE:", GW["dge"], "| trend:", GW["trend"])
 DGE["celltype"] = DGE.contrast.str.replace(r"^DGE_", "", regex=True).str.replace(r"_IPF_vs_.*$", "", regex=True)
 print(NOTE, f"| DGE: {DGE.contrast.nunique()} cell types, {DGE.gene.nunique():,} genes | trend: {TR.celltype.nunique()} cell types, {TR.name.nunique():,} genes")
 print("orphan genes present in DGE results:", DGE.gene.isin(GENES).groupby(DGE.gene).any().sum(), "| in trend results:", TR.name[TR.name.isin(GENES)].nunique())

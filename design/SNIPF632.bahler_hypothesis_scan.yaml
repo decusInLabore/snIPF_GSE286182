@@ -73,6 +73,7 @@ tier2_reference:                        # independent whole-cell cohorts for the
     condition: sample_group
     celltype: cta_celltypist_HLCA
     phase: Phase
+    finer_label: cta_leiden_r1_0        # finer partition for the composition re-test (Leiden clusters of the integrated reference, resolution 1.0)
   condition_levels: [IPF, Control]
   layers:
     counts: counts
@@ -91,3 +92,11 @@ tier2_reference:                        # independent whole-cell cohorts for the
     Basal: {label: Basal resting, confidence: close}
     Bmemory: {label: B cells, confidence: coarser}
     MacProfibrotic: {label: Monocyte-derived Mph, confidence: approximate}
+
+mode_overrides:                         # full-object run (analyst decision 2026-12-22: Bähler-only; books 01-03, the full object and the sketch are not changed)
+  full:                                 # inputs computed from the full object by chapter 00b (written only under the module workdir)
+    obs_inputs: workdir/10_bahler_hypothesis_scan/full/inputs/obs_inputs.tsv.gz
+    genome_wide_results:
+      dge: workdir/10_bahler_hypothesis_scan/full/inputs/dge_decontx/dge_results_long.csv
+      dge_raw_counts: workdir/10_bahler_hypothesis_scan/full/inputs/dge_rawcounts/dge_results_long.csv
+      trend: workdir/10_bahler_hypothesis_scan/full/inputs/trend/trend_results_long.csv

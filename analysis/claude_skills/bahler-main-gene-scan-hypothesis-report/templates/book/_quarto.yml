@@ -8,6 +8,7 @@ project:
     - Bahler_Hypothesis_Scan.qmd
     - 00_process_map.qmd
     - 00a_literature_survey.qmd
+    - 00b_full_inputs.ipynb
     - 01_gene_list_detection.ipynb
     - 02_celltype_enrichment.ipynb
     - 03_cell_states.ipynb
@@ -72,6 +73,8 @@ website:
             text: "Literature: scanning unknown genes"
       - section: "Gene list"
         contents:
+          - file: 00b_full_inputs.ipynb
+            text: "Full-object inputs"
           - file: 01_gene_list_detection.ipynb
             text: "Mapping and detectability"
       - section: "Over-representation"

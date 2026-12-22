@@ -68,6 +68,7 @@ tier2_reference:                        # OPTIONAL: independent cohorts in a loc
     condition: condition
     celltype: cell_type                 # label used for the mapping below (ideally HLCA-level)
     phase: Phase                        # cell-cycle phase (S / G2M / G1)
+    finer_label: null                   # finer partition of the reference (e.g. Leiden clusters) for the composition re-test
   condition_levels: [Disease, Control]
   layers:
     counts: counts
@@ -75,3 +76,11 @@ tier2_reference:                        # OPTIONAL: independent cohorts in a loc
     ambient_corrected: null             # e.g. decontX_counts; null if absent
   celltype_map:                         # this dataset's cell type -> reference label; confidence exact | close | coarser | approximate (analyst approves)
     CellTypeA: {label: Reference label A, confidence: exact}
+
+mode_overrides:                         # OPTIONAL: per-mode replacement of top-level keys (one level deep)
+  full:
+    obs_inputs: workdir/<module>/full/inputs/obs_inputs.tsv.gz      # written by chapter 00b when the full object lacks sketch annotations
+    genome_wide_results:
+      dge: workdir/<module>/full/inputs/dge_decontx/dge_results_long.csv
+      dge_raw_counts: workdir/<module>/full/inputs/dge_rawcounts/dge_results_long.csv
+      trend: workdir/<module>/full/inputs/trend/trend_results_long.csv

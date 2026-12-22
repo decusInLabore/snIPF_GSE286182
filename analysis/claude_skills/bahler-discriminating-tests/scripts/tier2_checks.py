@@ -51,19 +51,21 @@ CHECKS2 = {
     "rep_g0_tertile": "higher in the G0-arrest top tertile of the mapped cell type in the reference",
     "rep_senmayo_tertile": "higher in the SenMayo top tertile of the mapped cell type in the reference",
     "rep_cycle_not_up": "not higher in S/G2M than G1 cells of the mapped cell type in the reference",
+    "rep_g0_adjusted": "rises with the G0-arrest score with SenMayo held fixed (within-donor joint model) in the reference",
+    "rep_senmayo_adjusted": "rises with the SenMayo score with G0-arrest held fixed (within-donor joint model) in the reference",
 }
 # 'replication' decides biological explanations; 'replication_artefact' decides technical rivals (same split as tier 1)
 CHECK_CLASS2 = {
     "rep_condition_same_dir": "replication", "rep_no_condition_home": "replication", "rep_g0_tertile": "replication",
     "rep_senmayo_tertile": "replication", "rep_cycle_not_up": "replication",
     "rep_effect_present": "replication_artefact", "rep_fine_label_persists": "replication_artefact", "rep_condition_proxy": "replication_artefact",
-    "rep_celltype_enriched": "replication_artefact",
+    "rep_celltype_enriched": "replication_artefact", "rep_g0_adjusted": "replication", "rep_senmayo_adjusted": "replication",
 }
 # explanation kind -> [(check, if_passes)]
 DESIGN2 = {
-    "quiescence": [("rep_g0_tertile", "supports"), ("rep_cycle_not_up", "supports")],
-    "senescence": [("rep_senmayo_tertile", "supports")],
-    "disease_state": [("rep_condition_same_dir", "supports")],   # mapped label is already the reference's fine label
+    "quiescence": [("rep_g0_tertile", "supports"), ("rep_cycle_not_up", "supports"), ("rep_g0_adjusted", "supports")],
+    "senescence": [("rep_senmayo_tertile", "supports"), ("rep_senmayo_adjusted", "supports")],
+    "disease_state": [("rep_condition_same_dir", "supports"), ("rep_fine_label_persists", "supports")],
     "composition": [("rep_fine_label_persists", "contradicts")],
     "ambient": [("rep_effect_present", "contradicts"), ("rep_celltype_enriched", "contradicts")],
     "identity": [("rep_celltype_enriched", "supports"), ("rep_no_condition_home", "supports")],
@@ -77,6 +79,7 @@ FROM_TIER1 = {
     "disease_axis_tertile": "rep_condition_proxy", "fine_label_persists": "rep_fine_label_persists",
     "ambient_dge_persists": "rep_effect_present", "ambient_celltype_persists": "rep_celltype_enriched",
     "no_condition_effect_home": "rep_no_condition_home",
+    "g0_adjusted": "rep_g0_adjusted", "senmayo_adjusted": "rep_senmayo_adjusted",
 }
 
 
@@ -224,6 +227,23 @@ class Reference:
         return dict(stat=beta[gene], se=se[gene], p=p[gene], p_emp=_emp(beta, gene, ctrl),
                     n_disease=int((cond == 1).sum()), n_ref=int((cond == 0).sum()), mde=2.8 * se[gene]), per
 
+    def condition_vec(self, mask, cols, min_donors=3):
+        """y ~ condition + cohort on donor pseudobulks of `mask` for all `cols`: (beta, se, p) Series, n_disease, n_ref."""
+        M = self.pb(mask)
+        cols = [g for g in cols if g in M.columns]
+        cond = (self.cond_of_donor.reindex(M.index).values == self.levels[0]).astype(int)
+        if (cond == 1).sum() < min_donors or (cond == 0).sum() < min_donors:
+            return None
+        coh = self.cohort_of_donor.reindex(M.index).values
+        b, se, p = _ols_condition(M[cols], cond, coh)
+        return b, se, p, int((cond == 1).sum()), int((cond == 0).sum())
+
+    def lognorm(self, mask, cols):
+        """per-cell log1p(counts / library x 1e4) of `cols` for the cells in `mask` (dense)."""
+        ii = np.where(mask)[0]; gi = [self.genes.index(g) for g in cols]
+        X = self.X[ii][:, gi].toarray()
+        return np.log1p(X / np.maximum(self.lib[ii], 1)[:, None] * 1e4)
+
     # ---- within donors
     def paired(self, mask_a, mask_b, gene, ctrl, min_donors=4, ambient=False):
         A, B = self.pb(mask_a, ambient=ambient), self.pb(mask_b, ambient=ambient)
@@ -284,10 +304,56 @@ def run_check(R: Reference, name, gene, ct_ref, ctrl, d632, effect632, cfg, enri
         return "not_testable", "gene not in the reference", "", None
     m = R.ct == ct_ref
     ev = f"{cfg['label']}#celltype={ct_ref};gene={gene}"
-    if name == "rep_fine_label_persists" and not cfg.get("finer_label"):
-        # review 2026-12-22: the mapped reference label is no finer than the label here, so this would repeat
-        # rep_condition_same_dir; composition is not testable without a finer partition of the reference
-        return "not_testable", "the reference label is no finer than the cell type here: composition not testable", "", None
+    if name == "rep_fine_label_persists":
+        # composition: does the IPF effect persist WITHIN sub-states of the mapped cell type? Sub-states = a finer
+        # partition of the reference (cfg finer_label, e.g. Leiden clusters). Per sub-state y ~ condition + cohort;
+        # sub-state estimates combined by inverse variance. Without a finer partition: not testable.
+        fl = cfg.get("finer_label")
+        if not fl or fl not in R.obs:
+            return "not_testable", "no finer partition of the reference: composition not testable", "", None
+        if d632 == 0 or not effect632:
+            return "not_testable", "no significant IPF-vs-Control effect in this dataset to replicate", "", None
+        sub = R.obs[fl].astype(str).values
+        cols = [gene] + [g for g in ctrl if g in R.genes]
+        ests, rows = [], []
+        for s_ in pd.Series(sub[m]).value_counts().index:
+            r_ = R.condition_vec(m & (sub == s_), cols)
+            if r_ is None:
+                continue
+            b_, se_, p_, na, nb = r_
+            if not np.isfinite(se_[gene]) or se_[gene] <= 0:
+                continue
+            ests.append((b_, se_)); rows.append(dict(cohort=f"sub-state {s_}", diff=b_[gene], p=p_[gene], n_disease=na, n_ref=nb))
+        per = pd.DataFrame(rows)
+        if len(ests) < 2:
+            return "not_testable", f"fewer than 2 sub-states of {ct_ref} with >= 3 donors per group: composition not testable", "", None
+        W = pd.concat([1 / e[1] ** 2 for e in ests], axis=1); Bm = pd.concat([e[0] for e in ests], axis=1)
+        bc = (Bm * W).sum(1) / W.sum(1); sec = 1 / np.sqrt(W.sum(1))
+        pc = pd.Series(2 * stats.norm.sf(np.abs((bc / sec).values)), index=bc.index)
+        res = dict(stat=bc[gene], se=sec[gene], p=pc[gene], p_emp=_emp(bc, gene, ctrl), n_donors=len(ests))
+        out = _directional(res, per, d632 > 0)
+        if out == "inconclusive" and -EQ < res["stat"] - 1.96 * res["se"] and res["stat"] + 1.96 * res["se"] < EQ:
+            out = "fail"            # gone within sub-states (equivalence): the whole-type effect is a mix shift
+        v = (f"IPF vs Control within {len(ests)} sub-states ({fl}) of {ct_ref}: combined {res['stat']:+.2f} log2 (p {res['p']:.3g}, "
+             f"empirical p {res['p_emp']:.3g}); " + ", ".join(f"{r_['cohort']} {r_['diff']:+.2f}" for _, r_ in per.iterrows()))
+        return out, v, ev, per.assign(check=name)
+    if name in ("rep_g0_adjusted", "rep_senmayo_adjusted"):
+        import tier1_checks as t1
+        cols = [gene] + [g for g in ctrl if g in R.genes]
+        E = R.lognorm(m, cols)
+        bg, bs, dons = t1.joint_state_coefs(E, R.obs["g0_arrest_score"].values[m], R.obs["senmayo_score"].values[m], R.donor[m])
+        B = bg if name == "rep_g0_adjusted" else bs
+        o, p_, pe, n = t1.joint_state_test(B, 0, list(range(1, len(cols))))
+        if np.isnan(o):
+            return "inconclusive", "too few donors with >= 20 cells", ev, None
+        coh = R.cohort_of_donor.reindex(dons).values
+        per = pd.DataFrame([dict(cohort=c, diff=B[coh == c, 0].mean(), n_donors=int((coh == c).sum()),
+                                 p=(stats.wilcoxon(B[coh == c, 0], zero_method="zsplit").pvalue if (coh == c).sum() >= 4 else np.nan))
+                            for c in sorted(set(coh))])
+        res = dict(stat=o, p=p_, p_emp=pe, n_donors=n)
+        out = _directional(res, per, True, need_emp=True)
+        lab = "G0-arrest, SenMayo held fixed" if name == "rep_g0_adjusted" else "SenMayo, G0-arrest held fixed"
+        return out, _fmt(res, per, lab + " (mean within-donor coefficient)").replace(" log2 (", " (", 1), ev, per.assign(check=name)
     if name in ("rep_condition_same_dir", "rep_effect_present", "rep_condition_proxy"):
         if d632 == 0 or not effect632:
             return "not_testable", "no significant IPF-vs-Control effect in this dataset to replicate", "", None

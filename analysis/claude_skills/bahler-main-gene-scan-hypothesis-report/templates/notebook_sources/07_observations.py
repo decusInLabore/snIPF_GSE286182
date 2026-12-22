@@ -27,6 +27,9 @@ sys.path.insert(0, str(SK / "bahler-main-gene-scan-hypothesis-report" / "scripts
 bp.add_module_paths(SK)
 import orphan_scan as osc, harvest as hv, pombase_evidence as pe
 adata, use_gs = load_input(design, ROOT, use_geosketch=USE_GEOSKETCH); NOTE = object_note(adata, use_gs)
+sys.path.insert(0, str(Path.cwd().parent / "claude_skills" / "bahler-main-gene-scan-hypothesis-report" / "scripts")); import bahler_params as bp
+_added = bp.add_obs_inputs(adata, bp.load(ROOT / "scripts/snIPF_GSE286182/design/SNIPF632.bahler_hypothesis_scan.yaml", ROOT, "geosketch" if use_gs else "full"))
+if _added: print("columns joined from the module's full-object inputs (chapter 00b):", _added)
 MODE = "geosketch" if use_gs else "full"
 P = bp.load(ROOT / "scripts/snIPF_GSE286182/design/SNIPF632.bahler_hypothesis_scan.yaml", ROOT, MODE)
 OUT, SH = P["output"]["workdir"], P["output"]["shared"]; C = P["columns"]

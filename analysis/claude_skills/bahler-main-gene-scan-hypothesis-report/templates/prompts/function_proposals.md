@@ -9,7 +9,7 @@ Task: for each gene, at most TWO function hypotheses that would explain its meas
 - `supports`: >= 1 pointer to evidence-pack items, written as `pack:<gene>:<field>[:<item>]`
   (e.g. `pack:GFOD1:yeast:quiescence_G0_examples`, `pack:GFOD1:coexpression_themes:HALLMARK_HYPOXIA`),
 - `checks`: 1-3 items from this vocabulary only, with params where needed:
-  g0_tertile, cycle_not_up, senmayo_tertile, disease_axis_tertile, fine_label_persists, transitional_up,
+  g0_tertile, cycle_not_up, senmayo_tertile, g0_adjusted, senmayo_adjusted, disease_axis_tertile, fine_label_persists, transitional_up,
   ambient_dge_persists, ambient_celltype_persists, lodo_stable, no_condition_effect_home,
   coexpression_theme {theme: <substring of a gene-set name>}, yeast_phenotype {theme: <PomBase theme>};
   each with `if_passes: supports|contradicts`,
