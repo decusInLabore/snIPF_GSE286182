@@ -1,0 +1,21 @@
+# Public lung single-cell datasets for tier-2 re-tests (catalogue). A dataset available in a local reference object
+# (params tier2_reference) is re-tested there directly by tier2_checks.py and is no longer proposed.
+# In project 632 GSE136831, GSE135893 and GSE128033 come from the project-578 object (corrected 2026-12-22: GSE122960 is not in it).
+# properties: whole_cell (scRNA-seq, not nuclei), fine_annotation, many_donors, independent_cohort, both_sexes
+datasets:
+  - accession: GSE135893
+    label: "Habermann et al. 2020, IPF and control lung scRNA-seq"
+    assay: scRNA-seq (10x)
+    properties: [whole_cell, independent_cohort, both_sexes]
+  - accession: GSE136831
+    label: "Adams et al. 2020, IPF, COPD and control lung scRNA-seq"
+    assay: scRNA-seq (10x)
+    properties: [whole_cell, independent_cohort, many_donors, both_sexes]
+  - accession: GSE128033
+    label: "Morse et al. 2019, IPF (upper and lower lobe) and donor lung scRNA-seq"
+    assay: scRNA-seq (10x)
+    properties: [whole_cell, independent_cohort]
+  - accession: HLCA
+    label: "Human Lung Cell Atlas core (Sikkema et al. 2023)"
+    assay: scRNA-seq / snRNA-seq integrated atlas
+    properties: [fine_annotation, many_donors]

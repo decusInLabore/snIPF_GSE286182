@@ -1,0 +1,51 @@
+---
+title: "Scan of Bähler-lab orphan genes in IPF lung cores (GSE286182)"
+subtitle: "Cell-type and cell-state over-representation, disease and fibrosis effects and a gated sex comparison of conserved but unstudied genes"
+date: today
+---
+
+## Overview
+
+This book scans **128 conserved but under-studied fission-yeast genes** (Bähler lab gene list, 2026), through their **human orthologs**, in the single-nucleus RNA-seq data of 54 microCT-graded lung cores (GSE286182: 30 control cores from 10 donors, 24 IPF cores from 9 patients).
+For every gene it asks:
+
+1. **Cell types**: is the gene over-represented in particular cell types (chapter 02)?
+2. **Cell states**: is it over-represented in particular cell states within a cell type: proliferation, the healthy-to-fibrotic disease axis, senescence and G0 arrest, transitional disease states (chapter 03)?
+3. **Disease and fibrosis**: does its expression change between IPF and control, or along the microCT fibrosis gradient, within a cell type (chapter 04)?
+4. **Sex**: does it differ between female and male donors? The design allows no test here (one female donor), so chapter 05 is descriptive only.
+
+Chapter 06 combines all evidence into a ranking. **Most report space goes to genes with large or significant changes**; genes without signal are listed compactly.
+
+## Background: the Bähler lab and "priority unstudied" genes
+
+Jürg Bähler's group (UCL Institute of Healthy Ageing, Department of Genetics, Evolution & Environment) has also been a seconded lab at the Francis Crick Institute since November 2025, the *Gene Function in Ageing Cells Lab*. The lab uses fission yeast (*Schizosaccharomyces pombe*) and the turquoise killifish (*Nothobranchius furzeri*) to study cellular quiescence, ageing and gene function.
+A central theme is a set of **"priority unstudied" proteins**: genes conserved from fission yeast to humans over about a billion years of evolution that have never been studied directly in any organism. The inventory is curated by PomBase (Wood et al. 2019).
+The lab's genome-wide phenomics and machine-learning screen of deletion mutants gives functional clues for many of them (Rodríguez-López et al. 2023). A comparison of yeast spores and killifish diapause embryos reported that many conserved unstudied genes respond to dormancy (Hassan et al. 2026).
+The lab's working hypothesis is that many of these genes act in **non-dividing, quiescent cells**. Quiescent, senescent and fibrosis-associated lung cell states are therefore a natural place to look for their human orthologs.
+
+**Links**
+
+- Crick, Gene Function in Ageing Cells Lab: [crick.ac.uk/research/labs/jurg-bahler](https://www.crick.ac.uk/research/labs/jurg-bahler){target="_blank"}
+- UCL Bähler Lab: [ucl.ac.uk/life-sciences/bahler-lab](https://www.ucl.ac.uk/life-sciences/bahler-lab){target="_blank"}
+- Lab website: [bahlerlab.info](https://bahlerlab.info/){target="_blank"}
+- UCL profile: [profiles.ucl.ac.uk/2599-jurg-bahler](https://profiles.ucl.ac.uk/2599-jurg-bahler){target="_blank"}
+- PomBase inventory of priority unstudied genes: [pombase.org/status/priority-unstudied-genes](https://www.pombase.org/status/priority-unstudied-genes){target="_blank"}
+- Legacy lab site: [bahlerweb.cs.ucl.ac.uk](http://bahlerweb.cs.ucl.ac.uk/){target="_blank"} (older content)
+
+**Key papers**
+
+1. Wood V, Lock A, Harris MA, Rutherford K, Bähler J, Oliver SG (2019). Hidden in plain sight: what remains to be discovered in the eukaryotic proteome? *Open Biology* 9:180241. [doi:10.1098/rsob.180241](https://doi.org/10.1098/rsob.180241){target="_blank"}
+2. Rodríguez-López M, Bordin N, Lees J, Scholes H, Hassan S, Saintain Q, Kamrad S, Orengo C, Bähler J (2023). Broad functional profiling of fission yeast proteins using phenomics and machine learning. *eLife* 12:RP88229. [doi:10.7554/eLife.88229](https://doi.org/10.7554/eLife.88229){target="_blank"}
+3. Hassan S, Rodríguez-López M, Townsend S, Köksal B, Akkus S, Ori A, Cellerino A, Ralser M, Bähler J (2026). Gene function and expression profiling in yeast spores, killifish diapause embryos, and their post-dormant offspring cells. *eLife* reviewed preprint RP113054. [doi:10.7554/eLife.113054.1](https://doi.org/10.7554/eLife.113054.1){target="_blank"}
+
+## Design and statistics
+
+- **Genes**: the human orthologs from the gene list. Multi-paralog entries are split, and symbols are mapped to the dataset's older annotation through HGNC previous symbols. Detection tiers flag genes that single-nucleus data barely capture (chapter 01).
+- **Unit of replication**: the donor. All tests use pseudobulks (raw counts summed per donor or core, CPM normalised on all genes). Cell-type and state contrasts are **paired within donors**.
+- **Matched controls**: every orphan gene is compared with 100 control genes of the same mean expression and detection rate (empirical p value), so a pattern any gene of that expression level would show is not reported as specific.
+- **Disease and fibrosis**: read-out of the project's genome-wide pseudobulk glmGamPoi tests (books *Pseudobulk DGE* and *Fibrosis progression*), plus a set-level calibration against the matched controls.
+- **Methods choice**: based on a literature survey of scanning under-studied genes against disease single-cell data (page *Literature: scanning unknown genes*).
+- **Object**: `data/anndata/SNIPF632_geosketch.h5ad` (50,000-nucleus geometric sketch; `USE_GEOSKETCH = True`; legends say "geosketch, 50,000 nuclei"). The sketch over-samples rare states and leaves few nuclei per donor and cell type, so all results are **indicative**. The full-object run follows after review.
+- **Sex**: only one of 19 donors is female (a control), so sex is descriptive only. The skill runs a formal test when at least 2 subjects of each sex are present per condition.
+
+All code is in `scripts/snIPF_GSE286182/analysis/07_bahler_gene_scan/` (notebooks), with sources in `notebook_sources/07_bahler_gene_scan/`. The statistics library and gene list are in the skill module `claude_skills/sc-unknown-bahler-lab-gene-scan/`. Results tables are in `workdir/07_bahler_gene_scan/geosketch/`.

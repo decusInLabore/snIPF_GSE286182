@@ -1,0 +1,33 @@
+/*-- scss:defaults --*/
+// Project 632 IPF integration - Bootstrap variables for the Crick/bioLOGIC house style.
+// Use with snipf632.report.style.css:  theme: [default, snipf632.theme.scss]  css: snipf632.report.style.css
+// Colours: Crick PowerPoint template, theme "Francis Crick Institute Theme".
+$crick-black: #000000;
+$crick-blue: #3264B9;
+$crick-lightblue: #7DD2FF;
+$crick-green: #B9E66E;      // prominent bioLOGIC colour (accent1)
+$crick-yellow: #FAE618;
+$crick-purple: #C669FF;
+
+$primary: $crick-blue;
+$secondary: #5F6062;
+$info: $crick-lightblue;
+$success: $crick-green;
+$warning: $crick-yellow;
+$danger: #C0392B;
+$dark: $crick-black;
+$body-color: #111111;
+$link-color: $crick-blue;
+$link-hover-color: $crick-black;
+$font-family-sans-serif: "Aptos", "Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif;
+$headings-font-family: "Aptos Display", "Aptos", "Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif;
+$headings-font-weight: 600;
+$border-radius: 0;
+$border-radius-sm: 0;
+$border-radius-lg: 0;
+$sidebar-bg: #FFFFFF;
+$footer-bg: #FFFFFF;
+$code-color: #3264B9;
+
+/*-- scss:rules --*/
+.btn { border-radius: 0; }

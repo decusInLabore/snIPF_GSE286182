@@ -1,0 +1,129 @@
+Systematic ID	Gene name	Product description	UniProt ID	Human orthologs
+SPBC1711.12	ppp16	acylpeptide hydrolase, implicated in protein quality control	Q9P778	APEH
+SPCC584.14	mug160	armadillo repeat protein, human ATXN10 ortholog, implicated in cytokinesis, mRNA metabolism, signalling, transcription	Q09888	ATXN10
+SPCC16C4.02c	asi1	armadillo-type fold protein, neurochondrin ortholog, implicated in calcium mediated signalling, and the regulation of cytoskeleton organization Asi1	O74447	NCDN
+SPAPB1A10.15	arv1	Arv1-like family protein Arv1, implicated in sterol metabolism, or GPI biosynthesis	Q9HDX5	ARV1
+SPBPB10D8.02c		arylsulfatase, possibly hydrolyze sulfate esters from sulfated steroids, carbohydrates, proteoglycans, and glycolipids, implicated in vacuole related processes	Q9C0V7	ARSB,ARSI,ARSJ
+SPCC895.09c	ucp12	ATP-dependent RNA helicase Ucp12, unknown location and role, implicated in mRNA processing	O94536	DHX36
+SPAC652.01		BC10 family small membrane protein, unknown biological role, human BLCAP ortholog	Q9P6M5	BLCAP
+SPAC9E9.04		bcap family homolog, implicated in a chaperone role or quality control in the ER	O14290	BCAP29,BCAP31
+SPAC22A12.14c		BSD domain protein, human BSDC1 orthologs, unknown biological role	O13905	BSDC1
+SPAC6B12.14c		conserved eukaryotic protein, human HAPSTR1 ortholog, stress response protein	O14219	HAPSTR1
+SPCC320.06		conserved eukaryotic protein, R3H domain-containing	O59783	R3HDM4
+SPAC607.02c		conserved nucleolar protein, human CCDC137 ortholog, implicated in rDNA metabolism or ribosome biogenesis	Q9US15	CCDC137
+SPCC1494.08c		cortical variant C2 domain protein, human FAM102A and FAM102B ortholog, implicated in signalling or endocytosis	O60082	EEIG1,EEIG2
+SPAPB1A10.12c	alo1	D-arabinono-1,4-lactone oxidase-like	Q9HDX8	
+SPAC694.02		DEAD/DEAH box helicase, human DDL60 and DDL60L ortholog, implicated in mRNA degradation	Q9P7T8	DDX60,DDX60L
+SPBC119.16c	den11	DENN domain-like containing protein, implicated in vesicle formation/trafficking	O42907	DENND11
+SPAC977.15		dienelactone hydrolase family, implicated in cellular detoxification	Q9P7U1	CMBL
+SPAC3A11.10c	dpe1	dipeptidyl peptidase, unknown specificity, implicated in glutathione metabolism	O14124	DPEP1,DPEP2,DPEP3
+SPCC965.12	dpe2	dipeptidyl peptidase, unknown specificity, implicated in glutathione metabolism	O59832	DPEP1,DPEP2,DPEP3
+SPAC56F8.02	cmr2	Disco interacting protein family protein, implicated in acetyl-CoA metabolism and regulation of diacylglycerol lipid levels Cmr2	Q10250	DIP2A,DIP2B,DIP2C
+SPCC24B10.18		DUF2462 family protein, human Leydig cell tumor 10 kDa protein homolog, implicated in rRNA transcription or rRNA processing	Q9P7I8	C19orf53
+SPAC227.17c	rea1	DUF3128 family, human c22orf39 ortholog, implicated in gene expression	Q9UTC2	C22orf39
+SPAC3H8.04		DUF4210 domain protein, human FAM214A ortholog, implicated in chromosome segregation	Q10140	ATOSA
+SPBC14F5.01		DUF4504 family protein, human C1orf74 ortholog, implicated in transcription or signalling, possibly phosphate starvation response	O60098	C1orf74
+SPBC2D10.03c	ess1	DUF866 family protein, human C1orf123 ortholog	O74797	CZIB
+SPAC12B10.02c	sdg1	ER resident protein acetylase Sdg1, implicated in secretion, reticulophagy or detoxification of mercapto acids	Q10436	NAT8
+SPAC1782.12c		ER transmembrane protein, DUF423 family protein, human TMEM256 ortholog, implicated in lipid metabolism or membrane organization	Q9P7G8	TMEM256
+SPBC21.03c		EVE domain (PUA-related) protein, implicated in tRNA metabolism (possible RNA binding domain associated with tRNA methyltransferases)	O94645	THYN1
+SPBC106.07c	nat2	FAM210A/B-like domain Nat2	Q9URV4	MIMS1,MIMS2
+SPBC216.03		flavin reductase, NADP binding superfamily, implicated in heme catabolism	Q9Y7K0	BLVRB
+SPBC115.03		gfo/idh/mocA family NAD(P)H oxidoreductase family	O42896	GFOD1,GFOD2
+SPAC26H5.09c		gfo/idh/mocA family NAD(P)H oxidoreductase family, implicated in transcription	O13991	GFOD1,GFOD2
+SPBC4F6.11c	asn2	glutamine amidotransferase type 2 domain and asparagine synthase domain containing protein, implicated in amino acid metabolism	O74397	ASNSD1
+SPAC6F12.04	tvp15	Golgi membrane protein implicated in vesicle-mediated transport	O14223	CACFD1
+SPAC25B8.08		Golgi Ras-interacting protein with DIL domain, human RADIL and RASIP1 ortholog (predicted), implicated in cytoskeleton organization	Q9UTB0	RADIL,RASIP1
+SPBP8B7.31		HAD superfamily hydrolase, unknown role	O94279	MDP1
+SPAC7D4.05		HAD superfamily hydrolase, unknown role	O14262	HDHD3
+SPBP8B7.27	mug30	HECT-type ubiquitin-protein ligase E3, found in association with TRAMP complex	O94275	HECTD2
+SPAC688.03c		human AMMECR1 homolog	Q9P6M2	AMMECR1,AMMECR1L
+SPAC22E12.18		human CCNDBP1 ortholog, may coordinate transcription elongation and splicing based on human interactions	Q10368	CCNDBP1
+SPBC365.09c	kin17	human KIN ortholog, implicated in DNA metabolism and RNA processing	Q9Y7X9	KIN
+SPAC6G10.10c		human mmtag2 ortholog, implicated in splicing	O14256	C1orf35
+SPAC23C4.09c		human PDCD5 ortholog, implicated in protein folding, protein complex assembly, gene expression	O13929	PDCD5
+SPBC14C8.19	tam10	human SMAP ortholog, implicated in mRNA processing	G2TRQ9	C11orf58
+SPAC688.16		human TMEM254 ortholog, implicated in respiratory complex assembly	C6Y4A4	TMEM254
+SPAC22F3.04	mug62	implicated in acetyl-CoA biosynthesis and diacylglycerol metabolism	Q09773	DIP2A,DIP2B,DIP2C
+SPAC1F12.06c		inosine-containing RNA endoribonuclease, implicated in RNA quality control	Q10348	ENDOV
+SPAC25H1.04	mug105	K48-linkage specific deubiquitinase, implicated in DNA damage response	O13979	ZUP1
+SPBC354.15	fap1	L-pipecolate oxidase, implicated in leucine catabolism, leucine biosynthesis, or nitrogen assimilation	O43029	PIPOX
+SPAC139.04c	fap2	L-saccharopine oxidase, implicated in leucine catabolism, leucine biosynthesis, or nitrogen assimilation	Q9UTM9	PIPOX
+SPBP8B7.08c	ppm1	leucine carboxyl methyltransferase, involved in regulation of PPA2	O94257	LCMT1
+SPAC12G12.11c	miy1	Lys48-specific deubiquitinase Mindy family, Miy1	Q09874	MINDY1,MINDY2
+SPAC4H3.04c		MEMO1 family, human MEMO1 ortholog, ancient conserved protein, in some organisms this domain is present with ammecr1 which interacts with mediator complex and is implicated in transcription, implicated in signalling and localization to the plasma membrane	Q10212	MEMO1
+SPAC10F6.14c		mitochondrial ABC1 kinase-like protein, human ADCK5 ortholog, unknown role, possible chaperone for ubiquinone biosynthesis	O42653	ADCK5
+SPAC6C3.02c	mix17	mitochondrial CHCH domain protein Mix17	Q10307	CHCHD10,CHCHD2,CHCHD2P9
+SPCC338.04	mix23	mitochondrial import factor Mix23	O74982	MIX23
+SPAC26F1.14c	aif1	mitochondrial inner membrane anchored oxidoreductase Aif1	Q10499	AIFM3
+SPAC3A12.02	ceo2	mitochondrial inorganic diphosphatase Ceo2	P87118	PPA1
+SPAC4F10.22	cmc4	mitochondrial intermembrane space protein, unknown biological role Cmc4	G2TRJ8	CMC4
+SPBC18E5.10		mitochondrial iron-sulfur cluster protein, ortholog of human NDUFV1 Complex I FAD binding subunit, implicated in respiratory complex assembly	O94500	NDUFV1
+SPAC1039.10	mmf2	mitochondrial matrix deaminase-like, YjgF family protein Mmf2, reactive intermediate imine deaminase A homolog, NNf2, implicated in detoxification and branched amino acid biosynthesis, translation, mRNA stabilization and protein folding	Q9UR06	RIDA
+SPBC2G2.04c	mmf1	mitochondrial matrix protein, YjgF family protein Mmf1, reactive intermediate imine deaminase A homolog Mmf1, implicated in detoxification and branched amino acid biosynthesis, translation, mRNA stabilization and protein folding	O43003	RIDA
+SPAC4G9.14	sym1	mitochondrial Mpv17/PMP22 family protein Sym1, implicated in transmembrane transport or organelle fission	Q10244	PXMP2
+SPAC3G6.05	mpv17	mitochondrial Mpv17/PMP22 family protein, implicated in transmembrane transport or organelle fission	O14142	MPV17
+SPBC1703.11	opa3	mitochondrial outer membrane protein Opa3, implicated in lipid metabolism, respiration	Q9P7W0	OPA3
+SPCP31B10.02		mitochondrial oxidoreductase-like protein, human OXLD1 ortholog	Q9USH2	OXLD1
+SPBC19G7.18c	mrx17	mitochondrial protein Mrx17	Q7Z995	OCIAD1
+SPCC126.12		mitochondrial protein, DUF34 family, possible chaperone or insertase (PMID: 34572495)	O94404	NIF3L1
+SPCC1620.03	mug163	mitochondrial protein, human C6orf136 ortholog	O94410	C6orf136
+SPAC3H1.08c		mitochondrial protein, implicated in regulation of proline metabolism (S. cerevisiae), and calcium import (human)	Q10073	CCDC90B,MCUR1
+SPAC2C4.09		mitochondrial protein, implicated in regulation of proline metabolism (S. cerevisiae), and calcium import (human)	O14042	CCDC90B,MCUR1
+SPBC27B12.07		mitochondrial protein, implicated in regulation of proline metabolism (S. cerevisiae), and calcium import (human)	O42997	CCDC90B,MCUR1
+SPCC1919.12c	erm2	multi-spanning vacuolar membrane peptidase M28 family, implicated in protein maturation or catabolism	O94479	ERMP1
+SPBC21B10.06c	inp2	myosin binding vezatin family, impicated in actin cytoskeleton processes Inp2	Q9USW2	VEZT
+SPAC26A3.17c	rmt2	N-methyltransferase, implicated in ribosome biogenesis	Q10170	GAMT
+SPAC977.14c		NADP-dependent aldo/keto reductase, unknown biological role, implicated in cellular detoxification, regulation of potassium transport	Q9P7U2	KCNAB1,KCNAB2,KCNAB3
+SPAC750.01		NADP-dependent aldo/keto reductase, unknown biological role, implicated in cellular detoxification, regulation of potassium transport	G2TRN6	KCNAB1,KCNAB2,KCNAB3
+SPAPB24D3.08c		NADP-dependent oxidoreductase, implicated in cellular detoxification, possibly in response to lipid peroxidation	Q9C0Y6	PTGR1,PTGR2
+SPAC17H9.06c		nuclear protein implicated in signalling; DUF4196 and DUF4211, human CCDC82 ortholog	O13803	CCDC82
+SPBC1539.02		nuclear protein, human IK ortholog, implicated in meiotic chromosome segregation in fission yeast, splicing or spindle checkpoint in human	Q9Y7Z6	IK
+SPAC694.04c	myg1	nuclear/mitochondrial metal-dependent protein hydrolase, human MYG1 ortholog	Q9P7T6	MYG1
+SPAP11E10.01		oxidoreductase	Q9HDZ0	CRYM
+SPAC3A11.11c		oxidoreductase, implicated in vitamin metabolism, or cellular detoxification	O14125	AKR7A2,AKR7A3,AKR7L
+SPAC12B10.04	pby1	P-body associated protein Pby1, implicated in mRNA catabolism	Q10438	TTLL1,TTLL2,TTLL4,TTLL5,TTLL7,TTLL9
+SPBC32H8.03	bem46	palmitoyl-(protein) hydrolase	P54069	ABHD13
+SPAC8E11.04c	pah1	palmitoyl-(protein) hydrolase Pah1	O42881	LYPLA1,LYPLA2,LYPLAL1
+SPAC23H4.09	cdb4	peptidase superfamily, implicated in transcription , RNA processing, or RNA export	Q09184	PA2G4
+SPAC186.06		phenazine biosynthesis PhzF protein family	Q9P7P9	PBLD
+SPBPB21E7.07	aes1	phenazine biosynthesis PhzF protein family	Q8NIL3	PBLD
+SPCC622.11	lmb1	plasma membrane LMBR1-like multi-pass membrane protein, human LMBRD2 ortholog, implicated in signalling	O94599	LMBRD2
+SPCC16A11.01	sfk1	plasma membrane protein implicated in phospholipid organization, autophagy, and actin skeleton organization, Sfk1	Q9Y7U1	DRAM1,DRAM2,TMEM150A,TMEM150B,TMEM150C
+SPBC649.04	uvi15	plasma membrane protein, palmitoylated, Uvi15	P40388	CYSTM1
+SPAC9.02c		polyamine N-acetyltransferase, implicated in DNA repair, transcription and chromatin remodelling	Q9UT25	AANAT
+SPAC8F11.09c	efm7	probable eEF1A methyltransferase Efm7	Q9UT28	METTL21C
+SPAC1071.12c	stp1	protein tyrosine phosphatase Stp1, unknown biological role	P41893	ACP1
+SPBC337.07c	ecm14	pseudopeptidase Ecm14	O74818	CPA1,CPA2,CPA3,CPA4,CPA5
+SPAC5D6.07c	pxa1	PXA domain protein Pxa1, implicated in vesicle-mediated transport	O14200	SNX14
+SPBC1604.16c		RNA-binding protein, G-patch type, human GPANK1 ortholog	O94728	GPANK1
+SPBC28E12.02		RNA-binding protein, Human BICC1 ortholog, implicated in RNA metabolism	O74359	BICC1
+SPAC24B11.10c	cfh1	SEL1/TPR repeat protein Cfh1, implicated in cell integrity signalling	Q09897	SEL1L3
+SPAC1705.02		SERF family protein, DUF, human 4F5S homolog, implicated in mRNA splicing	Q9UTF0	SERF1A
+SPAC22A12.06c	fsh2	serine hydrolase-like, human TSTD2 and OVCA2 ortholog, unknown biological role, implicated in co-factor metabolism	O13897	OVCA2,TSTD2
+SPBC1685.05	htr11	serine protease, implicated in protein maturation, or protein catabolic process	O74325	HTRA1,HTRA2,HTRA3,HTRA4
+SPCC736.13		short chain dehydrogenase	O74959	RDH11,RDH12,RDH13
+SPBC16H5.14c		short chain dehydrogenase DHRS3 family, implicated in lipid (isoprenoid) metabolism	Q1MTR7	DHRS3
+SPBC26H8.13c		Siva family protein	Q9P7Z8	SIVA1
+SPBC3B8.08		Sjogren's syndrome/scleroderma autoantigen 1 family, implicated in mitotic cell cycle process	O59716	ZNRD2
+SPBC14C8.13	srr1	SRR1 family protein, DNA-repair associated protein, Srr1, conflicting annotations across species	O60093	SRRD
+SPAC688.13	scn3	TatD DNase family Scn1	P41890	TATDN1
+SPBC17A3.08		TatD homolog, implicated in DNA metabolism	Q9UUF1	TATDN1
+SPBC21C3.12c		thioredoxin family protein-disulfide reductase	Q9P7L1	TXNDC17
+SPAC1B3.08		TREX2 complex subunit-like, poorly characterized, implicated in transcription or RNA surveillance	O13873	PCID2
+SPAP8A3.12c	tpp2	tripeptidyl-peptidase II Tpp2, implicated in protein maturation, or protein catabolic process	Q9UT05	TPP2
+SPBC577.03c	nat9	tubulin N-terminal-methionine acetyltransferase Nat9	Q9USR6	NAT9
+SPCC16A11.12c	ubp1	ubiquitin C-terminal hydrolase Ubp1	Q9USM5	USP11,USP15,USP4
+SPAC23G3.08c	ubp7	ubiquitin C-terminal hydrolase Ubp7	Q9P7S5	USP45
+SPAPB2B4.07		ubiquitin family protein, human UBTD1 homolog	Q9HDW4	UBTD1,UBTD2
+SPCC4G3.12c		ubiquitin-protein ligase E3	P87237	ARK2C
+SPCC126.07c	asr1	ubiquitin-protein ligase E3 Asr1	O94400	PHRF1
+SPBC14F5.10c		ubiquitin-protein ligase E3, unknown biological role, implicated in protein catabolic process	O60106	LONRF1,LONRF2,LONRF3
+SPBP4H10.07		ubiquitin-protein ligase E3, unknown specificity, implicated in vesicle fusion, possibly multiple pathways	Q9P7E1	ARK2C
+SPBC25H2.14	mug16	UNC-50 family protein, implicated in vesicle-mediated transport	P87155	UNC50
+SPBC17D11.08	dca7	WD repeat protein, DDB1 and CUL4-associated factor Dca7, implicated in gene expression	O74763	DCAF7
+SPAC3H5.08c	wdr44	WD repeat protein, human WDR44 family, implicated in retrograde transport to Golgi	Q6LA54	WDR44
+SPBC16H5.13	wdr7	WD repeat protein, human WDR7 ortholog, implicated vacuolar acidification, autophagy, or vacuole localization	O42948	WDR7
+SPAPJ691.02	moh1	yippee-like protein, Moh1	Q9URW3	YPEL1,YPEL2,YPEL3,YPEL4
+SPAC683.02c		zf-CCHC type zinc finger protein, human ZCCHC9 ortholog, implicated in mRNA splicing	Q9HFF2	ZCCHC9
+SPAC19B12.07c		zinc finger C2H2-type, human ZNF277 ortholog, implicated in transcriptional regulation	Q9P374	ZNF277

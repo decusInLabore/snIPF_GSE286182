@@ -1,0 +1,86 @@
+# Parameter template for the Bähler gene-scan hypothesis module (bracket bahler-main-gene-scan-hypothesis-report).
+# Copy to <repo>/design/<ID>.bahler_hypothesis_scan.yaml and fill in. Paths relative to the project folder; {mode} = geosketch | full.
+# Paths are relative to the project folder unless absolute. {mode} = geosketch | full.
+
+dataset:
+  id: <dataset accession>               # dataset key in the gene dossiers
+  label: "<short dataset label>"
+  organism: human
+  tissue: <tissue>
+  disease: <disease>
+  donors_note: "<donors per condition, sex balance>"
+
+objects:
+  geosketch: data/anndata/<ID>_geosketch.h5ad
+  full: data/anndata/<ID>_full.h5ad
+  default: geosketch
+
+columns:
+  celltype: clusterName
+  donor: meta_Subject
+  sample: sampleName
+  condition: sample_group
+  condition_levels: [IPF, Control]      # [disease / treated, reference]
+  sex: meta_Sex
+  fine_label: cta_celltypist_HLCA       # fine annotation used for the composition check
+  phase: Phase
+  disease_axis: disease_axis
+
+layers:
+  counts: counts                        # raw counts (all core statistics)
+  lognorm: lognorm
+  ambient_corrected: decontX_counts     # ambient-RNA check (tier-1); null if absent
+
+genome_wide_results:                    # read, never refitted (core chapter 04)
+  dge: <path to genome-wide pseudobulk DGE, long format: gene, logFC, padj, contrast>
+  dge_raw_counts: null                  # optional: the same DGE on raw counts (ambient check)
+  trend: null                          # optional: trend / gradient results (long format)
+
+transitional_pairs:                     # [disease state, parent type] pairs; [] if none
+  - [<state>, <parent>]
+
+gene_sets:                              # guilt-by-association themes (GMT, gene symbols)
+  - workdir/analysis/genesets/Hallmark_Signatures.gmt
+  - workdir/analysis/genesets/Pathways.gmt
+  - workdir/analysis/genesets/GO_BP.gmt
+
+output:
+  workdir: workdir/10_bahler_hypothesis_scan/{mode}
+  shared: workdir/10_bahler_hypothesis_scan/shared       # caches (HGNC, PomBase, Europe PMC) for both modes
+  dossiers: workdir/bahler_gene_dossiers                 # living gene dossiers, carried across datasets / projects
+
+hypotheses:
+  top_n_genes: 15                       # genes that get a full board entry (ranked by the core ranking)
+  seed: 632
+
+literature:
+  europepmc_contexts: [lung, fibrosis, quiescence, senescence]
+  max_records_per_query: 25
+
+tier2_reference:                        # OPTIONAL: independent cohorts in a local h5ad for the chapter-09b re-tests; delete the block to skip
+  label: REF                            # short name used in evidence pointers
+  description: "which studies the object holds (check them in the object, not from memory)"
+  object: /abs/path/to/reference.h5ad   # READ ONLY: opened with h5py in read mode, md5 checked before and after
+  md5: null                             # expected md5 (from the owner's manifest); null = record it, do not compare
+  columns:
+    cohort: dataset                     # study / cohort column
+    donor: donor
+    condition: condition
+    celltype: cell_type                 # label used for the mapping below (ideally HLCA-level)
+    phase: Phase                        # cell-cycle phase (S / G2M / G1)
+    finer_label: null                   # finer partition of the reference (e.g. Leiden clusters) for the composition re-test
+  condition_levels: [Disease, Control]
+  layers:
+    counts: counts
+    lognorm: lognorm
+    ambient_corrected: null             # e.g. decontX_counts; null if absent
+  celltype_map:                         # this dataset's cell type -> reference label; confidence exact | close | coarser | approximate (analyst approves)
+    CellTypeA: {label: Reference label A, confidence: exact}
+
+mode_overrides:                         # OPTIONAL: per-mode replacement of top-level keys (one level deep)
+  full:
+    obs_inputs: workdir/<module>/full/inputs/obs_inputs.tsv.gz      # written by chapter 00b when the full object lacks sketch annotations
+    genome_wide_results:
+      dge: workdir/<module>/full/inputs/dge_decontx/dge_results_long.csv
+      dge_raw_counts: workdir/<module>/full/inputs/dge_rawcounts/dge_results_long.csv
+      trend: workdir/<module>/full/inputs/trend/trend_results_long.csv

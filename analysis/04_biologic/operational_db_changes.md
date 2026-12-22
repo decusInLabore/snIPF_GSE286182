@@ -128,3 +128,24 @@ Undo:
    ```
    (equivalently: remove the `"Discovery_Report":{...},` entry from the `website_tabs` object).
 2. Web: delete `html/Discovery_Report.html`, the pages listed in `html/08_discovery/deploy_manifest.csv` and the folder `html/08_discovery/`, or restore `html_bak_20261221_1851`.
+
+
+## 2026-12-22T10:33:36 - website tab `Bahler_Hypothesis_Scan` (book `10_bahler_hypothesis_scan`, geosketch pilot)
+
+Notebook `04_biologic/07_biologic_deploy_bahler_hypothesis.ipynb` (analyst approval 2026-12-22: publish the Bähler hypothesis scan).
+
+| item | value |
+|---|---|
+| web folder | `/nemo/stp/babs/www/boeings/bioLOGIC_external/data/GSE286182/html`: main page `Bahler_Hypothesis_Scan.html` (source `Bahler_Hypothesis_Scan.html`), 15 pages, 229 linked files in `html/10_bahler_hypothesis_scan/`; 0 html in sub-folders, 0 broken links; folders 2775 |
+| web backup | `/nemo/stp/babs/www/boeings/bioLOGIC_external/data/GSE286182/html_bak_20261222_1032` (copy of `html/` before this deploy) |
+| `settings` | id 406 (experiment 412, code `GSE286182`): entry `Bahler_Hypothesis_Scan` merged into `website_tabs`; `updated_at` 2026-12-22 10:33:35; all other keys and the existing tab entry byte-identical (string-level insertion, read back) |
+| settings backup | `workdir/analysis/biologic/backup_20261222_1032/settings_406_before_Bahler_Hypothesis_Scan_tab.json` (full row before the write) |
+| not changed | the other website tabs (`DGE_Analysis` keeps the raw-count book 03, `Bahler_Gene_Scan` keeps book 07), experiments 412, reports 521, permissions 7574, all other tables |
+
+Undo:
+1. Settings (restore the backed-up JSON; run in R / MySQL as the admin account):
+   ```sql
+   UPDATE settings SET experiment_settings = '<experiment_settings from settings_406_before_Bahler_Hypothesis_Scan_tab.json>' WHERE id = 406 AND experiment_code = 'GSE286182';
+   ```
+   (equivalently: remove the `"Bahler_Hypothesis_Scan":{...},` entry from the `website_tabs` object).
+2. Web: delete `html/Bahler_Hypothesis_Scan.html`, the pages listed in `html/10_bahler_hypothesis_scan/deploy_manifest.csv` and the folder `html/10_bahler_hypothesis_scan/`, or restore `html_bak_20261222_1032`.

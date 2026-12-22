@@ -1,0 +1,102 @@
+# Bähler gene scan with hypothesis generation, project 632 (GSE286182). Read by every chapter of book
+# analysis/10_bahler_hypothesis_scan and by the bahler-* skill modules (bracket: bahler-main-gene-scan-hypothesis-report).
+# Paths are relative to the project folder unless absolute. {mode} = geosketch | full.
+
+dataset:
+  id: GSE286182                         # dataset key in the gene dossiers (one evidence block per dataset)
+  label: "IPF and control lung cores, snRNA-seq (GSE286182)"
+  organism: human
+  tissue: lung
+  disease: idiopathic pulmonary fibrosis
+  donors_note: "19 subjects (10 control, 9 IPF), 54 cores; 1 female subject"
+
+objects:
+  geosketch: data/anndata/SNIPF632_geosketch.h5ad
+  full: data/anndata/SNIPF632_full.h5ad
+  default: geosketch
+
+columns:
+  celltype: clusterName
+  donor: meta_Subject
+  sample: sampleName
+  condition: sample_group
+  condition_levels: [IPF, Control]      # [disease / treated, reference]
+  sex: meta_Sex
+  fine_label: cta_celltypist_HLCA       # fine annotation used for the composition check
+  phase: Phase
+  disease_axis: disease_axis
+
+layers:
+  counts: counts                        # raw counts (all core statistics)
+  lognorm: lognorm
+  ambient_corrected: decontX_counts     # ambient-RNA check (tier-1); null if absent
+
+genome_wide_results:                    # read, never refitted (core chapter 04)
+  dge: workdir/03_dge_analysis/{mode}/dge_results_long.csv                       # current book 03 (decontX counts, 2026-12-21)
+  dge_raw_counts: workdir/backups/20261221_03_dge_rawcounts/workdir_{mode}/dge_results_long.csv   # raw-count DGE (book 07 basis)
+  trend: workdir/analysis/trend/{mode}/trend_results_long.csv
+
+transitional_pairs:                     # disease state vs parent type (core chapter 03; composition check)
+  - [AberrantBasaloid, ATII]
+  - [AberrantBasaloid, Basal]
+  - [AlvIntermediate, ATII]
+  - [Fibroblast_Fibrotic, Fibroblast_Alveolar]
+  - [MacProfibrotic, MacAlveolar]
+  - [VE_Venule-pb, VE_Venule]
+
+gene_sets:                              # guilt-by-association themes (GMT, gene symbols)
+  - workdir/analysis/genesets/Hallmark_Signatures.gmt
+  - workdir/analysis/genesets/Pathways.gmt
+  - workdir/analysis/genesets/GO_BP.gmt
+
+output:
+  workdir: workdir/10_bahler_hypothesis_scan/{mode}
+  shared: workdir/10_bahler_hypothesis_scan/shared       # caches (HGNC, PomBase, Europe PMC) for both modes
+  dossiers: workdir/bahler_gene_dossiers                 # living gene dossiers, carried across datasets / projects
+
+hypotheses:
+  top_n_genes: 15                       # genes that get a full board entry (ranked by the core ranking)
+  seed: 632
+
+literature:
+  europepmc_contexts: [lung, fibrosis, quiescence, senescence]
+  max_records_per_query: 25
+
+tier2_reference:                        # independent whole-cell cohorts for the tier-2 re-tests (bahler-discriminating-tests/scripts/tier2_checks.py)
+  label: IPF578                         # short name used in evidence pointers and the dossiers
+  description: "project 578 integrated whole-cell scRNA-seq object: GSE136831 (Adams 2020), GSE135893 (Habermann 2020), GSE128033 (Morse 2019)"
+  object: /nemo/stp/babs/working/boeings/projects/yunemvam/brintha.selvarajah/578_scRNAseq_IPF_integration_GSE136831_GSE136831_GSE128033/data/anndata/IPF578_full.h5ad
+  md5: 01ca044551fb26b9cd32b4dd6aa50ee4 # last entry of the 578 manifest (2026-11-28); READ ONLY, checked before and after (analyst decision 2026-12-22: read in place, no copy)
+  columns:
+    cohort: meta_Dataset
+    donor: meta_Patient
+    condition: sample_group
+    celltype: cta_celltypist_HLCA
+    phase: Phase
+    finer_label: cta_leiden_r1_0        # finer partition for the composition re-test (Leiden clusters of the integrated reference, resolution 1.0)
+  condition_levels: [IPF, Control]
+  layers:
+    counts: counts
+    lognorm: lognorm
+    ambient_corrected: decontX_counts
+  celltype_map:                         # this dataset's cell type -> reference label; confidence exact | close | coarser | approximate (analyst approved 2026-12-22)
+    ATI: {label: AT1, confidence: exact}
+    ATII: {label: AT2, confidence: exact}
+    VE_CapGen: {label: EC general capillary, confidence: exact}
+    VE_Arterial: {label: EC arterial, confidence: exact}
+    Fibroblast_Alveolar: {label: Alveolar fibroblasts, confidence: exact}
+    Fibroblast_Adventitial: {label: Adventitial fibroblasts, confidence: exact}
+    ncMonocyte: {label: Non-classical monocytes, confidence: exact}
+    Mast: {label: Mast cells, confidence: exact}
+    MacAlveolar: {label: Alveolar macrophages, confidence: exact}
+    Basal: {label: Basal resting, confidence: close}
+    Bmemory: {label: B cells, confidence: coarser}
+    MacProfibrotic: {label: Monocyte-derived Mph, confidence: approximate}
+
+mode_overrides:                         # full-object run (analyst decision 2026-12-22: Bähler-only; books 01-03, the full object and the sketch are not changed)
+  full:                                 # inputs computed from the full object by chapter 00b (written only under the module workdir)
+    obs_inputs: workdir/10_bahler_hypothesis_scan/full/inputs/obs_inputs.tsv.gz
+    genome_wide_results:
+      dge: workdir/10_bahler_hypothesis_scan/full/inputs/dge_decontx/dge_results_long.csv
+      dge_raw_counts: workdir/10_bahler_hypothesis_scan/full/inputs/dge_rawcounts/dge_results_long.csv
+      trend: workdir/10_bahler_hypothesis_scan/full/inputs/trend/trend_results_long.csv
