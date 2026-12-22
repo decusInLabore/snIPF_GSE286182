@@ -19,6 +19,8 @@ import pandas as pd
 from scipy import stats
 
 ALPHA = 0.05
+JOINT_MIN = 0.1     # joint state model: minimum |mean within-donor coefficient| (log expression per SD of the score) for pass / fail;
+                    # below it a significant coefficient is called inconclusive (negligible). Params key `joint_min_coef`.
 
 
 def _state(states: pd.DataFrame, gene: str, ct: str, axis_rx: str):
@@ -281,8 +283,9 @@ def joint_state_test(Bmat, gene_pos, ctrl_pos, min_donors=4):
 
 def check_joint_state(ctx, gene, ct, which="g0"):
     """quiescence vs senescence: the gene's association with one programme holding the other fixed, within donor.
-    pass = positive mean coefficient with Wilcoxon p < alpha AND empirical p < alpha against matched controls;
-    fail = negative with both; else inconclusive."""
+    pass = positive mean coefficient >= JOINT_MIN with Wilcoxon p < alpha AND empirical p < alpha against matched
+    controls; fail = negative with |coefficient| >= JOINT_MIN and both p < alpha; a significant coefficient below
+    JOINT_MIN is inconclusive (statistically detectable but negligible); else inconclusive."""
     J = ctx.get("joint")
     if J is None:
         return "not_testable", "no state scores / expression for the joint model", ""
@@ -301,10 +304,11 @@ def check_joint_state(ctx, gene, ct, which="g0"):
     if np.isnan(o):
         return "inconclusive", f"too few donors with >= 20 nuclei in {ct}", ""
     out = "inconclusive"
-    if p < ALPHA and pe < ALPHA:
+    if p < ALPHA and pe < ALPHA and abs(o) >= JOINT_MIN:
         out = "pass" if o > 0 else "fail"
+    small = " - below the minimum effect size" if p < ALPHA and pe < ALPHA and abs(o) < JOINT_MIN else ""
     lab = "G0-arrest, SenMayo held fixed" if which == "g0" else "SenMayo, G0-arrest held fixed"
-    return out, f"{lab}: mean within-donor coefficient {o:+.3f} (Wilcoxon p {p:.3g}, empirical p {pe:.3g}, {n} donors)", \
+    return out, f"{lab}: mean within-donor coefficient {o:+.3f} (minimum {JOINT_MIN}; Wilcoxon p {p:.3g}, empirical p {pe:.3g}, {n} donors){small}", \
         f"joint state model#celltype={ct};gene={gene}"
 
 

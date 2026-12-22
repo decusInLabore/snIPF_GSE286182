@@ -84,3 +84,5 @@ mode_overrides:                         # OPTIONAL: per-mode replacement of top-
       dge: workdir/<module>/full/inputs/dge_decontx/dge_results_long.csv
       dge_raw_counts: workdir/<module>/full/inputs/dge_rawcounts/dge_results_long.csv
       trend: workdir/<module>/full/inputs/trend/trend_results_long.csv
+
+joint_min_coef: 0.1                     # joint G0 + SenMayo model: minimum |mean within-donor coefficient| (log expression per SD of the score) for pass / fail

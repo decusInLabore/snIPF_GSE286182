@@ -352,8 +352,12 @@ def run_check(R: Reference, name, gene, ct_ref, ctrl, d632, effect632, cfg, enri
                             for c in sorted(set(coh))])
         res = dict(stat=o, p=p_, p_emp=pe, n_donors=n)
         out = _directional(res, per, True, need_emp=True)
+        small = out in ("pass", "fail") and abs(o) < t1.JOINT_MIN
+        if small:
+            out = "inconclusive"     # detectable but below the minimum effect size (t1.JOINT_MIN)
         lab = "G0-arrest, SenMayo held fixed" if name == "rep_g0_adjusted" else "SenMayo, G0-arrest held fixed"
-        return out, _fmt(res, per, lab + " (mean within-donor coefficient)").replace(" log2 (", " (", 1), ev, per.assign(check=name)
+        lab += f" (mean within-donor coefficient, minimum {t1.JOINT_MIN}" + ("; below the minimum effect size)" if small else ")")
+        return out, _fmt(res, per, lab).replace(" log2 (", " (", 1), ev, per.assign(check=name)
     if name in ("rep_condition_same_dir", "rep_effect_present", "rep_condition_proxy"):
         if d632 == 0 or not effect632:
             return "not_testable", "no significant IPF-vs-Control effect in this dataset to replicate", "", None

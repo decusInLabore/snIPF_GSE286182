@@ -16,7 +16,7 @@
 # - *weakened*: contradicted and never supported;
 # - *alive*: everything else.
 #
-# Checks come in three classes. **State** checks test a biological prediction in this dataset (G0-arrest, cycling, SenMayo and disease-axis contrasts; transitional cells; no condition effect in the home cell type; and a **joint model** that separates quiescence from senescence: within each donor, expression is regressed on both the G0-arrest and the SenMayo score, so each coefficient measures one programme with the other held fixed). **Artefact** checks test the technical rivals (ambient RNA, composition, one donor). **Prior** checks read evidence from outside this dataset (yeast deletion phenotypes, co-expression annotation). Only a state check can decide a biological explanation (quiescence, senescence, disease state, identity, gene function), and only an artefact check can decide a technical rival. The reason: almost every real hit passes the artefact checks, and about half of the list has a yeast G0 phenotype. Such support is recorded on the board but leaves the explanation *alive*.
+# Checks come in three classes. **State** checks test a biological prediction in this dataset (G0-arrest, cycling, SenMayo and disease-axis contrasts; transitional cells; no condition effect in the home cell type; and a **joint model** that separates quiescence from senescence: within each donor, expression is regressed on both the G0-arrest and the SenMayo score, so each coefficient measures one programme with the other held fixed; it must also reach a minimum size, 0.1 log expression per SD of the score, because with many nuclei negligible coefficients become significant). **Artefact** checks test the technical rivals (ambient RNA, composition, one donor). **Prior** checks read evidence from outside this dataset (yeast deletion phenotypes, co-expression annotation). Only a state check can decide a biological explanation (quiescence, senescence, disease state, identity, gene function), and only an artefact check can decide a technical rival. The reason: almost every real hit passes the artefact checks, and about half of the list has a yeast G0 phenotype. Such support is recorded on the board but leaves the explanation *alive*.
 #
 # **Effect-present rule.** A check that asks whether an effect *persists* (after decontX, within the dominant fine label, when one donor is left out) first requires the effect to be there; otherwise it is *inconclusive: no effect to test*. The identity check (no condition effect in the home cell type) passes only if the donors could have shown a 2-fold difference and did not; a missing significant row alone is not evidence.
 #
@@ -43,6 +43,7 @@ _added = bp.add_obs_inputs(adata, bp.load(ROOT / "scripts/snIPF_GSE286182/design
 if _added: print("columns joined from the module's full-object inputs (chapter 00b):", _added)
 MODE = "geosketch" if use_gs else "full"
 P = bp.load(ROOT / "scripts/snIPF_GSE286182/design/SNIPF632.bahler_hypothesis_scan.yaml", ROOT, MODE)
+t1.JOINT_MIN = float(P.get("joint_min_coef", t1.JOINT_MIN))   # minimum effect size of the joint state model
 OUT, C, L = P["output"]["workdir"], P["columns"], P["layers"]
 B = bd.load(OUT / "board_initial.yaml"); CH = bd.checks_table(B)
 rd = lambda f: pd.read_csv(OUT / f, sep="\t")
