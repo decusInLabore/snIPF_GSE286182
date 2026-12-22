@@ -13,7 +13,7 @@
 #
 # Every consequence cites a paper and a **verbatim quote**. The quote is checked by plain string match against the cached Europe PMC title and abstract. A consequence whose quote is not found is rejected and listed in the ledger (chapter 11). There is deliberately **no score**.
 #
-# **2. Experiments that discriminate.** Explanations that the existing data left *alive* get tier-2 proposals: public datasets whose design separates the rivals (whole-cell scRNA-seq against ambient RNA, finer labels against composition, more donors against single-donor effects, independent cohorts for everything else). Each comes with what each rival predicts there. **These are proposals; the analyst decides which, if any, are worth pursuing.**
+# **2. Experiments that discriminate.** Three public cohorts were already re-tested in chapter 09b (GSE136831, GSE135893, GSE128033, from project 578's object). Explanations that are *still* alive after those re-tests get tier-2 proposals from the remaining catalogue: public datasets whose design separates the rivals (whole-cell scRNA-seq against ambient RNA, finer labels against composition, more donors against single-donor effects, independent cohorts for everything else). Each comes with what each rival predicts there. **These are proposals; the analyst decides which, if any, are worth pursuing.**
 #
 # Libraries: `bahler-transformative-potential/scripts/literature.py`, `bahler-discriminating-tests/scripts/test_design.py`.
 
@@ -68,10 +68,13 @@ else:
 
 # %%
 cat = td.load_catalogue(SK / "bahler-discriminating-tests" / "data" / "public_datasets.yaml")
-T2 = td.propose(bt, cat, exclude_accession=P["dataset"]["id"])
+pcf = OUT / "tier2_per_cohort.tsv"
+TESTED = sorted(pd.read_csv(pcf, sep="\t").cohort.unique()) if pcf.exists() and pcf.stat().st_size > 1 else []
+print("already re-tested in chapter 09b:", TESTED)
+T2 = td.propose(bt, cat, exclude_accession=P["dataset"]["id"], tested=TESTED)
 T2.to_csv(OUT / "tier2_proposals.tsv", sep="\t", index=False)
 print(f"{bt.status.eq('alive').sum()} explanations still alive -> {len(T2)} dataset proposals over {T2.dataset.nunique() if len(T2) else 0} datasets")
 if len(T2):
     agg = T2.groupby(["dataset", "dataset_label", "property_used"]).agg(n_explanations=("explanation", "nunique"), genes=("gene", lambda s: ", ".join(sorted(set(s))))).reset_index()
-    table_show(agg.sort_values("n_explanations", ascending=False), "tier2_datasets", "Public datasets that could separate open explanations, with the dataset property used and the genes concerned (proposals for the analyst; accessions to be confirmed before any download).")
+    table_show(agg.sort_values("n_explanations", ascending=False), "tier2_datasets", "Public datasets not yet used that could separate the explanations still open after chapter 09b, with the dataset property used and the genes concerned (proposals for the analyst; accessions to be confirmed before any download).")
     table_show(T2[["gene", "explanation", "kind", "dataset", "property_used", "what_rivals_predict"]], "tier2_proposals", "Every tier-2 proposal with what each rival predicts in that dataset.")

@@ -68,6 +68,7 @@ R = t1.run_checks(CH, ctx)
 R.to_csv(OUT / "tier1_check_results.tsv", sep="\t", index=False)
 B = bd.apply_checks(B, R, run_label=f"tier-1 {MODE}")
 bd.save(B, OUT / "board.yaml"); bt = bd.to_table(B); bt.to_csv(OUT / "board.tsv", sep="\t", index=False)
+bd.save(B, OUT / "board_tier1.yaml")   # starting point of chapter 09b (re-tests in independent cohorts)
 print("check outcomes:", R.outcome.value_counts().to_dict())
 table_show(R.merge(CH[["check_id", "explanation", "kind", "predicts"]], how="left")[["gene", "explanation", "kind", "check", "context", "predicts", "outcome", "value"]],
            "tier1_checks", f"All tier-1 checks with their outcome and the numbers behind it (one pre-specified test each; nominal alpha 0.05; {NOTE}).", init=True)

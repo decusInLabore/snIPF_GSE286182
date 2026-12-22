@@ -45,14 +45,15 @@ def load_catalogue(path: Path) -> list[dict]:
     return yaml.safe_load(Path(path).read_text())["datasets"]
 
 
-def propose(board_table: pd.DataFrame, catalogue: list[dict], exclude_accession: str = "") -> pd.DataFrame:
-    """One row per (open explanation, matching dataset). Open = status 'alive' (not settled by tier-1 checks)."""
+def propose(board_table: pd.DataFrame, catalogue: list[dict], exclude_accession: str = "", tested=()) -> pd.DataFrame:
+    """One row per (open explanation, matching dataset). Open = status 'alive' (not settled by the checks run so far).
+    `tested`: accessions already re-tested locally (tier2_checks.py on a reference object); they are not proposed again."""
     rows = []
     open_ = board_table[board_table.status == "alive"]
     for r in open_.itertuples():
         prop = PROPERTY_FOR_KIND.get(r.kind)
         for d in catalogue:
-            if d["accession"] == exclude_accession or prop not in d.get("properties", []):
+            if d["accession"] == exclude_accession or d["accession"] in set(tested) or prop not in d.get("properties", []):
                 continue
             rows.append(dict(gene=r.gene, explanation=r.explanation, kind=r.kind, tier="tier 2 (public data)",
                              dataset=d["accession"], dataset_label=d["label"], assay=d["assay"], property_used=prop,

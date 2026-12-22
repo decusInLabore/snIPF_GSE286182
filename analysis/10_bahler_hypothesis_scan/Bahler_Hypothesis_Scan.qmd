@@ -25,8 +25,9 @@ Book 07 found *where* and *when* the orphan genes change. This book keeps that s
 | notice phenomena outside the original question | six sweeps for unexpected patterns, plus fission-yeast deletion phenotypes as evidence from another field | 07 |
 | keep competing explanations alive as evidence shifts | a hypothesis board with rival explanations per gene (quiescence, senescence, disease state, composition, ambient RNA, identity, single donor, gene-specific function) | 08 |
 | identify what existing observations cannot establish | every explanation names a prediction; those testable in existing data are run, and the board is revised by rule, never by deletion | 09 |
+| test against independent evidence | the open explanations are re-tested in three independent whole-cell IPF cohorts (GSE136831, GSE135893, GSE128033; project 578's object, read only) | 09b |
 | transformative potential, not novelty | "what would change if this were true", with verbatim-verified citations and no score | 10 |
-| propose experiments that distinguish explanations; scientists decide | public-data tests that separate the remaining rivals, listed as proposals for the analyst | 10 |
+| propose experiments that distinguish explanations; scientists decide | public-data tests for the rivals still open after the re-tests, listed as proposals for the analyst | 10 |
 | make abandoned hypotheses and negative results reusable | a ledger of set-aside paths and null results with their minimum detectable effect | 11 |
 | a revisable model of knowledge | per-gene dossiers that carry the evidence and its revisions to the next dataset | 12 |
 

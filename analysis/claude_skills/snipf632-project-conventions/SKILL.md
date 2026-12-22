@@ -111,6 +111,9 @@ there, commit, republish). It is identical in content to `sc-rnaseq-base-skill` 
   Skills live in `analysis/claude_skills/`; the trained CellTypist model, its label/colour table and validation live in
   `analysis/models/`; reference gene lists and colour sheets live in `design/`. The 578 path is kept only as a
   provenance note in `00_celltypist_model_IPF578`. Check with `grep -rn 578_scRNAseq` before every commit.
+  **Exception (analyst decision 2026-12-22):** the Bähler module's tier-2 re-tests (book 10, chapter 09b) read
+  `578_.../data/anndata/IPF578_full.h5ad` in place, READ ONLY, never copied or modified; md5 checked before and after
+  (path in `design/SNIPF632.bahler_hypothesis_scan.yaml`, block `tier2_reference`). This is the only allowed 578 lookup.
 
 
 ### BioLOGIC website and shiny viewer for GSE286182 (added 2026-11-23)

@@ -61,3 +61,33 @@ hypotheses:
 literature:
   europepmc_contexts: [lung, fibrosis, quiescence, senescence]
   max_records_per_query: 25
+
+tier2_reference:                        # independent whole-cell cohorts for the tier-2 re-tests (bahler-discriminating-tests/scripts/tier2_checks.py)
+  label: IPF578                         # short name used in evidence pointers and the dossiers
+  description: "project 578 integrated whole-cell scRNA-seq object: GSE136831 (Adams 2020), GSE135893 (Habermann 2020), GSE128033 (Morse 2019)"
+  object: /nemo/stp/babs/working/boeings/projects/yunemvam/brintha.selvarajah/578_scRNAseq_IPF_integration_GSE136831_GSE136831_GSE128033/data/anndata/IPF578_full.h5ad
+  md5: 01ca044551fb26b9cd32b4dd6aa50ee4 # last entry of the 578 manifest (2026-11-28); READ ONLY, checked before and after (analyst decision 2026-12-22: read in place, no copy)
+  columns:
+    cohort: meta_Dataset
+    donor: meta_Patient
+    condition: sample_group
+    celltype: cta_celltypist_HLCA
+    phase: Phase
+  condition_levels: [IPF, Control]
+  layers:
+    counts: counts
+    lognorm: lognorm
+    ambient_corrected: decontX_counts
+  celltype_map:                         # this dataset's cell type -> reference label; confidence exact | close | coarser | approximate (analyst approved 2026-12-22)
+    ATI: {label: AT1, confidence: exact}
+    ATII: {label: AT2, confidence: exact}
+    VE_CapGen: {label: EC general capillary, confidence: exact}
+    VE_Arterial: {label: EC arterial, confidence: exact}
+    Fibroblast_Alveolar: {label: Alveolar fibroblasts, confidence: exact}
+    Fibroblast_Adventitial: {label: Adventitial fibroblasts, confidence: exact}
+    ncMonocyte: {label: Non-classical monocytes, confidence: exact}
+    Mast: {label: Mast cells, confidence: exact}
+    MacAlveolar: {label: Alveolar macrophages, confidence: exact}
+    Basal: {label: Basal resting, confidence: close}
+    Bmemory: {label: B cells, confidence: coarser}
+    MacProfibrotic: {label: Monocyte-derived Mph, confidence: approximate}

@@ -48,7 +48,7 @@ You are **bahler-main-gene-scan-hypothesis-report**, the bracket of the Bähler 
 | `bahler-cross-species-evidence` | 07 | PomBase deletion phenotypes (incl. Bähler phenomics screen) and GO, grouped into themes |
 | `bahler-observation-harvest` | 07 | six sweeps for patterns outside the original question; analyst verdicts kept across runs |
 | `bahler-function-hypotheses` | 08 | calibrated co-expression themes; the hypothesis board (rival explanations, checks, status rule) |
-| `bahler-discriminating-tests` | 09-10 | tier-1 checks in existing data; tier-2 public-data proposals |
+| `bahler-discriminating-tests` | 09, 09b, 10 | tier-1 checks in existing data; tier-2 re-tests in independent cohorts (local reference h5ad, read only); remaining public-data proposals |
 | `bahler-transformative-potential` | 10 | Europe PMC cache; verbatim quote verification of drafted consequences |
 | `bahler-gene-dossier-and-ledger` | 11-12 | ledger (nulls with MDE, set-aside paths), evidence-tier audit, living gene dossiers |
 | `bahler-main-gene-scan-hypothesis-report` | all | this bracket: order, params loader, book templates, drafting prompts |
@@ -79,6 +79,8 @@ A notebook builder that prepends environment cells is project-specific too: if i
 
 **Stage 5 - drafting 2 (optional, model):** transformative-potential consequences from the cached abstracts only (`templates/prompts/transformative_statements.md`) -> `transformative_statements.yaml`. Verified in chapter 10 by plain string match; unverified quotes are rejected.
 
+**Stage 5b - re-tests (Slurm, optional):** if the params name a `tier2_reference`, chapter 09b re-tests the open and favoured explanations there (project 632: 280k-cell reference, 3 layers, peak 21 GB, 4 min; request 64 GB; the reference is read only and md5-checked). Run it after 09 and before 10.
+
 **Stage 6 - run C (Slurm):** chapters 10, 11, 12. **Stage 7 - review (optional, model):** an independent red-team review of `board.tsv` and `tier1_check_results.tsv` (`templates/prompts/board_review.md`) -> `board_review.md`; re-run chapter 11. **Stage 8 - render** (`render_book.sh`, process map last), house report check. On the very first render of a new book the check reports duplicate figure / table numbers: chapters number from a registry of the chapters before them, and the process-map page (first in the book, rendered last) is registered only by that first render. Re-run the chapters once, then render again. If the project writes a mode banner (`_mode_banner.html`, included on every page), add the new book to the banner tool.
 
 **Stage 9 - analyst decisions:** verdicts on observations (`observations.tsv`), which proposed tests are worth pursuing, full-object run.
@@ -103,7 +105,7 @@ Statistics, checks, verification and the status rule are deterministic code. A l
 - When copying a book or its notebook sources, copy the hidden files too (`cp -a src/. dst/`). In a project whose notebook builder reads a `.no_renv` marker, a missing marker adds a `renv::restore()` cell to every chapter; under rpy2 that cell can run for hours without output (seen 2026-12-21, project 632).
 - You will want to cite a paper from memory. Do not: only quotes found verbatim in the cached abstract are kept.
 - Checks are one pre-specified test each (nominal alpha); they never replace the genome-wide calls of the core chapters.
-- The tier-2 catalogue lists accessions to be confirmed by the analyst before any download.
+- The tier-2 catalogue lists accessions to be confirmed by the analyst before any download. Check what a local reference object actually holds before naming its cohorts.
 
 ## Safety
 
@@ -122,6 +124,8 @@ First run (2026-12-21, geosketch; Slurm, 16 cpus / 160 GB; each chapter 1-5 min,
 - Drafting (Fable) steps 1-2: 15 function hypotheses for 11 genes, all pointers resolved; 34 consequences, 33 quotes verified verbatim, 1 rejected to the ledger.
 - Ledger: 1,195 null gene x cell-type results with MDE (68 % could not have detected a 2-fold change), 80 low-detection genes, 29 weakened explanations.
 - Drafting (Fable) step 3: independent review of 10 points; 5 led to code changes, 3 were confirmed and documented, 2 are left to the analyst (`board_review_response.md`).
+- Tier-2 re-tests (2026-12-22, chapter 09b): three whole-cell cohorts in project 578's object (GSE136831 28/14, GSE135893 9/12, GSE128033 7/8 Control/IPF donors), read in place, md5 unchanged; 4 min, peak 21 GB. 76 explanations re-tested with 122 checks. After the review fixes: 7 favoured, 66 alive, 31 weakened (re-tests moved 5 to favoured, 2 to weakened, 1 back to alive). Favoured: BICC1 disease state (VE_CapGen); ARSJ quiescence, senescence and disease state in ATII (rivals favoured together, left to the analyst); BLVRB disease state in ATII (all three cohorts); KCNAB2 identity (ncMonocyte); DIP2C quiescence (VE_CapGen).
+- Drafting (Fable) step 4: independent review of the re-tests. It found 7 rule errors (null favouring a technical rival, trend accepted as the effect, fine-label check duplicating the condition check, artefact checks promoted to deciding by translation, no empirical gate on state checks, loose identity bound, ambient layer unused); all fixed, cutting the newly favoured from 16 to 5 (`tier2_review_response.md`).
 - Lessons built into the code: *favoured* needs a deciding check (first draft let robustness checks favour 13 of 15 function hypotheses); the effect-present rule for persistence checks and the power-aware identity check (from the review); the quiescence theme is matched on the phenotype name only; copy hidden files with the book.
 
 ## Citations

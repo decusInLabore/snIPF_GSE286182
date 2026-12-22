@@ -17,6 +17,7 @@ project:
     - 07_observations.ipynb
     - 08_hypothesis_board.ipynb
     - 09_tier1_checks.ipynb
+    - 09b_tier2_replication.ipynb
     - 10_transformative_and_tests.ipynb
     - 11_ledger_and_audit.ipynb
     - 12_gene_dossiers.ipynb
@@ -97,6 +98,8 @@ website:
             text: "Hypothesis board"
           - file: 09_tier1_checks.ipynb
             text: "Checks in existing data"
+          - file: 09b_tier2_replication.ipynb
+            text: "Re-tests in independent cohorts"
           - file: 10_transformative_and_tests.ipynb
             text: "Transformative potential and tests"
       - section: "Record"

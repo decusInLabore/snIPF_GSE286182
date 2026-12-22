@@ -73,6 +73,11 @@ CHECK_CLASS = {
     "fine_label_persists": "artefact", "ambient_dge_persists": "artefact", "ambient_celltype_persists": "artefact",
     "lodo_stable": "artefact",
     "coexpression_theme": "prior", "yeast_phenotype": "prior",
+    # tier 2 (bahler-discriminating-tests/scripts/tier2_checks.py): re-tests in an independent reference cohort
+    "rep_condition_same_dir": "replication", "rep_no_condition_home": "replication", "rep_g0_tertile": "replication",
+    "rep_senmayo_tertile": "replication", "rep_cycle_not_up": "replication",
+    "rep_effect_present": "replication_artefact", "rep_fine_label_persists": "replication_artefact",
+    "rep_celltype_enriched": "replication_artefact", "rep_condition_proxy": "replication_artefact",
 }
 ARTEFACT_KINDS = {"ambient", "composition", "single_donor"}   # explanations that ARE technical rivals
 
@@ -80,7 +85,7 @@ ARTEFACT_KINDS = {"ambient", "composition", "single_donor"}   # explanations tha
 def deciding(kind: str, check: str) -> bool:
     """Can a supporting outcome of this check favour an explanation of this kind on its own?"""
     cls = CHECK_CLASS.get(check, "prior")
-    return cls == "artefact" if kind in ARTEFACT_KINDS else cls == "state"
+    return cls in ("artefact", "replication_artefact") if kind in ARTEFACT_KINDS else cls in ("state", "replication")
 
 
 DESIGN = {

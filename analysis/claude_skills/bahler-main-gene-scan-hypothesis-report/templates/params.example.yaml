@@ -56,3 +56,22 @@ hypotheses:
 literature:
   europepmc_contexts: [lung, fibrosis, quiescence, senescence]
   max_records_per_query: 25
+
+tier2_reference:                        # OPTIONAL: independent cohorts in a local h5ad for the chapter-09b re-tests; delete the block to skip
+  label: REF                            # short name used in evidence pointers
+  description: "which studies the object holds (check them in the object, not from memory)"
+  object: /abs/path/to/reference.h5ad   # READ ONLY: opened with h5py in read mode, md5 checked before and after
+  md5: null                             # expected md5 (from the owner's manifest); null = record it, do not compare
+  columns:
+    cohort: dataset                     # study / cohort column
+    donor: donor
+    condition: condition
+    celltype: cell_type                 # label used for the mapping below (ideally HLCA-level)
+    phase: Phase                        # cell-cycle phase (S / G2M / G1)
+  condition_levels: [Disease, Control]
+  layers:
+    counts: counts
+    lognorm: lognorm
+    ambient_corrected: null             # e.g. decontX_counts; null if absent
+  celltype_map:                         # this dataset's cell type -> reference label; confidence exact | close | coarser | approximate (analyst approves)
+    CellTypeA: {label: Reference label A, confidence: exact}
