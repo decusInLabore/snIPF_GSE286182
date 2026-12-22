@@ -1,39 +1,46 @@
 # Parameter template for sc-main-convert-anndata-object-to-CELLxGENE-andata-object.
-# Copy to <repo>/design/<project_id>.cellxgene.yaml and fill in. Paths are relative to the project folder unless absolute.
+# Copy to <repo>/design/<project_id>.cellxgene.yaml and fill in every <...>. Paths are relative to the project folder
+# unless absolute. A complete, validated example: examples/example_human_snRNAseq.cellxgene.yaml.
 
 schema:
   version: "7.1.0"                       # schema/<version>/schema.md in github.com/chanzuckerberg/single-cell-curation
   validator: "cellxgene-schema==7.1.2"   # must match the schema version
-  organism_ontology_term_id: NCBITaxon:9606   # uns key (organism moved from obs to uns in schema 6)
+  organism_ontology_term_id: NCBITaxon:9606   # human; mouse = NCBITaxon:10090 (uns key since schema 6)
 
 objects:
-  use_geosketch: true                    # geosketch first; full after analyst approval
-  final_full: data/anndata/<ID>_full.h5ad
-  final_geosketch: data/anndata/<ID>_geosketch.h5ad
+  # Only the project's FINAL object(s) are listed here; --which <name> picks one, default when omitted.
+  inputs:
+    geosketch: data/anndata/<ID>_geosketch.h5ad   # sketch first ...
+    full: data/anndata/<ID>_full.h5ad             # ... full object after analyst approval
+  default: geosketch
   output_dir: data/anndata               # output = <input stem>.CELLxGENE.synced.h5ad
-  manifest: data/anndata/h5ad_md5_manifest.tsv
+  manifest: data/anndata/h5ad_md5_manifest.tsv   # one row per written file; null = no manifest
   report_dir: workdir/cellxgene
 
 matrices:
-  raw_layer: counts                      # de-duplicated integer UMI counts -> raw.X
+  raw_layer: counts                      # integer UMI counts -> raw.X: a layer name, "raw" (adata.raw.X) or "X"
   normalized: X                          # "X" or a layer name -> X
   keep_layers: []                        # extra author layers to keep (same cells / genes)
-  drop_layers: [counts]                  # informational: layers not carried over
 
 genes:
-  symbol_source: var_names
-  legacy_gencode_releases: [36, 32, 39, 38]   # order = preference; pick the alignment-era release first
+  symbol_source: var_names               # or a var column holding gene symbols
+  id_column: null                        # var column with Ensembl ids (e.g. gene_ids from 10x); tried first if set
+  # older GENCODE releases tried in order to recover ids from symbols; pick the alignment-era release first.
+  # human: 32 = Cell Ranger 2020-A, 44 = 2024-A; mouse (numbers without "M"): 23 = mm10-2020-A, 33 = GRCm39-2024-A.
+  # [] when id_column covers all genes, or for organisms other than human / mouse.
+  legacy_gencode_releases: [32]
   gencode_cache: workdir/cellxgene/reference
-  duplicate_policy: keep_highest_counts
+  duplicate_policy: keep_highest_counts  # several genes -> one id: keep the one with more raw counts
 
 obs:
-  constants:                             # one value for every cell (use a per-cell mapping if not constant)
+  constants:                             # one value for every cell
     assay_ontology_term_id: "EFO:0009922"     # 10x 3' v3; v3.1 = EFO:0022980; v2 = EFO:0009899; multiome = EFO:0030059
     suspension_type: cell                     # cell | nucleus | na
-    tissue_ontology_term_id: "UBERON:0002048" # most accurate UBERON term
+    tissue_ontology_term_id: "UBERON:<id>"    # most accurate UBERON term
     tissue_type: tissue                       # tissue | organoid | primary cell culture | cell line
-    self_reported_ethnicity_ontology_term_id: unknown   # HANCESTRO/AfPO only if documented
+    self_reported_ethnicity_ontology_term_id: unknown   # human: HANCESTRO/AfPO only if documented; non-human: na
     is_primary_data: true                     # false if these cells are already on CELLxGENE
+  # Each of sex / disease / development_stage takes EITHER {constant: <term>} OR {column: <obs column>, map: {...}}.
   donor_id:
     column: <donor column>
     prefix: "<GSE>_"                          # make ids unique across CELLxGENE
@@ -44,13 +51,16 @@ obs:
     column: <condition column>
     map: {Control: "PATO:0000461", <disease label>: "MONDO:<id>"}
   development_stage:
-    column: <age in years column>             # -> HsapDv "<n>-year-old stage"
+    column: <age column>                      # numbers -> "<n>-<unit>-old stage" (HsapDv human, MmusDv mouse)
+    age_unit: years                           # years | months | weeks
   cell_type:
-    column: clusterName
-    mapping_csv: <repo>/design/<ID>_cellxgene_celltype_to_CL.csv   # templates/celltype_to_CL.template.csv
+    column: <cell type column>
+    mapping_csv: <repo>/design/<ID>_cellxgene_celltype_to_CL.csv   # scripts/celltype_to_cl.py draft / check
+    require_approved: true                    # refuse to convert while any used label is not APPROVED
 
 uns:
-  title_geosketch: "<dataset title>, geosketch <n> cells"
-  title_full: "<dataset title>"
+  title:                                      # one string, or one title per object name
+    geosketch: "<dataset title>, geosketch <n> cells"
+    full: "<dataset title>"
   default_embedding: X_umap
-  batch_condition: [sampleName]
+  batch_condition: [<sample column>]

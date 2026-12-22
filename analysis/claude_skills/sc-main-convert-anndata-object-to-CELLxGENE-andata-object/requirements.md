@@ -17,5 +17,6 @@ $VENV/bin/pip install cellxgene-schema==7.1.2   # into the project venv; record 
 Installing 7.1.2 into a venv with anndata 0.11.4 only adds packages (dask 2024.12.0, duckdb, ibis, pysam, ...) and
 downgrades `sparse` 0.17.0 -> 0.15.1. Check with `pip install --dry-run` first.
 
-Compute: geosketch (50k cells, 41k genes) ~ 15-30 GB RAM; a 0.5 M cell object ~ 300-400 GB RAM (all matrices in
-memory, plus the validator). Run as a batch job. Internet is needed only for `--download-only` (GENCODE cache).
+Compute (measured 2026-12-21, gzip write + validation included): 50,000 cells x 41k genes ~7 GB peak, 2.5 min;
+488,392 cells ~36 GB peak, 14 min. Request about 2x. Run as a batch job (`templates/slurm_cellxgene_convert.sh`).
+Internet is needed only for `--download-only` (GENCODE cache).

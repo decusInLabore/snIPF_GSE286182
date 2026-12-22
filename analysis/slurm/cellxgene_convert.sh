@@ -11,7 +11,7 @@
 # Convert the final project AnnData object to the CELLxGENE schema (skill
 # sc-main-convert-anndata-object-to-CELLxGENE-andata-object). Submit from analysis/:
 #   sbatch --export=ALL,CXG_WHICH=geosketch slurm/cellxgene_convert.sh
-#   sbatch --export=ALL,CXG_WHICH=full --mem=400G --time=24:00:00 slurm/cellxgene_convert.sh   # after analyst approval
+#   sbatch --export=ALL,CXG_WHICH=full --mem=96G --time=04:00:00 slurm/cellxgene_convert.sh   # measured 36 GB, 14 min
 # The GENCODE cache (workdir/cellxgene/reference) must be filled first on a node with internet:
 #   python .../cellxgene_convert.py --project-dir <project> --params <yaml> --download-only
 set -euo pipefail
