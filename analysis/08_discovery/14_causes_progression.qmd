@@ -1,0 +1,169 @@
+---
+title: "Occurrence, cause and rate of progression: what the graded cores show"
+format:
+  html:
+    output-ext: htm
+---
+
+```{python}
+import sys; sys.path.insert(0, "."); from _disc import *
+import yaml, json
+import numpy as np
+H = yaml.safe_load(open("literature_hypotheses.yaml"))
+LT = W / "literature_tests"
+ver = rd("hypothesis_verdicts_632.csv", LT); comp = rd("composition_tests.csv", LT)
+cog = rd("celltype_of_gene.csv", LT); r578 = rd("hypothesis_tests_578.csv", LT)
+cp = ver[ver.area == "cause-progression"]
+```
+
+**Why this chapter.** The analyst asked (2026-12-22) for any data- or literature-driven hypothesis about why IPF
+occurs, what causes it and what sets its rate of progression. The literature scan produced 17 such hypotheses
+(`workdir/08_discovery/literature/ipf_causes_progression_literature.md`); 10 could be turned into a test here.
+
+::: {.callout-warning title="This dataset cannot measure rate of progression"}
+Every IPF lung here is an end-stage explant with no clinical follow-up: no lung-function decline, no survival, no
+genotype. Nothing in this chapter separates a fast progressor from a slow one. What the graded cores give instead
+is a **spatial substitute for time**: within one lung, mildly and severely fibrotic regions sit side by side, so
+events can be ordered as "already present before visible fibrosis" or "appears with it". That ordering is an
+inference about the disease process, not about a patient's trajectory.
+:::
+
+## Which cell populations change, and when
+
+```{python}
+c = comp.copy()
+c["direction"] = np.where(c.effect_A > 0, "more in IPF", "less in IPF")
+sig = c[(c.padj_A < 0.05) | (c.padj_C < 0.05)].sort_values("effect_A", ascending=False)
+table(sig[["celltype", "mean_share_control", "mean_share_ipf", "n_cores_present", "effect_A", "p_A", "padj_A",
+           "effect_B", "p_B", "padj_B", "effect_C", "p_C", "padj_C"]], "Table 14.1",
+      "Cell-type share of each core: IPF vs control (A), least-fibrotic IPF cores vs control (B) and the fibrosis "
+      "gradient within IPF lungs (C). Effects are log2 fold changes of the share; BH-corrected across cell types. "
+      "A cell type absent from a core counts as a share of zero; n_cores_present says in how many of the 54 cores "
+      "it was seen at all. Tested in this dataset only (analyst decision 2026-12-23: whole-cell cohorts are "
+      "dissociation-biased).", n=30)
+```
+
+```{python}
+s = c.dropna(subset=["effect_A"]).sort_values("effect_A")
+s = s[(s.padj_A < 0.05) | (s.padj_C < 0.05)]
+fig, ax = plt.subplots(figsize=(7.6, 5))
+y = np.arange(len(s))
+ax.barh(y - 0.2, s.effect_A, height=0.38, color=CRICK["blue"], label="IPF vs control (A)")
+ax.barh(y + 0.2, s.effect_B, height=0.38, color=CRICK["teal"], label="least-fibrotic IPF cores vs control (B)")
+ax.set_yticks(y, s.celltype, fontsize=7); ax.axvline(0, color="k", lw=0.8)
+ax.set_xlabel("log2 fold change of the cell type's share of a core"); ax.legend(fontsize=7, frameon=False)
+figure(fig, "Figure 14.1", "Composition change in IPF. Where the two bars match, the shift is already complete in "
+       "the least fibrotic cores of the same lungs")
+```
+
+**Reading.**
+
+* **The three IPF-specific populations are the largest shifts**: aberrant basaloid cells, fibrotic fibroblasts and
+  the alveolar intermediate state all rise from essentially zero in control lung (log2 fold changes 5.9, 5.4 and
+  5.3; all padj < 0.001). Their appearance is the clearest single fact in the dataset, and it reproduces the
+  preprint's description of GSE286182 independently of its own analysis.
+* **Alveolar epithelium and capillaries fall**: AT2 −0.82 (padj 0.047), AT1 −0.85 (padj 0.021), general capillary
+  −0.96 (padj 0.033), aerocyte capillary −1.17 (padj 0.043). Peribronchial venous endothelium, the systemic-type
+  vessel reported by Adams 2020 (Sci Adv PMID 32832599), rises (+2.32, padj < 0.001).
+* **Every one of these shifts is already as large in the least fibrotic cores.** For the three IPF-specific
+  populations the Mild-core estimate is within 0.4 log2 of the all-IPF estimate (5.4, 5.1 and 5.1), and it stays
+  significant after correction. The same holds for airway fibroblasts, basal cells and the plasma-cell populations.
+* **No cell type shows a fibrosis gradient that survives correction.** Within IPF lungs, the largest raw slopes are
+  aerocyte capillaries (−1.24, p 0.010), general capillaries (−0.63, p 0.034) and fibrotic fibroblasts (+0.73,
+  p 0.058), but after BH correction across 47 cell types none is significant (smallest padj 0.49). The gradient
+  model used here is deliberately conservative: it uses only differences between cores of the same lung, with
+  degrees of freedom set by the number of patients, so it has little power with 9 donors.
+
+::: {.callout-note title="What changed when the test was made consistent"}
+An earlier version of this chapter reported significant gradients for fibrotic fibroblasts and aberrant basaloid
+cells. Two corrections removed them. First, a cell type absent from a core was being dropped rather than counted as
+a share of zero, so the rarest populations were compared across only the cores that happened to contain them.
+Second, the gradient was fitted with a mixed model that converged for some cell types and not others, so p values
+were being compared across two different tests; every row now uses the same within-subject model. Both corrections
+make the chapter's conclusions weaker, and the direction of every effect is unchanged.
+:::
+
+* **What this leaves.** In an end-stage lung, a core that looks mild by microCT is already deeply remodelled: the
+  transitional and fibrotic populations are present at close to their full size, and the alveolar and capillary
+  losses are already underway. This dataset can say that the composition change precedes dense scarring in space;
+  it cannot order the populations against each other.
+
+## Published hypotheses about cause and progression
+
+```{python}
+rep = r578.set_index(["hypothesis_id", "test_i", "celltype"]).replicated.to_dict()
+k = cp.copy()
+k["replicated_578"] = [rep.get((r.hypothesis_id, r.test_i, r.celltype), None) for r in k.itertuples()]
+table(k[["hypothesis_id", "title", "celltype", "predicted", "verdict", "timing", "replicated_578",
+         "effect_A", "p_A", "padj_A", "p_emp_A", "effect_B", "p_B", "effect_C", "p_C",
+         "padj_C"]].sort_values(["verdict", "hypothesis_id"]),
+      "Table 14.2", "Programme-level tests of the cause and progression hypotheses (composition is in Table 14.1). "
+      "padj is BH-corrected across all tests of the same lens; p_emp is the empirical p against 200 "
+      "expression-matched random gene sets.", n=20)
+```
+
+* **AT2 senescence is already raised in the least fibrotic cores** (C07: +1.88, p 1e-6, padj 1e-4; significant in
+  the Mild cores; replicated in all three cohorts). It is the best-supported "cause-side" hypothesis here and the
+  only one whose lens-A result survives correction comfortably. It is also the one with a drug class attached to it
+  in the literature, which is a reason for more caution rather than less.
+* **CTHRC1 fibroblasts** (C04) rise in both fibroblast populations and replicate in the independent cohorts. In
+  alveolar fibroblasts the programme is already raised in the least fibrotic cores. Neither row survives BH
+  correction on lens A (padj 0.052 and 0.105), and there is no gradient within IPF lungs.
+* **Profibrotic macrophages** (C05) rise (+0.85, p 0.008) and replicate in all three cohorts, though the lens-A
+  result does not survive correction here (padj 0.055).
+* **Bronchiolization** (C03) is clearest as MUC5B in SFTPB+ secretory cells (+4.56, p 4e-4); in the broader
+  secretory population the same test misses significance here (p 0.11) yet replicates in the independent cohorts
+  (+1.95, p 0.002).
+* **AP-1 "injury memory"** (C08) is not significant in this dataset (p 0.50) yet replicates in the independent
+  cohorts (+0.44, p 0.015, all three cohorts the same sign). As an RNA readout this is a weak test of a chromatin
+  claim, and it should be read as neither support nor refutation of the preprint.
+* **Mechanical tension** (C09, YAP/TAZ targets in alveolar epithelium) is supported here (+0.71, p 0.017, padj
+  0.091, so not after correction). In the
+  independent cohorts the effect has the same sign in all three (+0.73, p 0.007) but fails the empirical test
+  against expression-matched random gene sets, so it does not count as replicated: a module of highly expressed
+  stress-responsive genes behaves much like random genes of the same expression level. This is the least specific
+  test in the chapter.
+
+## Where the risk genes and the blood biomarkers are made
+
+A cross-sectional dataset cannot test a genetic risk allele, but it can say which cell type carries the transcript,
+which is what a GWAS locus usually cannot tell on its own.
+
+```{python}
+table(cog.sort_values(["kind", "gene"]), "Table 14.3",
+      "IPF risk genes from published GWAS and the common blood or lavage biomarkers: the cell types with the "
+      "highest expression, how many cell types change significantly in IPF, and where the gene tracks the fibrosis "
+      "gradient.", n=35)
+```
+
+**Reading.** The practical value here is for interpreting a blood test: a biomarker that tracks disease in serum is
+being made somewhere, and this table says where in the tissue it comes from, and whether its source cell type is
+simply becoming more frequent. That distinction matters because a biomarker driven by a population expanding is a
+different thing from one driven by cells changing what they do.
+
+### Two claims of the dataset's own preprint that did not reproduce here
+
+The preprint reports that AT2 cells fall and airway cells rise **as cores become more fibrotic**. In this
+re-analysis both changes are clearly present between IPF and control lung, but neither tracks the fibrosis score
+within IPF lungs under the conservative gradient model (AT2 slope −0.40, p 0.23; ciliated +0.65, p 0.11; secretory
++0.74, p 0.12). The disagreement is about the gradient only, not about the direction of the change, and with 9
+donors this test has little power, so it is a failure to reproduce rather than a contradiction.
+
+## What this chapter cannot say
+
+* **Nothing about rate.** Without follow-up, no statement in this book is about progression speed. Published
+  progression signatures could be scored per core, but with no outcome to validate against, the scores would be
+  uninterpretable, so they were not computed.
+* **Nothing about genotype**, including MUC5B, which is a promoter variant and not visible in RNA.
+* **Nothing about sex**, because every IPF donor is male; a control-vs-IPF contrast here is partly a male-vs-mixed
+  contrast.
+* **Causal direction remains an inference.** "Already present in the least fibrotic cores" is the strongest
+  ordering statement the design supports, and a region that is mild today in an end-stage lung is not the same
+  thing as early disease.
+* **The "early" comparison is small.** The 7 Mild cores come from only 5 of the 9 IPF donors, so every statement
+  about what is already present rests on 5 patients.
+* **Shares are compositional.** When one population expands, every other share must fall, so a decrease in AT2 or
+  capillary share is not by itself evidence that those cells were lost.
+* **Most lens-A results here do not survive multiple-testing correction.** Of the seven supported
+  cause-and-progression rows, only AT2 senescence and the MUC5B test clear BH; the others are reported with their
+  adjusted values in Table 14.2 and should be read as suggestive.

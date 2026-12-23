@@ -13,7 +13,13 @@ board = yaml.safe_load(open("hypothesis_board.yaml"))
 `discovery-hypothesis-board` keeps several explanations alive for each observation. Each explanation comes with one check that
 would tell the rivals apart (`discovery-discriminating-test-design`). **All explanations are proposals.** Two checks
 were run at the analyst's request on 2026-12-21: the decontX re-run (H01.a, H04.a, [chapter 7](07_decontx_check.htm))
-and the doublet check (H01.b, read-only, [chapter 8](08_doublet_check.htm)). Their outcomes are shown below. The other checks have not been run. Deciding which are worth pursuing is the scientist's decision. The board's source is
+and the doublet check (H01.b, read-only, [chapter 8](08_doublet_check.htm)). Their outcomes are shown below. The other checks of H01-H12 have not been run.
+
+**H13 to H17 (added 2026-12-23) are different in kind.** They come from the literature-hypothesis tests of
+chapters [12](12_literature_map.htm) to [16](16_experiments.htm), where the predicted direction was written down
+first and then tested on the full-object pseudobulks and re-tested in three independent cohorts. Their observation
+text is therefore measured, and some of their rival explanations are already weakened by those tests; the checks
+they still carry are the ones that would settle what is left. Deciding which are worth pursuing is the scientist's decision. The board's source is
 `08_discovery/hypothesis_board.yaml`.
 
 ```{python}

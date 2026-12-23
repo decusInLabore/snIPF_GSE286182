@@ -1,0 +1,334 @@
+# Literature hypotheses tested in 08_discovery chapters 13-14 (written 2026-12-23, BEFORE any test was run).
+# Sources: workdir/08_discovery/literature/ipf_metabolism_literature.md and ipf_causes_progression_literature.md
+# (Europe PMC verified citations). Each test fixes: cell types, gene readout, predicted direction (IPF / more fibrotic).
+# kind: module (mean z-scored logCPM of the genes), gene (single gene), ratio (genes minus genes_den), composition
+# (share of the cell type in the core; tested in 632 only, analyst decision 2026-12-23).
+# Rule (same for every test, fixed in advance):
+#   632 support    = lens A (IPF vs control, patient level) or lens C (fibrosis gradient within IPF lungs) at p < 0.05
+#                    in the predicted direction AND empirical p < 0.05 against expression-matched random gene sets.
+#   632 contradict = the same, in the opposite direction.
+#   timing         = lens B (least fibrotic IPF cores vs control) significant in the same direction -> "early";
+#                    lens C only -> "follows fibrosis"; lens A only -> "disease-wide".
+#   578 replicate  = pooled y ~ condition + cohort p < 0.05 in the predicted direction and >= 2 of 3 cohorts same sign.
+#   ambient flag   = decontX patient-level effect has the opposite sign or < 50 % of the raw-count effect.
+
+fibroblasts: &FIB [Fibroblast_Alveolar, Fibroblast_Adventitial, Fibroblast_Fibrotic]
+at2: &AT2 [ATII]
+alveolar_epi: &ALVEPI [ATII, AlvIntermediate, AberrantBasaloid]
+macs: &MAC [MacAlveolar, MacProfibrotic, Mac]
+
+hypotheses:
+# ------------------------------------------------------------------------------------------------ metabolism
+- id: M01
+  area: metabolism
+  title: Fibroblast aerobic glycolysis and lactate export
+  statement: TGF-b reprograms lung fibroblasts to aerobic glycolysis; lactate and acidification activate latent TGF-b.
+  citations: ["Kottmann 2012 AJRCCM PMID 22923663", "Xie 2015 AJRCCM PMID 26284610"]
+  human_evidence: moderate
+  tests:
+    - {celltypes: *FIB, kind: module, direction: up, genes: [SLC2A1, SLC2A3, HK2, PFKFB3, PFKP, ALDOA, PGK1, ENO1, PKM, LDHA, SLC16A3, PDK1]}
+- id: M02
+  area: metabolism
+  title: Glycolytic AT2 cells (high LDHA:LDHB)
+  statement: AT2 cells from IPF explants are more glycolytic, with a higher LDHA:LDHB ratio than control AT2.
+  citations: ["Newton 2021 Respir Res PMID 34711218"]
+  human_evidence: moderate
+  tests:
+    - {celltypes: *ALVEPI, kind: ratio, direction: up, genes: [LDHA], genes_den: [LDHB]}
+    - {celltypes: *ALVEPI, kind: gene, direction: up, genes: [SLC16A3]}
+- id: M03
+  area: metabolism
+  title: Glutaminolysis in fibroblasts
+  statement: Myofibroblast differentiation and collagen synthesis need glutamine anaplerosis (GLS1 -> glutamate -> a-KG / proline).
+  citations: ["Bernard 2018 JBC PMID 29222329", "Ge 2018 AJRCMB PMID 29019707", "Hamanaka 2019 AJRCMB PMID 30973753", "Bai 2019 AJRCMB PMID 30130138"]
+  human_evidence: moderate
+  tests:
+    - {celltypes: *FIB, kind: module, direction: up, genes: [GLS, GLUD1, GOT2, SLC1A5, SLC38A1, SLC38A2, SLC7A5, SLC3A2]}
+- id: M04
+  area: metabolism
+  title: mTORC1-ATF4 serine-glycine programme in fibroblasts
+  statement: TGF-b drives an mTORC1/4E-BP1-dependent ATF4 programme of de novo serine-glycine synthesis that supplies glycine for collagen.
+  citations: ["Selvarajah 2019 Sci Signal PMID 31113850", "Woodcock 2019 Nat Commun PMID 30602778", "Nigdelioglu 2016 JBC PMID 27836973", "Hamanaka 2018 AJRCMB PMID 29019702"]
+  human_evidence: moderate-strong
+  tests:
+    - {celltypes: *FIB, kind: module, direction: up, genes: [ATF4, ASNS, TRIB3, DDIT3, SESN2, PSAT1, PHGDH, PSPH, SHMT2, MTHFD2, CHAC1, SLC7A11]}
+    - {celltypes: *FIB, kind: module, direction: up, label: serine-glycine enzymes only, genes: [PHGDH, PSAT1, PSPH, SHMT1, SHMT2, MTHFD2, MTHFD1L, ALDH1L2]}
+- id: M05
+  area: metabolism
+  title: Proline synthesis and collagen modification in fibroblasts
+  statement: Collagen-producing fibroblasts raise proline synthesis and prolyl hydroxylation capacity.
+  citations: ["Ge 2018 AJRCMB PMID 29019707", "Hamanaka 2019 AJRCMB PMID 30973753"]
+  human_evidence: moderate
+  tests:
+    - {celltypes: *FIB, kind: module, direction: up, genes: [ALDH18A1, PYCR1, PYCR2, P4HA1, P4HA2, P4HA3, P4HB, PLOD1, PLOD2]}
+- id: M06
+  area: metabolism
+  title: Loss of the lipogenic (lipofibroblast-like) programme
+  statement: Fibrosis shifts alveolar fibroblasts from a lipogenic PPARG programme to a myogenic one; the switch is reversible.
+  citations: ["El Agha 2017 Cell Stem Cell PMID 27867035", "Kheirollahi 2019 Nat Commun PMID 31278260", "Lingampally 2025 ERJ PMID 39401861"]
+  human_evidence: weak-moderate
+  tests:
+    - {celltypes: *FIB, kind: module, direction: down, genes: [PPARG, LPL, CD36, FABP4, CEBPA, G0S2, PLIN5, PLIN4]}
+- id: M07
+  area: metabolism
+  title: Fatty-acid oxidation loss in fibroblasts
+  statement: Fibrotic fibroblasts lower fatty-acid oxidation (CPT1A, PGC-1a) in favour of glycolysis.
+  citations: ["Sun 2025 Adv Sci PMID 39721015", "Rangarajan 2018 Nat Med PMID 29967351"]
+  human_evidence: weak-moderate
+  tests:
+    - {celltypes: *FIB, kind: module, direction: down, genes: [CPT1A, CPT2, ACADM, ACADVL, HADHA, HADHB, ACOX1, ECHS1, SLC25A20, PPARGC1A, ESRRA]}
+- id: M08
+  area: metabolism
+  title: AT2 lipid / surfactant synthesis falls
+  statement: Fibrotic alveolar epithelium down-regulates lipid synthesis, which it needs to resolve ER stress.
+  citations: ["Romero 2018 AJRCMB PMID 29465261", "Romero 2015 AJRCMB PMID 25409201"]
+  human_evidence: moderate
+  tests:
+    - {celltypes: *AT2, kind: module, direction: down, genes: [FASN, ACACA, ACLY, SCD, ELOVL6, SREBF1, LPCAT1, CHKA, PCYT1A, ABCA3]}
+- id: M09
+  area: metabolism
+  title: Fibroblast de novo lipogenesis rises (opposite cell-type prediction to M08)
+  statement: FASN-dependent lipogenesis is required for profibrotic TGF-b signalling in fibroblasts.
+  citations: ["Jung 2018 FASEB J PMID 29475397"]
+  human_evidence: weak
+  tests:
+    - {celltypes: *FIB, kind: module, direction: up, genes: [FASN, ACACA, ACLY, SCD, ELOVL6, SREBF1]}
+- id: M10
+  area: metabolism
+  title: AT2 cholesterol synthesis falls (board H05)
+  statement: AT2 cells in IPF reduce sterol synthesis; a supply problem for surfactant and membrane in repairing epithelium.
+  citations: ["Shichino 2019 JCI Insight PMID 30626759", "board H05 (this report)"]
+  human_evidence: weak
+  tests:
+    - {celltypes: *AT2, kind: module, direction: down, genes: [HMGCR, HMGCS1, MVD, FDFT1, SQLE, LSS, DHCR7, DHCR24, LDLR, SREBF2, INSIG1]}
+- id: M11
+  area: metabolism
+  title: ER stress / unfolded protein response in AT2
+  statement: AT2 cells in IPF carry ER stress (surfactant processing; SFTPC mutations in familial disease).
+  citations: ["Lawson 2008 AJP-Lung PMID 18390830", "Nogee 2002 Chest PMID 11893657"]
+  human_evidence: moderate
+  tests:
+    - {celltypes: *ALVEPI, kind: module, direction: up, genes: [HSPA5, DDIT3, XBP1, ATF6, ERN1, EIF2AK3, HERPUD1, SEL1L, DNAJB9, PDIA4]}
+- id: M12
+  area: metabolism
+  title: Impaired mitophagy and mitochondrial biogenesis in AT2
+  statement: AT2 cells in IPF lose PINK1-dependent mitophagy (ATF3 represses PINK1).
+  citations: ["Bueno 2015 JCI PMID 25562319", "Bueno 2018 Aging Cell PMID 29363258"]
+  human_evidence: moderate
+  caveat: Nuclei carry few mitochondrial transcripts; nuclear-encoded genes only, low power.
+  tests:
+    - {celltypes: *AT2, kind: module, direction: down, genes: [PINK1, PRKN, BNIP3L, FUNDC1, PPARGC1A, TFAM, NRF1, MFN2, OPA1]}
+    - {celltypes: *AT2, kind: gene, direction: up, genes: [ATF3]}
+- id: M13
+  area: metabolism
+  title: NAD+ consumption by CD38 in alveolar epithelium
+  statement: CD38 rises in ageing / IPF alveolar epithelium, lowers NAD+ and promotes epithelial ageing.
+  citations: ["Cui 2022 AJRCCM PMID 35687485"]
+  human_evidence: moderate
+  tests:
+    - {celltypes: [ATII, ATI, AlvIntermediate], kind: gene, direction: up, genes: [CD38]}
+- id: M14
+  area: metabolism
+  title: Impaired NAD+ salvage (NAMPT) in alveolar progenitors
+  statement: NAMPT / SIRT7 / SOD2 impairment blocks alveolar progenitor renewal in IPF.
+  citations: ["Zhang 2026 JCI PMID 42096291"]
+  human_evidence: moderate
+  tests:
+    - {celltypes: *AT2, kind: module, direction: down, genes: [NAMPT, NMNAT1, SIRT7, SOD2]}
+- id: M15
+  area: metabolism
+  title: NNMT methyl sink in fibrotic stroma (board H07)
+  statement: NNMT rises in activated stroma (skin and cross-organ evidence; no primary IPF lung paper).
+  citations: ["Saba 2026 PMID 42716212", "board H07 (this report)"]
+  human_evidence: weak
+  tests:
+    - {celltypes: *FIB, kind: gene, direction: up, genes: [NNMT]}
+- id: M16
+  area: metabolism
+  title: NOX4 high / NRF2 low redox imbalance in fibroblasts
+  statement: Persistent fibrosis in ageing is driven by NOX4 up and NRF2 antioxidant response down in fibroblasts.
+  citations: ["Hecker 2009 Nat Med PMID 19701206", "Hecker 2014 Sci Transl Med PMID 24718857"]
+  human_evidence: moderate-strong
+  tests:
+    - {celltypes: *FIB, kind: gene, direction: up, genes: [NOX4]}
+    - {celltypes: *FIB, kind: module, direction: down, label: NRF2 targets, genes: [NQO1, HMOX1, GCLC, GCLM, TXNRD1, SRXN1, G6PD, ME1]}
+- id: M17
+  area: metabolism
+  title: Hexosamine flux to hyaluronan in invasive fibroblasts (board H08)
+  statement: Invasive fibroblasts depend on HAS2-made hyaluronan and CD44; sustained HA synthesis needs hexosamine / UDP-sugar flux.
+  citations: ["Li 2011 J Exp Med PMID 21708929", "board H08 (this report)"]
+  human_evidence: moderate (HAS2/CD44), weak (hexosamine)
+  tests:
+    - {celltypes: *FIB, kind: module, direction: up, label: hexosamine and UDP-sugar enzymes, genes: [GFPT1, GFPT2, GNPNAT1, PGM3, UAP1, UGDH, UGP2]}
+    - {celltypes: *FIB, kind: module, direction: up, label: hyaluronan synthesis and receptor, genes: [HAS1, HAS2, HAS3, CD44]}
+- id: M18
+  area: metabolism
+  title: Hypoxia / HIF-1a-PDK1 programme
+  statement: Fibrotic foci are hypoxic; HIF-1a diverts pyruvate to lactate via PDK1.
+  citations: ["Goodwin 2018 AJRCMB PMID 28915065"]
+  human_evidence: weak
+  tests:
+    - {celltypes: [Fibroblast_Fibrotic, Fibroblast_Alveolar, AberrantBasaloid, ATII], kind: module, direction: up, genes: [VEGFA, BNIP3, EGLN3, NDRG1, ADM, ANKRD37, PDK1, CA9, SLC2A1, P4HA1]}
+- id: M19
+  area: metabolism
+  title: Arginine to ornithine / proline (arginase, OAT)
+  statement: IPF lungs show an up-regulated arginine pathway; epithelial ARG2 activates fibroblasts; OAT regulates fibroblast ROS / TGF-b.
+  citations: ["Zhao 2017 BMJ Open Respir Res PMID 28883924", "Zhu 2023 Aging Cell PMID 36794355", "Lee 2024 Exp Mol Med PMID 38413821", "Budinger 2025 JCI PMID 41178721"]
+  human_evidence: moderate
+  tests:
+    - {celltypes: *ALVEPI, kind: gene, direction: up, genes: [ARG2]}
+    - {celltypes: *FIB, kind: gene, direction: up, genes: [OAT]}
+    - {celltypes: *MAC, kind: gene, direction: up, genes: [ARG1]}
+- id: M20
+  area: metabolism
+  title: AT2 ferroptosis susceptibility and iron loading
+  statement: Iron accumulates in the fibrotic lung; AT2 cells lose GPX4/FSP1 protection and undergo ferroptosis.
+  citations: ["Ali 2020 J Pathol PMID 32083318", "Liu 2022 Cell Death Dis PMID 36566325"]
+  human_evidence: weak-moderate
+  tests:
+    - {celltypes: *AT2, kind: module, direction: down, label: anti-ferroptosis, genes: [GPX4, AIFM2, SLC7A11, GCLC, GSS]}
+    - {celltypes: [MacAlveolar, Mac], kind: module, direction: up, label: iron loading, genes: [FTH1, FTL, SLC40A1, HMOX1, CD163]}
+- id: M21
+  area: metabolism
+  title: Lipid-handling programme of profibrotic macrophages
+  statement: SPP1/TREM2 profibrotic macrophages take up and store lipid (asserted widely; no primary human IPF flux paper).
+  citations: ["Morse 2019 ERJ PMID 31221805", "Romero 2015 AJRCMB PMID 25409201"]
+  human_evidence: weak
+  tests:
+    - {celltypes: *MAC, kind: module, direction: up, genes: [TREM2, APOE, APOC1, GPNMB, LPL, CD36, FABP5, PLIN2, CD9, LIPA]}
+- id: M22
+  area: metabolism
+  title: Low PGE2 synthesis in IPF fibroblasts
+  statement: IPF lung fibroblasts have a reduced capacity to make PGE2 (COX-2 / PTGES).
+  citations: ["Wilborn 1995 JCI PMID 7706493", "Maher 2010 AJRCCM PMID 20203246"]
+  human_evidence: strong (cells ex vivo)
+  tests:
+    - {celltypes: *FIB, kind: module, direction: down, genes: [PTGS2, PTGES, PTGS1, PLA2G4A]}
+- id: M23
+  area: metabolism
+  title: Sphingolipid synthesis falls (metabolomics) - which cell?
+  statement: IPF lung metabolomics shows lower sphingolipid metabolism; the cell type responsible is unknown.
+  citations: ["Zhao 2017 BMJ Open Respir Res PMID 28883924"]
+  human_evidence: moderate (descriptive)
+  tests:
+    - {celltypes: [ATII, ATI, Fibroblast_Alveolar, VE_CapGen, VE_CapAero, MacAlveolar], kind: module, direction: down, genes: [SPTLC1, SPTLC2, KDSR, CERS2, CERS5, CERS6, SGMS1, SGMS2, UGCG, DEGS1]}
+- id: M24
+  area: metabolism
+  title: Low AMPK in fibrotic regions (transcript proxy)
+  statement: AMPK activity is lower in fibrotic regions of IPF lungs; metformin restores it and reverses fibrosis in mice.
+  citations: ["Rangarajan 2018 Nat Med PMID 29967351"]
+  human_evidence: strong (node), contested (drug)
+  caveat: AMPK is regulated by phosphorylation; subunit transcripts are a weak proxy. Partly testable only.
+  tests:
+    - {celltypes: *FIB, kind: module, direction: down, genes: [PRKAA1, PRKAA2, PRKAB1, PRKAB2, PRKAG1, PRKAG2, STK11]}
+
+# ------------------------------------------------------------------------------------------------ causes / progression
+- id: C01
+  area: cause-progression
+  title: AT2 depletion with fibrosis
+  statement: Repetitive injury exhausts AT2 progenitors; AT2 loss tracks fibrosis.
+  citations: ["Adams 2025 bioRxiv doi:10.1101/2025.06.10.658504", "Habermann 2020 Sci Adv PMID 32832598"]
+  human_evidence: strong
+  tests:
+    - {celltypes: [ATII], kind: composition, direction: down}
+- id: C02
+  area: cause-progression
+  title: Failed alveolar repair - transitional and aberrant basaloid cells expand
+  statement: AT2-to-AT1 differentiation stalls in KRT8+/KRT17+ transitional states; aberrant basaloid cells line fibroblastic foci.
+  citations: ["Adams 2020 Sci Adv PMID 32832599", "Habermann 2020 Sci Adv PMID 32832598", "Kobayashi 2020 Nat Cell Biol", "Strunz 2020 Nat Commun"]
+  human_evidence: strong
+  tests:
+    - {celltypes: [AberrantBasaloid], kind: composition, direction: up}
+    - {celltypes: [AlvIntermediate], kind: composition, direction: up}
+- id: C03
+  area: cause-progression
+  title: Bronchiolization of the distal lung
+  statement: Airway-type epithelium (secretory, basal, ciliated; MUC5B+) colonises the distal lung; small-airway loss precedes visible fibrosis.
+  citations: ["Ikezoe 2021 AJRCCM", "McDonough 2019 JCI Insight PMID 31600171"]
+  human_evidence: strong
+  tests:
+    - {celltypes: [Secretory, SecretorySFTPB, Basal, Ciliated], kind: composition, direction: up}
+    - {celltypes: [Secretory, SecretorySFTPB], kind: gene, direction: up, genes: [MUC5B]}
+- id: C04
+  area: cause-progression
+  title: Pathological CTHRC1+ fibroblasts
+  statement: CTHRC1+ fibroblasts are the dominant collagen producers in fibrotic lung; serum CTHRC1 predicts survival.
+  citations: ["Tsukui 2020 Nat Commun PMID 32317643", "Yang 2026 Thorax PMID 42097639"]
+  human_evidence: strong
+  tests:
+    - {celltypes: [Fibroblast_Fibrotic], kind: composition, direction: up}
+    - {celltypes: *FIB, kind: gene, direction: up, genes: [CTHRC1]}
+- id: C05
+  area: cause-progression
+  title: Profibrotic monocyte-derived macrophages
+  statement: SPP1+/MERTK+ monocyte-derived macrophages expand in IPF; blood monocyte count predicts progression.
+  citations: ["Morse 2019 ERJ PMID 31221805", "Scott 2019 Lancet Respir Med"]
+  human_evidence: strong
+  tests:
+    - {celltypes: [MacProfibrotic], kind: composition, direction: up}
+    - {celltypes: [MacProfibrotic, Mac], kind: module, direction: up, genes: [SPP1, MERTK, CHI3L1, MMP9, GPNMB, TREM2]}
+- id: C06
+  area: cause-progression
+  title: Systemic-type (COL15A1+) vessels and capillary loss
+  statement: Systemic (bronchial-type) venous endothelium appears in fibrotic regions while alveolar capillaries are lost.
+  citations: ["Adams 2020 Sci Adv PMID 32832599"]
+  human_evidence: moderate
+  tests:
+    - {celltypes: [VE_Venule-pb], kind: composition, direction: up}
+    - {celltypes: [VE_CapAero, VE_CapGen], kind: composition, direction: down}
+- id: C07
+  area: cause-progression
+  title: Senescent AT2 / alveolar progenitors
+  statement: Telomere attrition and senescence (p21, p16, SASP) exhaust AT2 progenitors.
+  citations: ["Habermann 2020 Sci Adv PMID 32832598", "Justice 2019 EBioMedicine (dasatinib + quercetin pilot)"]
+  human_evidence: moderate
+  tests:
+    - {celltypes: *ALVEPI, kind: module, direction: up, genes: [CDKN1A, CDKN2A, GDF15, SERPINE1, MDM2, IGFBP7, TP53INP1]}
+- id: C08
+  area: cause-progression
+  title: AP-1 injury memory in alveolar epithelium
+  statement: Aberrant basaloid chromatin carries AP-1 motifs ('injury memory'); if causal, AP-1 activity should already be raised in AT2 of the least fibrotic cores.
+  citations: ["Adams 2025 bioRxiv doi:10.1101/2025.06.10.658504"]
+  human_evidence: weak (preprint)
+  tests:
+    - {celltypes: *ALVEPI, kind: module, direction: up, genes: [FOS, FOSB, JUN, JUNB, ATF3, EGR1, FOSL1, FOSL2]}
+- id: C09
+  area: cause-progression
+  title: Mechanical tension - YAP/TAZ activity in alveolar epithelium
+  statement: Mechanical tension on AT2 cells drives periphery-to-centre fibrosis (mouse); YAP/TAZ targets should rise.
+  citations: ["Wu 2020 Cell"]
+  human_evidence: weak (mouse)
+  tests:
+    - {celltypes: *ALVEPI, kind: module, direction: up, genes: [CCN2, CCN1, ANKRD1, AMOTL2, AXL, CYR61]}
+- id: C10
+  area: cause-progression
+  title: B-cell / plasma-cell expansion
+  statement: B cells, plasma cells and autoantibodies (e.g. anti-periplakin) accompany progression; POU2AF1 rose before visible fibrosis.
+  citations: ["McDonough 2019 JCI Insight PMID 31600171", "Koether 2023"]
+  human_evidence: moderate
+  tests:
+    - {celltypes: [Bplasma_IGHG, Bplasma_IGHA, Bmemory, Bnaive], kind: composition, direction: up}
+
+# genes looked up for 'which cell makes it' (no direction rule; descriptive, chapter 14)
+gwas_genes: [MUC5B, TOLLIP, DSP, AKAP13, FAM13A, DPP9, KIF15, MAD1L1, DEPTOR, TERT, RTEL1, PARN, SFTPC, SFTPA2, ABCA3, ATP11A, MAPT, IVD]
+biomarker_genes: [MMP7, SPP1, CCL18, CTHRC1, MUC16, SFTPD, MUC1, CXCL13, POSTN, COMP, KRT17, CHI3L1]
+
+# 632 cell type -> 578 label (analyst approved 2026-12-22 for the 12 HLCA matches; 2026-12-23 author-harmonised
+# labels for the extra types). source: hlca = cta_celltypist_HLCA, author = cta_author_harmonised.
+map578:
+  ATI: {source: hlca, labels: [AT1], confidence: exact}
+  ATII: {source: hlca, labels: [AT2], confidence: exact}
+  VE_CapGen: {source: hlca, labels: [EC general capillary], confidence: exact}
+  VE_Arterial: {source: hlca, labels: [EC arterial], confidence: exact}
+  Fibroblast_Alveolar: {source: hlca, labels: [Alveolar fibroblasts], confidence: exact}
+  Fibroblast_Adventitial: {source: hlca, labels: [Adventitial fibroblasts], confidence: exact}
+  ncMonocyte: {source: hlca, labels: [Non-classical monocytes], confidence: exact}
+  Mast: {source: hlca, labels: [Mast cells], confidence: exact}
+  MacAlveolar: {source: hlca, labels: [Alveolar macrophages], confidence: exact}
+  Basal: {source: hlca, labels: [Basal resting], confidence: close}
+  Bmemory: {source: hlca, labels: [B cells], confidence: coarser}
+  MacProfibrotic: {source: hlca, labels: [Monocyte-derived Mph], confidence: approximate}
+  Fibroblast_Fibrotic: {source: author, labels: [Myofibroblast], confidence: approximate}
+  AberrantBasaloid: {source: author, labels: [Aberrant_Basaloid], confidence: exact}
+  Secretory: {source: author, labels: [Club, Goblet], confidence: close}
+  Mac: {source: author, labels: [Macrophage], confidence: approximate}

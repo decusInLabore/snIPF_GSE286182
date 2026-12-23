@@ -437,3 +437,188 @@
           Bähler screen for the same orthologs.
         runnable_on: existing_data
         looked_at: false
+# ------------------------------------------------------------------------------------------------------------------
+# H13-H17 added 2026-12-23 from the literature-hypothesis tests (chapters 12-16). Unlike H01-H12 these rest on tests
+# that WERE run: the three lenses on the full-object pseudobulks plus replication in the three cohorts of project 578.
+# The observation text is measured; the explanations remain proposals.
+- hypothesis_id: H13
+  result:
+    text: >-
+      ATII cells lower both their lipid / surfactant synthesis module (-0.51, p 5e-4, padj 0.007, already present
+      in the least fibrotic cores) and their cholesterol synthesis module (-0.59, p 0.017, padj 0.091). The sterol module replicates in all
+      three cohorts of project 578 (-0.83, p 2e-6); the lipid module does not resolve there.
+    supports: [literature_tests/hypothesis_verdicts_632.csv, literature_tests/hypothesis_tests_578.csv]
+  explanations:
+    - id: H13.a
+      status: favoured
+      tier: proposed
+      text: >-
+        A supply deficit in regenerating alveolar epithelium: injured ATII cells cannot sustain the lipid and sterol
+        synthesis that surfactant and membrane need, which is what Romero 2018 (PMID 29465261) describes.
+      predicts:
+        check: >-
+          Lipidomics of lavage and of sorted ATII cells from graded regions: surfactant phospholipid classes and free
+          cholesterol should fall with fibrosis, and the fall should track the transcript module per donor.
+        runnable_on: new_experiment
+        looked_at: false
+    - id: H13.b
+      status: open
+      tier: proposed
+      text: >-
+        Sterol sufficiency, not deficiency: SREBP targets are low because the cells have plenty of sterol from uptake,
+        which is the normal feedback and the opposite interpretation of the same transcripts.
+      predicts:
+        check: >-
+          LDLR and the LXR target genes (ABCA1, ABCG1) against the synthesis module per donor: sufficiency predicts
+          uptake genes low and LXR targets high, a supply defect predicts uptake genes high.
+        runnable_on: existing_data
+        looked_at: false
+    - id: H13.c
+      status: open
+      tier: proposed
+      text: >-
+        Identity loss: the module shares genes with the ATII identity programme, so a cell drifting out of the ATII
+        state lowers it without any change in lipid metabolism.
+      predicts:
+        check: >-
+          Repeat the module test after removing genes that are also ATII identity markers, and within nuclei scored as
+          most ATII-like along the disease axis.
+        runnable_on: existing_data
+        looked_at: false
+  cannot_settle:
+    - kind: flux
+      tier: proposed
+      text: Transcripts cannot show that synthesis rate has fallen; only tracing or lipidomics can.
+- hypothesis_id: H14
+  result:
+    text: >-
+      CD38 rises in alveolar epithelium and is already raised in the least fibrotic IPF cores (ATI +3.04, p 3e-6,
+      replicated in project 578; ATII +1.58, p 0.002, not resolved there). NAD+ salvage genes (M14) do not change.
+    supports: [literature_tests/hypothesis_verdicts_632.csv, literature_tests/hypothesis_tests_578.csv]
+  explanations:
+    - id: H14.a
+      status: favoured
+      tier: proposed
+      text: >-
+        Epithelial NAD+ consumption: CD38 in alveolar epithelium lowers the NAD+ pool and promotes epithelial ageing,
+        as Cui 2022 (PMID 35687485) reports for IPF.
+      predicts:
+        check: >-
+          NAD+ / NADH and CD38 NADase activity in sorted alveolar epithelium from graded regions; a consumption model
+          predicts NAD+ falling where CD38 protein is highest, within the same donor.
+        runnable_on: new_experiment
+        looked_at: false
+    - id: H14.b
+      status: open
+      tier: proposed
+      text: >-
+        Immune carry-over: CD38 is a plasma-cell and lymphocyte gene, and both populations expand in IPF cores, so the
+        epithelial signal may be ambient RNA or doublets rather than epithelial transcription.
+      predicts:
+        check: >-
+          CD38 per nucleus in ATI / ATII against the ambient score and the plasma-cell content of the same core; in situ
+          CD38 protein in HTII-280+ cells settles it.
+        runnable_on: existing_data
+        looked_at: false
+- hypothesis_id: H15
+  result:
+    text: >-
+      Alveolar fibroblasts raise hyaluronan synthases and CD44 (+0.76, p 4e-4, padj 0.007; replicated in 578 in
+      alveolar and in fibrotic fibroblasts), already in the least fibrotic cores, while the hexosamine / UDP-sugar
+      enzymes that supply the substrate are not significant in either dataset (+0.03, p 0.88 here; not resolved in
+      578), which with 9 donors is weak evidence of absence rather than evidence of no change.
+    supports: [literature_tests/hypothesis_verdicts_632.csv, depmap/metabolite_links.csv]
+  explanations:
+    - id: H15.a
+      status: favoured
+      tier: proposed
+      text: >-
+        Hyaluronan output is set by synthase expression, not by substrate supply, so the invasive-fibroblast phenotype
+        of Li 2011 (PMID 21708929) is a transcriptional switch rather than a metabolic one.
+      predicts:
+        check: >-
+          13C6-glucose tracing in slices from graded regions: label in hyaluronan should rise with HAS expression while
+          the UDP-GlcNAc pool stays flat. A GlcNAc rescue of HAS2 knockdown should not restore output.
+        runnable_on: new_experiment
+        looked_at: false
+    - id: H15.b
+      status: open
+      tier: proposed
+      text: >-
+        Supply still matters but is invisible in RNA, because hexosamine flux is controlled by GFPT enzyme activity and
+        glucose availability rather than by transcript level.
+      predicts:
+        check: Same trace; supply control predicts a UDP-GlcNAc pool that tracks hyaluronan label, and a GlcNAc rescue that works.
+        runnable_on: new_experiment
+        looked_at: false
+- hypothesis_id: H16
+  result:
+    text: >-
+      The lipogenic fibroblast programme (PPARG, LPL, CD36, FABP4) falls along the fibrosis gradient within IPF
+      lungs (slope -0.35 per SD, p 0.049, empirical p 0.000; not significant after correction across tests) and
+      replicates in all three cohorts (-1.16, p 1e-5). The alveolar fibroblast share rises in IPF (+0.88 log2,
+      padj 0.008), but shares are compositional, so that does not by itself weaken the population-loss rival.
+    supports: [literature_tests/hypothesis_verdicts_632.csv, literature_tests/composition_tests.csv]
+  explanations:
+    - id: H16.a
+      status: favoured
+      tier: proposed
+      text: >-
+        A metabolic switch within surviving fibroblasts, as El Agha 2017 (PMID 27867035) describes for the mouse
+        lipofibroblast-to-myofibroblast transition: the same cells stop running the lipogenic programme.
+      predicts:
+        check: >-
+          Seahorse on primary fibroblasts from graded regions of the same lung: a switch predicts lower fatty-acid
+          oxidation capacity per cell, with no change in cell yield.
+        runnable_on: new_experiment
+        looked_at: false
+    - id: H16.b
+      status: open
+      tier: proposed
+      text: >-
+        Loss of a lipid-bearing fibroblast population rather than a change within cells.
+      predicts:
+        check: >-
+          The fraction of fibroblast nuclei above a PLIN2 / FABP4 threshold along the gradient, which is a
+          within-cell-type measure and so is not compositional.
+        runnable_on: existing_data
+        looked_at: false
+    - id: H16.c
+      status: open
+      tier: proposed
+      text: >-
+        Ambient carry-over: FABP4 and CD36 are alveolar-macrophage transcripts, and the macrophage mix changes with
+        fibrosis, so part of the fall may be a change in the ambient pool.
+      predicts:
+        check: Repeat the gradient on decontX counts and after dropping macrophage-enriched genes from the module.
+        runnable_on: existing_data
+        looked_at: false
+- hypothesis_id: H17
+  result:
+    text: >-
+      PGE2 synthesis genes (PTGS2, PTGES, PLA2G4A) are HIGHER in IPF alveolar fibroblasts (+0.79, p 9e-4), and the
+      three independent cohorts agree with this dataset and against the published prediction (+1.33, p 3e-4).
+      Wilborn 1995 (PMID 7706493) reports reduced PGE2 synthetic capacity in IPF fibroblasts.
+    supports: [literature_tests/hypothesis_verdicts_632.csv, literature_tests/hypothesis_tests_578.csv]
+  explanations:
+    - id: H17.a
+      status: favoured
+      tier: proposed
+      text: >-
+        Transcript and function disagree: PTGS2 message tracks inflammatory signalling in tissue, while the classic
+        finding is about synthetic capacity in cultured fibroblasts after stimulation.
+      predicts:
+        check: >-
+          PGE2 output of primary fibroblasts from the same donors, unstimulated and after IL-1b, measured next to the
+          transcripts in the same cells.
+        runnable_on: new_experiment
+        looked_at: false
+    - id: H17.b
+      status: open
+      tier: proposed
+      text: >-
+        Composition: a minority of PTGS2-high inflammatory fibroblasts expands in IPF and carries the whole signal.
+      predicts:
+        check: The fraction of fibroblast nuclei above a PTGS2 threshold, against the mean within positive nuclei.
+        runnable_on: existing_data
+        looked_at: false

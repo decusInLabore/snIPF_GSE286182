@@ -1,0 +1,115 @@
+---
+title: "Metabolic follow-up: the experiments that would decide the standing hypotheses"
+format:
+  html:
+    output-ext: htm
+---
+
+```{python}
+import sys; sys.path.insert(0, "."); from _disc import *
+import json
+import numpy as np
+E = W / "experiments"
+power = rd("power_table.csv", E); des = rd("experiment_designs.csv", E)
+S = json.load(open(E / "summary.json"))
+```
+
+**Why this chapter.** The lab is set up for metabolic add-on work, so each hypothesis still standing after
+chapters [13](13_metabolism_tests.htm) to [15](15_depmap.htm) is paired here with the experiment that would decide
+it, the rival explanation that experiment is meant to exclude, and the number of donors or lines the measured
+effect implies. Script: `py/12_experiment_designs.py`.
+
+::: {.callout-note title="A menu, not a recommendation"}
+Nothing here has been started, ordered or costed in money. Choosing what is worth doing is the scientist's
+decision. Every design is written so that it can fail: each names what a rival explanation predicts, so that a
+result can come out against the hypothesis.
+:::
+
+## What is still standing
+
+```{python}
+st = power[power.verdict != "inconclusive"].copy()
+table(st[["hypothesis_id", "title", "celltype", "verdict", "timing", "replicated_578", "effect_A", "p_A",
+          "cohens_d", "n_per_group_80pc", "human_evidence"]],
+      "Table 16.1", "The metabolic hypotheses the data decided, with the standardised effect (Cohen's d) and the "
+      "donors per group that effect implies for 80 % power at alpha 0.05.", n=15)
+```
+
+::: {.callout-warning title="Read the sample sizes as floors, not as plans"}
+These numbers come from donor-level pseudobulk, where averaging thousands of nuclei per donor removes most of the
+noise, and they are derived from effects that were selected for being significant here, which inflates them. A
+tracing or plate assay measures far fewer cells with more technical variation, and regression to the mean will
+shrink the true effect. Treat a computed "n = 4" as "this is not a sample-size-limited question", not as a
+protocol. In practice no design below should run with fewer than **6 donors per group**.
+
+The effects are also selected: a hypothesis reaches this table because it was significant here, so its measured
+effect is on the high side of the truth.
+:::
+
+## The designs
+
+```{python}
+table(des[["hypothesis_id", "title", "celltype", "verdict", "assay", "measures", "unit",
+           "rival_explanations", "discriminates", "n_per_group_80pc"]],
+      "Table 16.2", "Each standing hypothesis paired with the assays that would decide it, the rival explanations "
+      "it must exclude, and how the assay separates them.", n=20)
+```
+
+### Ranked by what the dataset actually supports
+
+**1. Glucose to hyaluronan in alveolar fibroblasts (M17).** The synthase side rose and replicated; the hexosamine
+supply side was not significant in either dataset (and a null here means too few donors as often as it means no
+effect). Those two facts together make this the sharpest question in the book: is
+hyaluronan output limited by HAS expression or by UDP-GlcNAc supply? A `13C6`-glucose trace in precision-cut slices
+from mild and advanced regions measures label in UDP-GlcNAc, UDP-glucuronate and hyaluronan directly, and adding a
+GlcNAc rescue to a HAS2 knockdown separates substrate supply from synthase activity. The rival this must exclude
+is that the alveolar fibroblast population is simply larger in IPF, which chapter 14 shows it is (+0.88 log2,
+padj 0.008; shares are compositional, so that number alone settles nothing) — the readout therefore has to be per
+cell, not per gram of tissue.
+
+**2. CD38 and the NAD+ pool in alveolar epithelium (M13).** The largest standing effect in the book (+3.04 in AT1,
+padj 1e-4) and already present in the least fibrotic cores. Note that the NAD+ salvage arm (M14, NAMPT and SIRT7)
+moves in the *opposite* direction to its prediction in AT2 at nominal significance (−0.43, p 0.048) and fails the
+empirical test, so this is about consumption rather than a general NAD+ collapse. It needs a direct NAD+ and CD38-activity measurement in sorted
+alveolar epithelium, because the obvious rival is immune-cell CD38 signal leaking into epithelial nuclei. Spatial
+metabolomics on an adjacent section would also place the NAD+ change in the fibrotic region or not.
+
+**3. AT2 lipid, surfactant and sterol synthesis (M08 and M10).** Both fell; M10 replicated in all three cohorts,
+M08 did not. Lipidomics of lavage and of sorted AT2 cells is the natural test, and DepMap adds a caution worth
+stating in the design: HMGCR and HMGCS1 are pan-essential, so this pathway is a poor target even if the biology
+holds; the finding points at a supply deficit, not at a drug.
+
+**4. The lipogenic fibroblast programme (M06).** The only metabolic module with any gradient inside IPF lungs
+(marginal: p 0.049), replicated in all three cohorts, and the one with a genuine ambiguity left: are cells switching state, or is a lipid-bearing population being lost?
+Chapter 14 cannot settle that, because shares are compositional. Seahorse on primary
+fibroblasts from graded regions, with fatty-acid oxidation capacity as the readout, distinguishes a cell that has
+changed from a population that has been replaced.
+
+**5. Proline synthesis for collagen (M05).** Not significant here, yet it replicates in the independent cohorts in
+both alveolar (+1.09, p 5e-5) and fibrotic fibroblasts (+0.98, p 0.003), and it is one
+of the better-evidenced ideas in the field. With 35 IPF donors there against 9 here, this is most likely a power
+problem rather than a negative result. `13C5`-glutamine or
+`13C`-serine tracing into hydroxyproline in donor-matched fibroblasts is the direct measurement, and it is the one
+experiment in this list that tests a flux the RNA cannot see.
+
+### The gap worth filling
+
+No genome-wide or metabolism-focused CRISPR screen in primary IPF **lung** fibroblasts appears to exist. DepMap
+contains one screened fibroblast line in total (Hs 729, whose recorded collection site is unknown and whose CCLE
+name marks it as soft tissue). An arrayed genome-wide screen in kidney fibroblasts has been published
+(Turner 2020 SLAS Discov PMID 32425084), and targeted CRISPR work in normal and IPF lung fibroblasts exists
+(Woodcock 2019 Nat Commun PMID 30602778), but no screen in the disease cell itself. A metabolism-focused screen in
+primary IPF lung fibroblasts with a collagen-output readout would produce exactly the dependency data this chapter
+had to borrow from cancer lines. It is also the most expensive item here, and the one most likely to
+be worth doing once rather than approximately many times.
+
+## Honest accounting
+
+* `{python} int(S["n_standing"])` hypotheses are standing, and
+  `{python} int(S["n_designs"])` designs across `{python} int(S["n_assays"])` assay types address them.
+* One of the standing results is a **contradiction** of a published claim rather than a confirmation, and it is
+  worth an experiment at least as much as the others: PGE2 synthesis genes rose here where the literature says the
+  synthetic capacity falls, and the three independent cohorts agree with this dataset. That discrepancy between
+  transcript and function is itself measurable, and a PGE2 output assay is listed for it.
+* Everything in this chapter rests on transcript abundance in nuclei from nine male IPF explant lungs. The
+  experiments above exist precisely because that is not enough to establish a metabolic claim.

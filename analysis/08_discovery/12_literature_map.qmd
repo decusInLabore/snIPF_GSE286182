@@ -1,0 +1,135 @@
+---
+title: "Published hypotheses: what this dataset can and cannot decide"
+format:
+  html:
+    output-ext: htm
+---
+
+```{python}
+import sys; sys.path.insert(0, "."); from _disc import *
+import yaml, json
+import numpy as np
+H = yaml.safe_load(open("literature_hypotheses.yaml"))
+LT = W / "literature_tests"
+ver = rd("hypothesis_verdicts_632.csv", LT); t632 = rd("hypothesis_tests_632.csv", LT); r578 = rd("hypothesis_tests_578.csv", LT)
+```
+
+**Why this chapter.** The analyst asked (2026-12-22) for a scan of the published literature on metabolism in IPF, and
+on disease occurrence, causes and rate of progression, and for a verdict on whether this dataset can resolve each
+claim. Two literature scans were run, each citation checked against Europe PMC; the full reports are in
+`workdir/08_discovery/literature/`. This chapter lists what was found and what the design here can test. Chapters
+[13](13_metabolism_tests.htm) and [14](14_causes_progression.htm) run the tests, [15](15_depmap.htm) adds a
+mechanistic prior from DepMap, and [16](16_experiments.htm) costs the follow-up experiments.
+
+::: {.callout-important title="Chapters 12-16 run on the full object, not the geosketch"}
+Chapters 1 to 11 of this book are the geosketch pilot (50,000 nuclei). Chapters 12 to 16 use the **full-object**
+pseudobulks of all 488,392 nuclei, computed for book 10 (chapter 00b, 2026-12-22) and read here without change:
+54 cores x 42 cell types, patient-level (decontX and raw counts) and core-level. Numbers in these chapters are
+therefore not comparable with the earlier chapters of this book.
+:::
+
+## What the design can answer
+
+| | |
+|---|---|
+| **Donors** | 9 IPF (all male, 51-64, end-stage explants), 10 control (9 male) |
+| **Cores** | 54; IPF graded Mild 7, Intermediate 7, Advanced 10 by microCT surface density |
+| **Can do** | order events in space (least vs most fibrotic regions of the same lung); find changes already present before visible fibrosis; say which cell type carries a risk gene or a blood biomarker; replicate in three independent cohorts (GSE136831, GSE135893, GSE128033 — note that the first comes from the laboratory that produced this dataset, so it is not fully independent of it) |
+| **Cannot do** | fast vs slow progressors (no clinical follow-up); genotype effects (no sequence data; the MUC5B promoter variant is not transcribed); sex effects (every IPF donor is male); metabolic flux (RNA is not flux); mitochondrially encoded transcripts (nuclei are depleted of them) |
+
+Because every IPF lung is an explant, "early" here means **the least fibrotic region of an end-stage lung**, not
+early disease in a patient. A change seen there is a candidate for an early event, not proof of one.
+
+## The three lenses
+
+Each hypothesis was turned into a gene set with a **predicted direction taken from the paper, written down before
+any test was run** (`08_discovery/literature_hypotheses.yaml`, kept in the repository). Every set is then read
+three ways:
+
+* **A, disease.** Patient-level pseudobulks, IPF vs control, within one cell type. Run twice: on decontX counts
+  (primary) and on raw counts, to flag ambient-RNA sensitivity.
+* **B, early.** Core-level pseudobulks: the least fibrotic (Mild) IPF cores against control cores. There are 7
+  such cores, from 5 of the 9 IPF donors, so this is the weakest of the three lenses and its p values are not
+  corrected.
+* **C, gradient.** Core-level pseudobulks of IPF cores only, against the microCT fibrosis score. Scores and the
+  fibrosis value are centred within each patient, so only differences between cores of the same lung count, with
+  degrees of freedom set by the number of patients. A mixed model was tried first and rejected: it failed to
+  converge for several cell types, which would have meant comparing p values from two different tests.
+
+A verdict of **support** needs lens A or lens C significant in the predicted direction **and** an empirical
+p < 0.05 against 200 expression-matched random gene sets, which guards against a result that only reflects how
+highly the genes are expressed. A lens whose empirical null could not be computed decides nothing. The opposite
+direction gives **contradict**. The timing label comes from lens B.
+
+Lenses B and C run on core-level pseudobulks, which exist for raw counts only, so the decontX ambient check covers
+lens A alone.
+
+Two further points matter when reading the tables. First, the p values quoted in the text are **unadjusted**; the
+tables also carry a BH-adjusted p across all tests of the same lens, and several supported results do not survive
+that correction, which is stated where it applies. Second, the empirical p is built from 200 random sets, so its
+resolution is 0.005 and a value right at the threshold should not be over-read.
+
+```{python}
+rows = []
+for h in H["hypotheses"]:
+    v = ver[ver.hypothesis_id == h["id"]]
+    tested = sorted(set(v.celltype)) if len(v) else []
+    cts = sorted({c for t in h.get("tests", []) for c in t["celltypes"]})
+    comp = any(t["kind"] == "composition" for t in h.get("tests", []))
+    sup = int((v.verdict == "support").sum()); con = int((v.verdict == "contradict").sum())
+    rows.append(dict(id=h["id"], area=h["area"], hypothesis=h["title"],
+                     human_evidence=h.get("human_evidence", ""),
+                     testable=("composition only" if comp and not tested else
+                               "yes" if tested else "not with these cell types"),
+                     cell_types_requested=len(cts), cell_types_tested=len(tested),
+                     support=sup, contradict=con,
+                     caveat=h.get("caveat", ""), citations="; ".join(h.get("citations", []))))
+mp = pd.DataFrame(rows)
+table(mp, "Table 12.1", "Every published hypothesis carried into the tests, with its area, the strength of human "
+      "evidence from the literature scan, whether this dataset can test it, and the outcome. Full citations are in the "
+      "download.", n=40)
+```
+
+**Reading.**
+
+* **34 hypotheses** were carried forward: 24 on metabolism, 10 on cause or progression.
+* **A hypothesis is only as testable as its cell type.** Where a cell type barely exists in control lung
+  (fibrotic fibroblasts, aberrant basaloid, intermediate alveolar cells), there is no IPF-vs-control comparison at
+  all, and only the within-IPF gradient can be used. That is a structural limit of comparing a diseased lung with a
+  healthy one, not a shortage of data.
+* **Some claims were left out of testing** because they are not transcriptional: AMPK activity (a phosphorylation
+  state, tested only as a weak subunit proxy), metabolic flux, and anything needing genotype, BMI or diabetes
+  status, which this dataset does not carry.
+
+## Hypotheses that the literature itself disputes
+
+The scan found three places where published work points in opposite directions. A cell-type-resolved dataset is the
+right instrument for exactly these, because the contradiction may simply be two cell types behaving differently.
+
+| Question | One side | The other side | Tested as |
+|---|---|---|---|
+| Lipid synthesis | FASN is required for profibrotic TGF-b signalling in fibroblasts (Jung 2018 FASEB J PMID 29475397) | epithelial lipid synthesis is protective and falls in fibrosis (Romero 2018 AJRCMB PMID 29465261) | M08 in AT2 against M09 in fibroblasts |
+| Glutamine | glutaminolysis is needed for myofibroblast differentiation (Bernard 2018 JBC PMID 29222329) | glutamine restores respiration in injured epithelium (Shaghaghi 2021 PMID 34634441) | M03, fibroblasts only |
+| Systemic metabolic disease | diabetes is a risk factor in case-control work (Enomoto 2003 Chest PMID 12796182) | Mendelian randomisation finds no causal path from type 1 or type 2 diabetes, nor from BMI in multivariable analysis (Moss 2025 Thorax PMID 39613458) | not testable here: no BMI or diabetes metadata |
+
+## Caution on the source literature
+
+The metabolism scan flagged claims that it could **not** verify, and they are not used anywhere in this book:
+a foundational PFKFB3 paper in IPF, an NNMT paper in IPF lung, a SIRT3 lung-fibrosis paper, the FASN inhibitor
+TVB-3664 in fibrosis, and published lipid-flux data in human SPP1+ lung macrophages. Where a hypothesis rests on
+such a claim it is marked as weak evidence in Table 12.1.
+
+It also found that **Yu 2018 Nat Med** (thyroid hormone and epithelial mitochondrial function, PMID 29200204), a
+widely cited anchor of the mitochondrial story in IPF, now carries a 2026 editorial expression of concern
+(PMID 42875560). This book does not cite it. The mitophagy hypothesis (M12) is kept, resting on the PINK1 work
+instead, and carries its own caveat: nuclei are depleted of mitochondrial transcripts.
+
+## The dataset's own paper
+
+GSE286182 is described in a preprint, not a peer-reviewed paper: Adams, Schupp et al.,
+*Alveolar epithelial cell plasticity and injury memory in human pulmonary fibrosis*, bioRxiv 2025,
+doi:10.1101/2025.06.10.658504. It reports an alveolar intermediate state between AT2/AT1 and aberrant basaloid
+cells, AP-1 motifs in aberrant basaloid open chromatin ("injury memory"), and AT2 loss with airway-cell gain as
+cores become more fibrotic. Two of its claims are re-tested here independently: the composition changes
+(chapter 14) and the AP-1 programme as a transcriptional readout (hypothesis C08). The chromatin claim itself
+cannot be tested with RNA.

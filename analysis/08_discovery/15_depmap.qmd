@@ -1,0 +1,159 @@
+---
+title: "DepMap and CCLE: a mechanistic prior, and what it cannot be"
+format:
+  html:
+    output-ext: htm
+---
+
+```{python}
+import sys; sys.path.insert(0, "."); from _disc import *
+import json
+import numpy as np
+D = W / "depmap"
+ess = rd("essentiality.csv", D); cod = rd("codependency.csv", D); coex = rd("module_coexpression.csv", D)
+mlink = rd("metabolite_links.csv", D); cover = rd("model_coverage.csv", D); prism = rd("prism_compounds.csv", D)
+S = json.load(open(D / "summary.json"))
+```
+
+**Why this chapter.** The analyst asked whether DepMap could add mechanistic insight to the metabolic leads. The
+honest answer has two halves: the obvious use is impossible, and three indirect uses are worth having. Script:
+`py/11_depmap_mechanism.py`; the data were downloaded by `py/08_depmap_download.py` into
+`data/reference_depmap_24Q4` with a checksum manifest.
+
+::: {.callout-important title="DepMap cannot be asked what lung fibroblasts depend on"}
+DepMap 24Q4 contains `{python} S["n_models"]` models, `{python} S["n_fibroblast_models"]` of them non-cancerous
+fibroblast lines and `{python} S["n_lung_fibroblast_models"]` of those from lung. **Exactly
+`{python} S["n_fibroblast_models_screened"]` fibroblast model has a CRISPR screen, and it is not a lung line.**
+No dependency in this chapter was measured in a lung fibroblast, let alone a fibrotic one. Everything below is a
+prior from cancer and immortalised lines growing in 2D culture, and it can be wrong about tissue for exactly the
+reasons that make fibrosis interesting: no matrix, no stiffness, no neighbouring epithelium, unlimited glucose and
+glutamine in the medium.
+
+A search of the literature found no published use of DepMap in fibrosis research, and no genome-wide CRISPR screen
+in primary IPF lung fibroblasts. That gap is itself a finding; it is costed as an experiment in
+[chapter 16](16_experiments.htm).
+:::
+
+```{python}
+table(cover[cover.OncotreeLineage == "Fibroblast"][["ModelID", "CellLineName", "OncotreeSubtype", "has_crispr", "has_expression"]],
+      "Table 15.1", "Every non-cancerous fibroblast model in DepMap 24Q4 and what data exists for it.", n=45)
+```
+
+## 1. Is the candidate enzyme a plausible target at all?
+
+The one thing a 1,178-line screen does well is say whether knocking a gene out kills nearly everything. A gene that
+every cell needs is a poor drug target no matter how good the biology is.
+
+```{python}
+table(ess[["gene", "modules", "n_lines", "median_chronos", "frac_dependent", "call"]],
+      "Table 15.2", "The lead genes of the decided metabolic hypotheses, scored by CRISPR gene effect (Chronos) "
+      "across all screened lines. 'frac_dependent' is the fraction of lines with an effect below -0.5.", n=20)
+```
+
+**Reading.**
+
+* **HMGCS1 and HMGCR are pan-essential** (dependent in 99% and 97% of lines). They sit in the cholesterol-synthesis
+  module whose *loss* in AT2 cells is one of the better-supported findings of chapter 13. Two consequences follow.
+  As a therapeutic idea this points the wrong way: the finding in chapter 13 is a deficit, and inhibiting the
+  pathway further is not an obvious treatment. The pan-essentiality itself, however, is a statement about cancer
+  cells dividing in culture and carries no weight for or against statin use in patients; HMGCR is after all the
+  statin target and statins are tolerated in people.
+* **Eight lead genes are selectively essential**: PCYT1A, SCD, ACLY, ACACA, SREBF1, CHKA and FASN from the AT2
+  lipid module, and MVD from the sterol module. Selective essentiality is what a target needs — some cells need the
+  gene and others do not — but note what this says and does not say: it describes cancer-line proliferation in
+  culture, not fibroblast behaviour in tissue, and a gene can be dispensable for growth while mattering for matrix
+  output.
+
+## 2. What do these genes travel with?
+
+Genes whose knock-out profiles correlate across lines usually act in the same process. This gives a pathway
+grouping that owes nothing to the curated gene lists, so it is a check on whether the modules of chapter 13 are
+real units or just convenient labels.
+
+```{python}
+top = cod.sort_values("r", ascending=False).groupby("gene").head(4)
+table(top[["gene", "partner", "r", "hypotheses"]], "Table 15.3",
+      "The most co-dependent partners of each lead gene across all screened lines (Pearson of gene-effect profiles).", n=30)
+```
+
+## 3. Do the modules hold together in mesenchymal cells?
+
+```{python}
+piv = coex.pivot_table(index="module", columns="lines", values="mean_pairwise_r")
+fig, ax = plt.subplots(figsize=(7.4, 3.4))
+x = np.arange(len(piv))
+ax.bar(x - 0.2, piv["all lines"], width=0.38, color=CRICK["grey"], label="all lines")
+ax.bar(x + 0.2, piv["fibroblast / mesenchymal"], width=0.38, color=CRICK["blue"], label="fibroblast / mesenchymal")
+ax.set_xticks(x, [m.replace(":", "\n") for m in piv.index], fontsize=6.5)
+ax.set_ylabel("mean pairwise correlation of module genes"); ax.legend(fontsize=7, frameon=False)
+figure(fig, "Figure 15.1", "Module coherence in cell lines: how tightly the genes of each module are co-expressed, "
+       "in all lines and in fibroblast and mesenchymal lines only")
+table(coex, "Table 15.4", "Module coherence values behind Figure 15.1.", n=15)
+```
+
+**Reading.** The cholesterol module is the most coherent (mean pairwise r 0.43 across all lines, 0.48 in
+mesenchymal lines), which is expected for a pathway under one transcription factor and is a point in favour of
+treating it as a unit. The lipogenic-fibroblast module is the least coherent (0.09 and 0.12): its genes do not move
+together in cell lines, so the module score in chapter 13 should be read as a summary of a cell state, not of a
+coordinated pathway. The hyaluronan and PGE2 modules are noticeably more coherent in mesenchymal lines than in
+lines generally, which is at least consistent with them being fibroblast programmes.
+
+## 4. Does the transcript predict the metabolite?
+
+CCLE measured 225 metabolites in 928 lines (Li et al. 2019 Nat Med PMID 31068703), so for
+`{python} S["n_ccle_lines_shared"]` lines there is both expression and metabolite data. This is the only place in
+this book where a transcriptional module can be checked against an actual metabolite measurement — in cancer
+lines, not lung.
+
+```{python}
+best = mlink.sort_values("padj").groupby("module").head(4)
+table(best[["module", "metabolite", "rho", "padj", "n_lines"]], "Table 15.5",
+      "The strongest metabolite associations of each module score across CCLE lines (Spearman, BH-corrected within "
+      "module).", n=30)
+```
+
+::: {.callout-warning title="These correlations are not pathway-specific"}
+Every module was tested against all 225 metabolites, so the table holds 1,350 tests, and the strongest values are
+the maximum of that search. The correlations are also confounded by lineage: cell lines from different tissues
+differ in both expression and metabolites, and nothing here adjusts for that. As a result a module can correlate
+with a metabolite from an unrelated pathway, and the same metabolite can top the list for two different modules —
+which is exactly what happens below. Read the table as "these modules vary together with general metabolic state",
+not as a pathway assay.
+:::
+
+**Reading.**
+
+* The strongest link in the table is between the **hyaluronan module and 1-methylnicotinamide** (rho 0.45), the
+  product of NNMT. The pairing is interesting because it connects the hyaluronan hypothesis (M17) to the NAD+
+  methyl-sink hypothesis (M15), and NNMT is one of the programmes that resolved in the independent cohorts. But
+  1-methylnicotinamide is also the top metabolite for the PGE2 module, which is a different pathway, so the
+  likeliest reading is that both modules track proliferative or lineage state rather than the specific chemistry.
+* The **glutaminolysis module tracks reduced and oxidised glutathione and NADP** (rho 0.18 to 0.16), which is the
+  expected consequence of glutamate supply and supports the gene set measuring what it is supposed to measure, even
+  though the hypothesis itself was not supported in tissue.
+* The **cholesterol module is negatively associated with cholesterol esters** (C22:6 CE rho −0.24): cells
+  synthesise sterol when they have little stored, which is the textbook feedback and a useful sanity check on the
+  module.
+* **The fit is modest even at its best.** The strongest correlation in the whole search, rho 0.45, corresponds to
+  about a fifth of the variance — and that is the best of 1,350 unadjusted tests, for a module and a metabolite
+  from different pathways. No matched module-to-own-metabolite pair was tested here, so this chapter cannot say how
+  well a module predicts its own product; what it can say is that even the most favourable transcript-to-metabolite
+  relationship in a uniform cell-culture system is loose. That is the most useful number here for setting
+  expectations about reading metabolism off RNA.
+
+## 5. Compounds against these pathways
+
+```{python}
+table(prism, "Table 15.6", "PRISM Repurposing compounds annotated against the lead genes. Listed for orientation "
+      "only: no efficacy in fibrosis is implied, and PRISM measures cancer-cell viability.", n=20)
+```
+
+## What this chapter adds, in one line each
+
+| Use | Verdict |
+|---|---|
+| What do IPF fibroblasts depend on? | **Not answerable.** One screened fibroblast model, not from lung. |
+| Is this enzyme a sane target? | **Useful.** HMGCR and HMGCS1 are pan-essential; twelve lead genes are selectively essential. |
+| Is my module a real pathway? | **Useful as a check.** Cholesterol holds together, the lipogenic fibroblast module does not. |
+| Does the transcript track the metabolite? | **Useful but sobering.** The best module explains about a fifth of metabolite variance. |
+| Which compounds exist? | **Orientation only.** |

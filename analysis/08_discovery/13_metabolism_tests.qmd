@@ -1,0 +1,213 @@
+---
+title: "Metabolism in IPF: the published hypotheses tested here"
+format:
+  html:
+    output-ext: htm
+---
+
+```{python}
+import sys; sys.path.insert(0, "."); from _disc import *
+import yaml, json
+import numpy as np
+H = yaml.safe_load(open("literature_hypotheses.yaml")); HYP = {h["id"]: h for h in H["hypotheses"]}
+LT = W / "literature_tests"
+ver = rd("hypothesis_verdicts_632.csv", LT); t632 = rd("hypothesis_tests_632.csv", LT); r578 = rd("hypothesis_tests_578.csv", LT)
+md5 = json.load(open(LT / "reference_md5_578.json"))
+met = ver[ver.area == "metabolism"]
+```
+
+**Why this chapter.** The lab is equipped for metabolic experiments, so the metabolic hypotheses were tested first
+and in most detail. Twenty-four published metabolic hypotheses, each with its gene set and predicted direction fixed
+in advance ([chapter 12](12_literature_map.htm)), are read through the three lenses and then re-tested in three
+independent cohorts. Scripts: `py/09_literature_tests.py` and `py/10_literature_tests_578.py`, one Slurm job each.
+
+## What was tested, and the outcome
+
+```{python}
+rep = r578.set_index(["hypothesis_id", "test_i", "celltype"]).replicated.to_dict()
+m = met.copy()
+m["replicated_578"] = [rep.get((r.hypothesis_id, r.test_i, r.celltype), None) for r in m.itertuples()]
+show = m[["hypothesis_id", "title", "celltype", "label", "predicted", "verdict", "timing", "replicated_578",
+          "effect_A", "p_A", "padj_A", "p_emp_A", "effect_B", "p_B", "effect_C", "p_C", "padj_C", "p_emp_C",
+          "ambient_flag", "n_genes"]]
+table(show.sort_values(["verdict", "hypothesis_id"]), "Table 13.1",
+      "Every metabolic test: the predicted direction from the literature, the three lenses (A disease, B early, "
+      "C gradient), the verdict, and whether it replicated in the 578 cohorts. Effects are in log2 expression units "
+      "of the module score.", n=30)
+```
+
+```{python}
+d = met.verdict.value_counts()
+fig, ax = plt.subplots(figsize=(7.2, 4.2))
+sub = m[m.verdict != "inconclusive"].sort_values("effect_A")
+y = np.arange(len(sub))
+cols = [CRICK["red"] if v == "contradict" else CRICK["blue"] for v in sub.verdict]
+ax.barh(y, sub.effect_A.fillna(0), color=cols)
+ax.set_yticks(y, [f"{r.hypothesis_id} {r.celltype}" for r in sub.itertuples()], fontsize=7)
+ax.axvline(0, color="k", lw=0.8)
+ax.set_xlabel("module score difference, IPF - Control (log2), patient level")
+for i, r in enumerate(sub.itertuples()):
+    if r.replicated_578 is True:
+        ax.text(ax.get_xlim()[1] * 0.98, i, "replicated", ha="right", va="center", fontsize=6, color=CRICK["grey"])
+figure(fig, "Figure 13.1", "The decided metabolic tests. Blue = the measured direction matches the published "
+       "prediction (support); red = it opposes it (contradict). 'replicated' marks the tests that also held in the "
+       "three independent cohorts")
+```
+
+**Reading.**
+
+* **The p values quoted below are unadjusted, and most supported results do not survive BH correction.** Of the
+  supported metabolic rows, only three clear BH on lens A: AT2 lipid synthesis (M08, padj 0.007), CD38 in AT1
+  (padj 0.0001) and in AT2 (padj 0.020), and hyaluronan synthases in alveolar fibroblasts (padj 0.007); the
+  contradiction (M22, padj 0.010) also clears it. AT2 cholesterol (padj 0.091), the lipogenic programme (padj 0.15)
+  and the adventitial hyaluronan row (padj 0.53) do not. Table 13.1 carries every adjusted value. What rescues
+  several of these is replication in independent cohorts, which is a different and stronger kind of evidence than a
+  smaller p value here.
+* **The "early" lens rests on 5 patients.** The 7 Mild cores come from 5 of the 9 IPF donors, and lens-B p values
+  are not corrected; apart from CD38 in AT1 and AT2 senescence, no "early" claim would survive correction.
+* Of `{python} int(len(met))` metabolic tests, `{python} int((met.verdict=="support").sum())` support the published
+  claim, `{python} int((met.verdict=="contradict").sum())` contradict it, and the rest are inconclusive. An
+  inconclusive result here mostly means **not enough donors**, not evidence of absence: 9 IPF against 10 control
+  patients detects a module shift of roughly half a log2 unit, and little smaller.
+* **A second hyaluronan row appeared** once the gradient model was made consistent: the same programme rises along
+  the fibrosis gradient in adventitial fibroblasts (+0.37, p 0.049, empirical p 0.045), though it does not
+  replicate and does not survive correction.
+* `{python} int((met.ambient_flag.fillna("")!="").sum())` tests are flagged as **ambient-sensitive**: the decontX
+  effect is smaller than, or opposite to, the raw-count effect. Those are not used to support anything.
+
+## Standing after the tests
+
+### Already present in the least fibrotic cores
+
+These were significant in the Mild-core comparison as well, which makes them candidates for early events rather
+than consequences of scarring. That is as close to causal ordering as a cross-sectional explant dataset can get.
+
+```{python}
+e = m[(m.verdict == "support") & (m.timing.fillna("").str.startswith("early"))]
+table(e[["hypothesis_id", "title", "celltype", "effect_A", "p_A", "padj_A", "effect_B", "p_B", "replicated_578"]],
+      "Table 13.2", "Metabolic changes already present in the least fibrotic IPF cores. The lens-B comparison rests "
+      "on 7 Mild cores from 5 of the 9 IPF donors, and its p values are not corrected for multiple testing.", n=10)
+```
+
+* **AT2 lipid and surfactant synthesis falls** (M08, effect −0.51, p 5e-4, padj 0.007; Romero 2018 AJRCMB
+  PMID 29465261). In the independent cohorts the effect has the same sign and p 0.008, but it does not clear the
+  empirical test against matched random gene sets (p_emp 0.105), so the replication is recorded as unresolved
+  rather than as support. The module also contains AT2 identity genes, so part of what it measures may be AT2
+  cells becoming less like AT2 cells rather than a lipid pathway closing down.
+* **CD38 rises in AT1 and AT2** (M13; +3.04 in AT1, p 3e-6, replicated; Cui 2022 AJRCCM PMID 35687485). CD38
+  consumes NAD+, and this is the clearest NAD+-axis signal in the dataset. The rival worth excluding is immune-cell
+  CD38 leaking into epithelial nuclei; the decontX comparison does not flag it, but the direct check is in situ.
+  The same test in AT2 is supported here (+1.58, p 0.002) yet does not resolve in the independent cohorts, so the
+  AT1 result is the firmer one — which is awkward for the published claim, since that work is about AT2.
+* **Hyaluronan synthesis and CD44 rise in alveolar fibroblasts** (M17, +0.76, p 4e-4, replicated; Li 2011 J Exp Med
+  PMID 21708929). The same programme replicates in the fibrotic fibroblasts of the independent cohorts (+0.96,
+  p 0.018). The hexosamine arm of the same hypothesis, which supplies the UDP-sugar substrate, is **not**
+  significant anywhere (alveolar fibroblasts +0.03, p 0.88), so what is seen is the synthase, not the supply
+  pathway, and certainly not flux.
+
+### Appears with fibrosis
+
+* **Loss of the lipogenic fibroblast programme** (M06, −0.53 at patient level, p 0.037, padj 0.15; gradient slope
+  −0.35, p 0.049, empirical p 0.000; replicated in all three cohorts, −1.16, p 1e-5; El Agha 2017 Cell Stem Cell
+  PMID 27867035). It is the only metabolic module with a gradient inside IPF lungs at all, and that gradient is
+  marginal: it is unambiguous only against matched random genes, and it does not survive correction across tests.
+  What carries the hypothesis is the replication. PPARG, LPL, CD36 and FABP4 fall steadily as cores become more fibrotic. Whether
+  this is cells switching state or the loss of a niche is not decided here, and the composition result in
+  [chapter 14](14_causes_progression.htm) is relevant: alveolar fibroblasts become *more* frequent in IPF, which
+  argues against simple disappearance of the lipid-bearing population.
+
+### Disease-wide, with no gradient
+
+* **AT2 cholesterol synthesis falls** (M10, −0.59, p 0.017, padj 0.091, replicated in all three cohorts,
+  −0.83, p 2e-6). This confirms the
+  earlier finding of this book ([chapter 9](09_metabolism.htm), board entry H05) on the full object and in
+  independent data: the one metabolic module that was solid in both count layers of the pilot is also the one that
+  replicates best.
+
+### Where the data oppose the literature
+
+```{python}
+c = m[m.verdict == "contradict"]
+table(c[["hypothesis_id", "title", "celltype", "predicted", "effect_A", "p_A", "padj_A", "effect_C", "p_C",
+         "ambient_flag"]],
+      "Table 13.3", "Tests whose measured direction opposes the published prediction.", n=10)
+```
+
+Only one test opposes its published prediction once the empirical null is enforced. **Glutaminolysis** (M03)
+looked like a second contradiction in a first pass, on a gradient effect of −0.12 (p 0.009); against 200
+expression-matched random gene sets that slope is unremarkable (empirical p 0.22), so with the rule applied it is
+inconclusive, and it is also flagged ambient-sensitive. The honest
+reading is that this dataset does not test it well: the published work is about myofibroblasts under TGF-b, and
+the fibrotic fibroblast population here has no control-lung counterpart.
+
+* **PGE2 synthesis in alveolar fibroblasts** (M22) was predicted to fall, after a durable human-cell finding
+  (Wilborn 1995 J Clin Invest PMID 7706493), and rises instead (+0.79, p 9e-4). The independent cohorts agree with
+  this dataset and not with the prediction, in all three cohorts: the `direction_578` column reads
+  "opposite to published". A contradiction that replicates is a stronger statement than a contradiction that does
+  not, so this is the firmest disagreement with the literature in the book. The likely explanation is that the
+  original result is about PGE2 **synthetic capacity** measured in cultured fibroblasts, whereas PTGS2 transcript
+  in whole tissue tracks inflammation; transcript and function need not agree here.
+
+## Replication in three independent cohorts
+
+```{python}
+cts = pd.DataFrame(md5["celltypes"]).T.reset_index().rename(columns={"index": "celltype_632"})
+table(cts[["celltype_632", "label_578", "source", "confidence", "n_cells", "n_donors", "n_ipf", "n_control"]],
+      "Table 13.4", "The cell-type matches used for replication, their source label column and how close the match "
+      "is (analyst approved 2026-12-22 and 2026-12-23).", n=20)
+rr = r578[r578.area == "metabolism"]
+table(rr[rr.replicated | rr.replicated_opposite][["hypothesis_id", "title", "celltype", "label_578", "confidence",
+                                                  "predicted", "direction_578", "effect", "p", "p_emp",
+                                                  "n_cohorts_same_sign", "n_ipf", "n_control"]],
+      "Table 13.5", "Metabolic tests that resolved in the independent cohorts: pooled effect across GSE136831, "
+      "GSE135893 and GSE128033 with cohort as a covariate, needing p and empirical p below 0.05 and at least 2 of "
+      "3 cohorts agreeing in sign. 'direction_578' says whether the cohorts agree with the published prediction or "
+      "oppose it; 'n_cohorts_same_sign' counts cohorts matching the published direction, so it is 0 for a row that "
+      "resolved the other way.", n=20)
+```
+
+The reference object of project 578 was read in place and never modified; its md5 is identical before and after
+(`{python} md5["md5_before"][:12]`…, unchanged: `{python} str(md5["unchanged"])`). Only gene programmes were
+re-tested there. Cell proportions were not, because dissociation in whole-cell data biases them (analyst decision,
+2026-12-23).
+
+**Resolved there, not here.** Five metabolic tests hold in the independent cohorts yet miss significance in this
+dataset: proline synthesis in alveolar (+1.09, p 5e-5) and fibrotic fibroblasts (+0.98, p 0.003) (M05), the
+macrophage lipid-handling programme in alveolar and profibrotic macrophages (M21, p 2e-7 and 4e-12), and **NNMT**
+in alveolar fibroblasts (M15, +1.27, p 1e-4) — the methyl-sink enzyme that the literature scan could not find a
+primary IPF lung paper for, so this is the first lung evidence either way that this book can point to, and it
+comes from the cohorts rather than from this dataset. Those cohorts contribute 25 to 34 IPF donors per test
+against 9 here, so the most likely reason for the difference is power. Proline synthesis for collagen is also one
+of the better-evidenced metabolic ideas in the field, and this is the natural place to look again on a larger
+cohort.
+
+**Resolved there against the literature.** Three further tests resolve in the independent cohorts in the
+*opposite* direction to their prediction, all in adventitial fibroblasts: the ATF4 serine-glycine programme (M04,
+two gene sets, −0.43 and −0.40) and **NOX4 itself** (M16 test 0, −1.12, p 0.019), which the literature predicts to
+rise (Hecker 2009 Nat Med PMID 19701206). The NRF2 antioxidant arm of the same hypothesis is not resolved anywhere
+(−0.16, p 0.45). None of these is decided in this dataset, so they are flags for a future test rather than
+conclusions, but they are recorded because a systematic opposite result is more informative than a null.
+
+**A caution on the matches.** Three of the matched labels are *approximate* — fibrotic fibroblast to myofibroblast,
+profibrotic macrophage to monocyte-derived macrophage, memory B cell to B cell. A replication across an approximate
+match is weaker evidence than one across an exact match, and Table 13.5 names the confidence for each row.
+
+## Limits of this chapter
+
+* **A module score is not flux.** Every result is transcript abundance. Where the literature's claim is about flux,
+  only a tracing experiment decides it; chapter [16](16_experiments.htm) costs those.
+* **The modules share genes.** SLC38A2 appears in two modules, SREBF1 and FASN in two, and so on, so neighbouring
+  rows of Table 13.1 are not independent tests.
+* **Cells missing from control lung.** Fibrotic fibroblasts, aberrant basaloid and intermediate alveolar cells have
+  no lens A at all. For them, "no result" is a property of the comparison, not of the biology.
+* **One sex.** Every IPF donor is male, so nothing here separates disease from sex.
+* **Mitochondrial transcripts.** Nuclei are depleted of them, so the mitophagy and OXPHOS hypotheses (M12) are
+  tested only through nuclear-encoded genes, with correspondingly low power.
+* **The ambient check covers lens A only.** The core-level pseudobulks behind lenses B and C exist for raw counts
+  alone, so an "early" or "gradient" result has no decontX counterpart. That matters most for the lipogenic
+  fibroblast module (M06), whose genes FABP4, CD36 and LPL are also alveolar-macrophage transcripts, and the
+  macrophage mix changes with fibrosis.
+* **One cohort shares a laboratory with this dataset.** GSE136831 comes from the group that produced GSE286182, so
+  the three "independent" cohorts are not equally independent of it.
+* **Replication was not corrected for multiple testing.** A programme first found in the 578 cohorts, such as NNMT
+  above, has been selected from 85 tests there, and that selection is not accounted for.

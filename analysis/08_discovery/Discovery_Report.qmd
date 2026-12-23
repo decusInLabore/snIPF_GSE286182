@@ -68,8 +68,37 @@ the discriminating checks.
    only context-consistent themes are kept: BICC1 with a fibroblast matrix and guidance programme, ARSJ and HTRA1
    with EMT and wound response, RASIP1 with endothelial quiescence, DRAM1 with secretory trafficking.
 
+## Published hypotheses, tested (analyst request 2026-12-22)
+
+Chapters 12 to 16 are a different exercise from the rest of this book: instead of asking what the data suggest,
+they take **34 published hypotheses** about metabolism and about the occurrence, cause and progression of IPF,
+fix each one's gene set and predicted direction in advance, and test them. These chapters run on the **full-object**
+pseudobulks (488,392 nuclei), not the geosketch, and each test is read three ways — IPF vs control, the least
+fibrotic IPF cores vs control, and the fibrosis gradient within IPF lungs — and then re-tested in three independent
+cohorts (project 578, read-only).
+
+8. **What the design can and cannot decide** ([chapter 12](12_literature_map.htm)). The dataset can order events in
+   space and name the cell type behind a gene; it cannot measure rate of progression, genotype, sex or flux.
+9. **Metabolism** ([chapter 13](13_metabolism_tests.htm)). Seven supported results. Already present in the least
+   fibrotic cores: lower AT2 lipid and surfactant synthesis, CD38 in alveolar epithelium, and hyaluronan synthases
+   in alveolar fibroblasts. Showing a gradient inside IPF lungs: loss of the lipogenic fibroblast programme, which
+   is the only metabolic module that does. One published claim is contradicted and the contradiction replicates in
+   all three independent cohorts: PGE2 synthesis genes are higher, not lower. Most supported results do not survive
+   multiple-testing correction in this dataset; what carries them is replication.
+10. **Occurrence, cause, progression** ([chapter 14](14_causes_progression.htm)). The IPF-specific populations
+    (aberrant basaloid, fibrotic fibroblasts, alveolar intermediate) are already at close to full size in the least
+    fibrotic cores, and **no** cell type shows a fibrosis gradient that survives correction. AT2 senescence is
+    raised in the least fibrotic cores and replicates. Two gradient claims of the dataset's own preprint did not
+    reproduce under this chapter's conservative model.
+11. **DepMap** ([chapter 15](15_depmap.htm)). It cannot say what lung fibroblasts depend on — one fibroblast line
+    in the whole release has been screened, and it is not a lung line — but it shows HMGCR and HMGCS1 are
+    pan-essential in cancer lines, and that even the strongest transcript-to-metabolite correlation in CCLE is
+    loose.
+12. **Follow-up experiments** ([chapter 16](16_experiments.htm)). Eight standing hypotheses paired with tracing,
+    Seahorse, spatial-metabolomics, lipidomics and PGE2 designs, each with the rival it must exclude.
+
 The [hypothesis board](05_hypothesis_board.htm) gives rival explanations for each observation and one discriminating
-check per explanation. Most of these checks can be run on existing data, for example re-running the pseudobulk on
+check per explanation. Entries H13 to H17 come from these tests. Most of these checks can be run on existing data, for example re-running the pseudobulk on
 `decontX_counts`.
 
 ## Run record
@@ -92,6 +121,7 @@ check per explanation. Most of these checks can be run on existing data, for exa
 | 10 | `discovery-discriminating-test-design` | proposals on the board; **two run at the analyst's request (decontX pseudobulk; doublet check, read-only), 2026-12-21** | [chapter 5](05_hypothesis_board.htm), [chapters 7](07_decontx_check.htm) and [8](08_doublet_check.htm) |
 | 11 | `discovery-abandoned-path-ledger` | run | [chapter 6](06_not_run_and_ledger.htm) |
 | 10 | focus topics (analyst request 2026-12-21): metabolism, HAS1/PLIN2 fibroblasts, Bähler genes | run, harvest only | [chapters 9](09_metabolism.htm), [10](10_fibroblasts_has1_plin2.htm), [11](11_bahler_genes.htm) |
+| 10 | published-hypothesis tests (analyst request 2026-12-22): literature scan, metabolism, cause and progression, DepMap, experiment designs | run on the **full object**; 578 re-test read-only, md5 unchanged | [chapters 12](12_literature_map.htm) to [16](16_experiments.htm) |
 | 12 | `discovery-evidence-tier`, `discovery-report-book` | tiers written inline; this book | |
 
 ## Process
@@ -109,10 +139,21 @@ flowchart LR
   F --> H[abandoned-path ledger]
   A --> I[focus topics: metabolism,<br/>HAS1/PLIN2, Bähler genes]
   I --> F
+  L[literature scan<br/>Europe PMC] --> M[pre-registered<br/>hypotheses + directions]
+  N[full-object pseudobulks<br/>book 10 ch. 00b] --> M
+  M --> O[3 lenses: disease,<br/>early, gradient]
+  O --> P[re-test in 3 cohorts<br/>project 578, read-only]
+  P --> Q[DepMap / CCLE prior]
+  Q --> R[experiment designs]
+  P --> F
 ```
 
 ## Adaptations to this project
 
+* **Chapters 12 to 16 use the full object.** They read the full-object pseudobulks computed for book 10
+  (chapter 00b) without recomputing or changing anything upstream, so their numbers are not comparable with
+  chapters 1 to 11, which are the geosketch pilot. The banner at the top of each page reports the geosketch mode of
+  the book as a whole.
 * The modules were copied from project 684, where they had already been changed from Claude Science compute to **Slurm on NEMO**.
   Every computation here ran as a Slurm job through `slurm/job_template.sh`. Scripts are in `08_discovery/py/` and `08_discovery/R/`.
 * bioLOGIC was queried **read-only** (analyst consent 2026-12-20, all IPF entries). Nothing was written to the

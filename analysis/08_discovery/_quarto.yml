@@ -1,7 +1,9 @@
 # _quarto.yml - project 632 (GSE286182), book 08_discovery, geosketch pilot.
 # Skills: discovery-main-create-discovery-report (bracket), discovery-report-book, general-html-report-style.
 # Reference-enriched run (analyst decision 2026-12-20): stages 1-2, 5, 6, cross-cohort part of 7, 8 (board), 10
-# (proposed tests), 11 (ledger). Focus chapters 9-11 added 2026-12-21 (metabolism; HAS1/PLIN2 fibroblasts; Bahler unstudied genes). Not run: scientist memory, GTEx / CELLxGENE / GWAS Catalog, transformative
+# (proposed tests), 11 (ledger). Chapters 12-16 added 2026-12-22/23 (literature hypotheses, metabolism tests, causes and
+# progression, DepMap, proposed experiments); they run on the FULL object pseudobulks, chapters 1-11 on the geosketch.
+# Focus chapters 9-11 added 2026-12-21 (metabolism; HAS1/PLIN2 fibroblasts; Bahler unstudied genes). Not run: scientist memory, GTEx / CELLxGENE / GWAS Catalog, transformative
 # potential, mechanism model, perturbation sandbox. Separate book; not on the bioLOGIC website.
 project:
   type: website
@@ -19,6 +21,11 @@ project:
     - 09_metabolism.qmd
     - 10_fibroblasts_has1_plin2.qmd
     - 11_bahler_genes.qmd
+    - 12_literature_map.qmd
+    - 13_metabolism_tests.qmd
+    - 14_causes_progression.qmd
+    - 15_depmap.qmd
+    - 16_experiments.qmd
 
 metadata-files:
   - ../report_authors.yml
@@ -94,6 +101,18 @@ website:
             text: "HAS1-high and PLIN2+ fibroblasts"
           - file: 11_bahler_genes.qmd
             text: "Bähler unstudied genes: function hypotheses"
+      - section: "Published hypotheses (full object)"
+        contents:
+          - file: 12_literature_map.qmd
+            text: "What this dataset can and cannot decide"
+          - file: 13_metabolism_tests.qmd
+            text: "Metabolism: hypotheses tested"
+          - file: 14_causes_progression.qmd
+            text: "Occurrence, cause and progression"
+          - file: 15_depmap.qmd
+            text: "DepMap and CCLE as a prior"
+          - file: 16_experiments.qmd
+            text: "Metabolic follow-up experiments"
       - section: "Gaps"
         contents:
           - file: 06_not_run_and_ledger.qmd
